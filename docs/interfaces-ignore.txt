@@ -1,0 +1,43 @@
+# Internal names exempt from docs/INTERFACES.md coverage. One name per line, then # reason.
+
+# stickman.js internal pose helpers
+stickClamp01 # internal clamping helper
+stickSmoothstep # internal easing helper
+stickEaseIn # internal easing helper
+stickDownPoint # internal forward-kinematics helper
+stickUpPoint # internal forward-kinematics helper
+stickClamp # internal clamping helper
+stickSolveLeg # internal two-bone leg solver
+stickIdleLegs # internal idle stance helper
+stickBuildSkeleton # internal skeleton builder
+stickIdleParams # internal idle pose parameters
+stickWalkParams # internal walk pose parameters
+stickAttackWeights # internal attack blend helper
+stickAttackParams # internal attack pose parameters
+stickHurtParams # internal hurt pose parameters
+stickChargeSkeleton # internal charge pose builder
+stickTranslate # internal skeleton transform helper
+stickLowestJointY # internal skeleton measurement helper
+stickRotate # internal skeleton transform helper
+stickDeadSkeleton # internal dead pose builder
+stickTraceLimb # internal path helper
+drawStickDebug # internal skeleton debug overlay
+
+# world.js internal helpers
+PICKUP_SPAWN_MIN_Y # internal pickup spawn clamp constant
+hasOwn # internal hasOwnProperty helper
+clampValue # internal numeric clamp helper
+
+# itemart.js internal style constants
+CRACK_COLOR # internal crack color constant
+CRACK_FLASH_ALPHA # internal hit flash alpha constant
+CRACK_LINE_WIDTH # internal crack line width constant
+CRACK_ZIGZAG # internal crack zigzag constant
+
+# recognizer.js internal tolerance
+RECOGNIZER_POINT_EPSILON # internal zero-length tolerance
+
+# renderer.js internal layout constants
+TOAST_MARGIN_X # internal toast horizontal clamp
+TOAST_MIN_Y # internal toast vertical clamp
+RECOGNITION_DEBUG_LINE_HEIGHT # internal debug line spacing

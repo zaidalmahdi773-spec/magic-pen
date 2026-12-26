@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معرض التجهيزات</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: #000000;
+    }
+    canvas {
+      display: block;
+      width: min(900px, 100%);
+      height: auto;
+      aspect-ratio: 900 / 920;
+      border: 1px solid #ffffff;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="equipment-gallery" width="900" height="920" aria-label="معرض السيف والدرع في كل حالة"></canvas>
+
+  <script src="../config.js"></script>
+  <script src="../items.js"></script>
+  <script src="../stickman.js"></script>
+  <script src="../fighter.js"></script>
+  <script src="../ink.js"></script>
+  <script src="../itemart.js"></script>
+  <script src="../world.js"></script>
+  <script>
+    const canvas = document.getElementById('equipment-gallery');
+    const ctx = canvas.getContext('2d');
+
+    const STATES = ['idle', 'walk', 'attack', 'hurt', 'charge'];
+    const VARIANTS = [
+      { label: 'سيف', weapon: true, offhand: false, used: false },
+      { label: 'درع', weapon: false, offhand: true, used: false },
+      { label: 'الاثنان', weapon: true, offhand: true, used: false },
+      { label: 'مستهلك + وميض', weapon: true, offhand: true, used: true },
+    ];
+
+    const COLUMN_WIDTH = 90;
+    const ROW_HEIGHT = 190;
+    const TOP = 190;
+
+    ctx.fillStyle = CONFIG.canvas.background;
+    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+    ctx.fillStyle = CONFIG.canvas.ground;
+    ctx.fillRect(0, CONFIG.groundY, CONFIG.canvas.width, CONFIG.canvas.height - CONFIG.groundY);
+
+    function setupState(fighter, state) {
+      if (state === 'walk') {
+        fighter.state = 'walk';
+        fighter.walkPhase = Math.PI * 0.5;
+        fighter.vx = fighter.facing * CONFIG.fighter.speed;
+      } else if (state === 'attack') {
+        fighter.state = 'attack';
+        fighter.stateTimer = CONFIG.fighter.attackDuration * 0.5;
+      } else if (state === 'hurt') {
+        fighter.state = 'hurt';
+        fighter.stateTimer = CONFIG.fighter.hurtDuration * 0.5;
+      } else if (state === 'charge') {
+        fighter.state = 'charge';
+        fighter.stateTimer = CONFIG.combat.chargeDuration * 0.5;
+      }
+    }
+
+    function equipFor(fighter, variant) {
+      if (variant.weapon) fighter.equip(ITEM_DEFS.sword);
+      if (variant.offhand) fighter.equip(ITEM_DEFS.shield);
+      fighter.drainEquipmentEvents();
+      if (variant.used) {
+        if (fighter.equipment.weapon) {
+          fighter.equipment.weapon.durability = 2;
+          fighter.equipment.weapon.hitFlash = CONFIG.world.hitFlashDuration;
+          fighter.equipment.weapon.age = ITEM_DEFS.sword.lifetime * 0.5;
+        }
+        if (fighter.equipment.offhand) {
+          fighter.equipment.offhand.durability = 1;
+          fighter.equipment.offhand.hitFlash = CONFIG.world.hitFlashDuration;
+          fighter.equipment.offhand.age = ITEM_DEFS.shield.lifetime * 0.7;
+        }
+      }
+    }
+
+    VARIANTS.forEach((variant, row) => {
+      const rowY = TOP + row * ROW_HEIGHT;
+      ctx.fillStyle = CONFIG.canvas.background;
+      ctx.fillRect(0, rowY - 155, CONFIG.canvas.width, 176);
+      ctx.strokeStyle = CONFIG.canvas.groundLine;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, rowY);
+      ctx.lineTo(CONFIG.canvas.width, rowY);
+      ctx.stroke();
+      ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(variant.label, CONFIG.canvas.width / 2, rowY - 128);
+    });
+
+    STATES.forEach((state, stateIndex) => {
+      ['blue', 'red'].forEach((side) => {
+        const column = stateIndex * 2 + (side === 'blue' ? 0 : 1);
+        const x = column * COLUMN_WIDTH + COLUMN_WIDTH / 2;
+        ctx.font = '9px Tahoma, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(`${side === 'blue' ? 'أزرق' : 'أحمر'} ${state}`, x, 20);
+      });
+    });
+
+    VARIANTS.forEach((variant, row) => {
+      STATES.forEach((state, stateIndex) => {
+        ['blue', 'red'].forEach((side) => {
+          const column = stateIndex * 2 + (side === 'blue' ? 0 : 1);
+          const x = column * COLUMN_WIDTH + COLUMN_WIDTH / 2;
+          const y = TOP + row * ROW_HEIGHT;
+          const fighter = new Fighter({
+            x,
+            y,
+            color: CONFIG.colors[side],
+            facing: side === 'blue' ? 1 : -1,
+            side,
+          });
+          setupState(fighter, state);
+          equipFor(fighter, variant);
+          drawStickFigure(ctx, fighter);
+          drawEquipment(ctx, fighter);
+          drawEquipmentHud(ctx, fighter);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

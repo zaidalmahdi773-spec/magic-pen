@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معرض وضعيات الشخصيات</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: #000000;
+    }
+
+    canvas {
+      display: block;
+      width: min(900px, 100%);
+      height: auto;
+      aspect-ratio: 6 / 5;
+      border: 1px solid #ffffff;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="pose-gallery" width="900" height="750" aria-label="معرض وضعيات الشخصيات العصوية"></canvas>
+
+  <script src="../config.js"></script>
+  <script src="../stickman.js"></script>
+  <script src="../fighter.js"></script>
+  <script>
+    const canvas = document.getElementById('pose-gallery');
+    const ctx = canvas.getContext('2d');
+    const COLORS = [CONFIG.colors.blue, CONFIG.colors.red];
+    const BASELINES = [96, 236, 376, 530, 680];
+    const COLUMNS = 8;
+    const CELL_WIDTH = CONFIG.canvas.width / COLUMNS;
+    const LABEL_OFFSET_Y = 17;
+    const GROUND_LINE_WIDTH = 2;
+
+    const idle = (label) => ({ label, state: 'idle', animTime: 0 });
+    const walk = (label, walkPhase) => ({ label, state: 'walk', walkPhase });
+    const attack = (label, progress) => ({ label, state: 'attack', progress });
+    const hurt = (label, progress) => ({ label, state: 'hurt', progress });
+    const dead = (label, deadTimer) => ({ label, state: 'dead', deadTimer });
+    const charge = (label, progress) => ({ label, state: 'charge', progress });
+
+    const ROWS = [
+      [
+        idle('idle'),
+        walk('walk 0', 0),
+        walk('walk π/2', Math.PI / 2),
+        walk('walk π', Math.PI),
+        walk('walk 3π/2', (3 * Math.PI) / 2),
+      ],
+      [
+        attack('attack 0', 0),
+        attack('attack 0.2', 0.2),
+        attack('attack 0.4', 0.4),
+        attack('attack 0.5', 0.5),
+        attack('attack 0.7', 0.7),
+        attack('attack 1', 1),
+      ],
+      [
+        hurt('hurt 0', 0),
+        hurt('hurt 0.2', 0.2),
+        hurt('hurt 0.5', 0.5),
+        hurt('hurt 1', 1),
+        dead('dead 0.15s', 0.15),
+        dead('dead 0.3s', 0.3),
+        dead('dead 1.0s', 1),
+      ],
+      [
+        walk('walk 0', 0),
+        walk('walk π/4', Math.PI / 4),
+        walk('walk π/2', Math.PI / 2),
+        walk('walk 3π/4', (3 * Math.PI) / 4),
+        walk('walk π', Math.PI),
+        walk('walk 5π/4', (5 * Math.PI) / 4),
+        walk('walk 3π/2', (3 * Math.PI) / 2),
+        walk('walk 7π/4', (7 * Math.PI) / 4),
+      ],
+      [
+        charge('charge 0', 0),
+        charge('charge 0.5', 0.5),
+        charge('charge 1', 1),
+      ],
+    ];
+
+    function makeFighter(spec, x, baseline, color) {
+      const fighter = new Fighter({ x, y: baseline, color, facing: 1 });
+      fighter.state = spec.state;
+      fighter.animTime = 0;
+      fighter.walkPhase = spec.walkPhase || 0;
+      fighter.deadTimer = spec.deadTimer || 0;
+
+      if (spec.state === 'attack') {
+        fighter.stateTimer = CONFIG.fighter.attackDuration * (1 - spec.progress);
+      } else if (spec.state === 'hurt') {
+        fighter.stateTimer = CONFIG.fighter.hurtDuration * (1 - spec.progress);
+      } else if (spec.state === 'dead') {
+        fighter.hp = 0;
+      } else if (spec.state === 'charge') {
+        fighter.stateTimer = CONFIG.combat.chargeDuration * (1 - spec.progress);
+      }
+      return fighter;
+    }
+
+    ctx.fillStyle = CONFIG.canvas.background;
+    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+
+    ctx.strokeStyle = CONFIG.canvas.groundLine;
+    ctx.lineWidth = GROUND_LINE_WIDTH;
+    for (const baseline of BASELINES) {
+      ctx.beginPath();
+      ctx.moveTo(0, baseline);
+      ctx.lineTo(CONFIG.canvas.width, baseline);
+      ctx.stroke();
+    }
+
+    ROWS.forEach((row, rowIndex) => {
+      const baseline = BASELINES[rowIndex];
+      row.forEach((spec, columnIndex) => {
+        const x = CELL_WIDTH * (columnIndex + 0.5);
+        const color = COLORS[columnIndex % COLORS.length];
+        const fighter = makeFighter(spec, x, baseline, color);
+        drawStickFigure(ctx, fighter);
+      });
+    });
+
+    ctx.font = '11px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#000000';
+    ROWS.forEach((row, rowIndex) => {
+      const labelY = BASELINES[rowIndex] + LABEL_OFFSET_Y;
+      row.forEach((spec, columnIndex) => {
+        ctx.fillText(spec.label, CELL_WIDTH * (columnIndex + 0.5), labelY);
+      });
+    });
+  </script>
+</body>
+</html>

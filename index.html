@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معركة المربعات</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #000000;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    }
+
+    .stage {
+      position: relative;
+      width: min(900px, 100%);
+      aspect-ratio: 2 / 1;
+      overflow: hidden;
+      border: 1px solid #ffffff;
+      border-radius: 14px;
+      background: #ffffff;
+      box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      pointer-events: none;
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .result {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 20px 34px;
+      border: 1px solid #ffffff;
+      border-radius: 16px;
+      background: rgb(0 0 0 / 94%);
+      box-shadow: 0 18px 40px rgb(0 0 0 / 45%);
+      pointer-events: auto;
+    }
+
+    .result h1 {
+      margin: 0;
+      color: #ffffff;
+      font-size: clamp(1.5rem, 4vw, 2.25rem);
+      line-height: 1.2;
+    }
+
+    .result button {
+      padding: 10px 26px;
+      border: 0;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #000000;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 120ms ease, transform 120ms ease;
+    }
+
+    .result button:hover {
+      background: #d4d4d4;
+    }
+
+    .result button:active {
+      transform: translateY(1px);
+    }
+
+    .result button:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .hub {
+      display: flex;
+      justify-content: center;
+      margin-top: 16px;
+    }
+
+    .hub a {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 9px 24px;
+      border: 1px solid #ffffff;
+      border-radius: 12px;
+      background: rgb(255 255 255 / 6%);
+      color: #ffffff;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .hub a:hover {
+      background: rgb(255 255 255 / 16%);
+    }
+
+    .hub a:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .hub strong {
+      font-size: 1rem;
+    }
+
+    .hub span {
+      color: #c4c4c4;
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <canvas id="game" width="900" height="450" aria-label="معركة تلقائية بين مربع أزرق ومربع أحمر"></canvas>
+
+    <div class="overlay" id="overlay" hidden>
+      <section class="result" role="status" aria-live="polite">
+        <h1 id="winner-text"></h1>
+        <button id="restart" type="button">إعادة اللعب</button>
+      </section>
+    </div>
+  </main>
+
+  <nav class="hub" aria-label="مراحل اللعبة">
+    <a href="stage/index.html">
+      <strong>مرحلة وادي الحبر</strong>
+      <span>مرحلة جانبية بالرسم: أمام / خلف / توقّف</span>
+    </a>
+  </nav>
+
+  <script src="config.js"></script>
+  <script src="items.js"></script>
+  <script src="stickman.js"></script>
+  <script src="fighter.js"></script>
+  <script src="drawing.js"></script>
+  <script src="ink.js"></script>
+  <script src="itemart.js"></script>
+  <script src="world.js"></script>
+  <script src="projectile.js"></script>
+  <script src="rng.js"></script>
+  <script src="simulation.js"></script>
+  <script src="replay.js"></script>
+  <script src="data/templates.js"></script>
+  <script src="recognizer.js"></script>
+  <script src="controllers.js"></script>
+  <script src="ai.js"></script>
+  <script src="renderer.js"></script>
+  <script src="fx.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>معرض العناصر</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: #000000;
+    }
+    canvas {
+      display: block;
+      width: min(900px, 100%);
+      height: auto;
+      aspect-ratio: 900 / 920;
+      border: 1px solid #ffffff;
+      border-radius: 12px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="items-gallery" width="900" height="920" aria-label="معرض أشكال العناصر وحالاتها"></canvas>
+
+  <script src="../config.js"></script>
+  <script src="../items.js"></script>
+  <script src="../stickman.js"></script>
+  <script src="../fighter.js"></script>
+  <script src="../ink.js"></script>
+  <script src="../itemart.js"></script>
+  <script src="../world.js"></script>
+  <script src="../projectile.js"></script>
+  <script>
+    const canvas = document.getElementById('items-gallery');
+    const ctx = canvas.getContext('2d');
+    const COLORS = { blue: CONFIG.colors.blue, red: CONFIG.colors.red };
+    const TYPE_ORDER = ['wall', 'sword', 'shield'];
+    const COL_WIDTH = CONFIG.canvas.width / TYPE_ORDER.length;
+    const DEMO_BASELINES = { blue: 118, red: 240 };
+    const LABEL_OFFSET_Y = 13;
+    const CELL_WIDTH = 70;
+    const CELL_START_X = 10;
+    const DEMO_STATES = [
+      { label: 'ظهور 0.3', setup: (item) => { item.spawnProgress = 0.3; item.age = 0; } },
+      { label: 'ثابت 1.0', setup: (item) => { item.spawnProgress = 1; item.age = 0; } },
+      { label: 'وميض', setup: (item) => { item.spawnProgress = 1; item.age = item.lifetime - 0.5; } },
+      { label: 'تلاشي 50%', setup: (item) => {
+        item.spawnProgress = 1;
+        item.age = item.lifetime;
+        item.state = 'despawning';
+        item.despawnTimer = CONFIG.world.despawnFadeDuration * 0.5;
+      } },
+    ];
+
+    ctx.fillStyle = CONFIG.canvas.background;
+    ctx.fillRect(0, 0, CONFIG.canvas.width, CONFIG.canvas.height);
+    ctx.fillStyle = CONFIG.canvas.ground;
+    ctx.fillRect(0, CONFIG.groundY, CONFIG.canvas.width, CONFIG.canvas.height - CONFIG.groundY);
+    ctx.fillStyle = CONFIG.canvas.groundLine;
+    ctx.fillRect(0, CONFIG.groundY, CONFIG.canvas.width, CONFIG.canvas.groundLineHeight);
+
+    let nextDemoId = 1;
+    TYPE_ORDER.forEach((type, typeIndex) => {
+      const def = ITEM_DEFS[type];
+      const columnLeft = typeIndex * COL_WIDTH;
+      ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(`${def.displayName} (${type})`, columnLeft + COL_WIDTH / 2, 12);
+
+      for (const owner of ['blue', 'red']) {
+        const baseline = DEMO_BASELINES[owner];
+        DEMO_STATES.forEach((state, stateIndex) => {
+          const centerX = columnLeft + CELL_START_X + CELL_WIDTH * (stateIndex + 0.5);
+          const item = new WorldItem(nextDemoId++, def, owner, centerX, baseline, 'resting');
+          state.setup(item);
+          drawItemArt(ctx, item, item.getScale(), item.getAlpha());
+          ctx.font = '8px Tahoma, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillStyle = '#000000';
+          ctx.fillText(state.label, centerX, baseline + LABEL_OFFSET_Y);
+        });
+      }
+    });
+
+    const chipWorld = new ItemWorld();
+    const chipInk = new Ink();
+    const CHIP_TOP_BASE = CONFIG.world.chips.y;
+    const CHIP_ROW_A_Y = 290;
+    const CHIP_ROW_C_Y = 344;
+
+    function drawChipRow(label, offsetX, rowY, inkValue, cooldowns) {
+      ctx.font = '10px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(label, CONFIG.world.chips.x + offsetX, rowY - 14);
+      chipInk.value = inkValue;
+      chipWorld.cooldowns = cooldowns ? { blue: cooldowns } : {};
+      ctx.save();
+      ctx.translate(offsetX, rowY - CHIP_TOP_BASE);
+      chipWorld.renderChips(ctx, chipInk, 'blue');
+      ctx.restore();
+    }
+
+    drawChipRow('حالة عادية', 0, CHIP_ROW_A_Y, CONFIG.ink.max, null);
+    drawChipRow('حبر غير كافٍ', 460, CHIP_ROW_A_Y, 0, null);
+    drawChipRow('تبريد 50%', 0, CHIP_ROW_C_Y, CONFIG.ink.max, {
+      wall: ITEM_DEFS.wall.cooldown * 0.5,
+      sword: ITEM_DEFS.sword.cooldown * 0.5,
+      shield: ITEM_DEFS.shield.cooldown * 0.5,
+    });
+
+    ctx.font = '10px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#000000';
+    ctx.fillText('أيقونات:', 480, CHIP_ROW_C_Y - 14);
+    TYPE_ORDER.forEach((type, index) => {
+      const iconX = 480 + index * 46;
+      drawItemIcon(ctx, type, iconX, CHIP_ROW_C_Y, 24);
+      ctx.font = '8px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(ITEM_DEFS[type].displayName, iconX + 12, CHIP_ROW_C_Y + 28);
+    });
+
+    // Charge orbs and projectiles section.
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(20, 405);
+    ctx.lineTo(880, 405);
+    ctx.stroke();
+    ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('الشحن والقذائف', 20, 416);
+
+    const CHARGE_BASELINE = 560;
+    const CHARGE_PROGRESS = [0, 0.5, 1];
+    CHARGE_PROGRESS.forEach((progress, index) => {
+      const x = 110 + index * 110;
+      const fighter = new Fighter({
+        x,
+        y: CHARGE_BASELINE,
+        color: CONFIG.colors.blue,
+        facing: 1,
+        side: 'blue',
+      });
+      fighter.state = 'charge';
+      fighter.stateTimer = CONFIG.combat.chargeDuration * (1 - progress);
+      drawStickFigure(ctx, fighter);
+      drawChargeOrb(ctx, fighter);
+      ctx.font = '9px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(`شحن ${progress}`, x, CHARGE_BASELINE + 10);
+    });
+
+    const shotSystem = new ProjectileSystem();
+    const flyingBlue = shotSystem.spawn({ side: 'blue', x: 540, prevX: 540, y: 485, dir: 1, damage: CONFIG.combat.rangedDamage });
+    const flyingRed = shotSystem.spawn({ side: 'red', x: 700, prevX: 700, y: 485, dir: -1, damage: CONFIG.combat.rangedDamage });
+    drawProjectileArt(ctx, flyingBlue);
+    drawProjectileArt(ctx, flyingRed);
+    ctx.font = '9px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#000000';
+    ctx.fillText('قذيفة زرقاء', 540, 515);
+    ctx.fillText('قذيفة حمراء', 700, 515);
+
+    const IMPACT_Y = 630;
+    [0, 0.5, 1].forEach((fraction, index) => {
+      const x = 500 + index * 140;
+      const impact = shotSystem.spawn({ side: 'blue', x, prevX: x, y: IMPACT_Y, dir: 1, damage: CONFIG.combat.rangedDamage });
+      impact.state = 'impact';
+      impact.impactAge = CONFIG.combat.impactDuration * fraction;
+      impact.impactX = x;
+      drawProjectileArt(ctx, impact);
+      ctx.font = '9px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(`ارتطام ${fraction}`, x, IMPACT_Y + 24);
+    });
+
+    // Durability pips, cracks, and hit flash section.
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(20, 690);
+    ctx.lineTo(880, 690);
+    ctx.stroke();
+    ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#000000';
+    ctx.fillText('المتانة', 20, 700);
+
+    const DURABILITY_BASELINE = 855;
+    const durabilityDemos = [
+      { type: 'wall', x: 80, durability: 2, hitFlash: 0, label: 'جدار 2/2' },
+      { type: 'wall', x: 200, durability: 1, hitFlash: 0, label: 'جدار 1/2 + تشقق' },
+      { type: 'wall', x: 320, durability: 2, hitFlash: CONFIG.world.hitFlashDuration * 0.5, label: 'جدار وميض ضربة' },
+      { type: 'sword', x: 490, durability: 4, hitFlash: 0, label: 'سيف 4/4' },
+      { type: 'sword', x: 610, durability: 2, hitFlash: 0, label: 'سيف 2/4' },
+      { type: 'shield', x: 740, durability: 3, hitFlash: 0, label: 'درع 3/3' },
+      { type: 'shield', x: 850, durability: 1, hitFlash: 0, label: 'درع 1/3' },
+    ];
+    durabilityDemos.forEach((demo) => {
+      const item = new WorldItem(nextDemoId++, ITEM_DEFS[demo.type], 'blue', demo.x, DURABILITY_BASELINE, 'resting');
+      item.spawnProgress = 1;
+      item.age = demo.hitFlash > 0 ? Math.PI / (2 * 60) : 0;
+      item.durability = demo.durability;
+      item.hitFlash = demo.hitFlash;
+      drawItemArt(ctx, item, item.getScale(), item.getAlpha());
+      drawItemDurability(ctx, item, item.getAlpha());
+      ctx.font = '9px Tahoma, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(demo.label, demo.x, DURABILITY_BASELINE + 16);
+    });
+  </script>
+</body>
+</html>

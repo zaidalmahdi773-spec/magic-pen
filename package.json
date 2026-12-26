@@ -1,0 +1,15 @@
+{
+  "name": "stick-battle-game",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run-all.js",
+    "smoke": "node tools/smoke.js",
+    "golden": "node tests/golden.js",
+    "stage-golden": "node tests/stage-golden.js",
+    "stage-v2-test": "node tests/stage-v2.test.js",
+    "stage-v2-golden": "node tests/stage-v2-golden.js",
+    "balance": "node tools/balance.js",
+    "stage-balance": "node tools/stage-balance.js"
+  }
+}

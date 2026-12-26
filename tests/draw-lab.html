@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مختبر جمع عينات الرسم</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 20px;
+      background: #000000;
+      color: #e2e8f0;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+
+    canvas {
+      display: block;
+      width: min(900px, 100%);
+      height: auto;
+      aspect-ratio: 2 / 1;
+      border: 1px solid #ffffff;
+      border-radius: 12px;
+      background: #ffffff;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: min(900px, 100%);
+    }
+
+    input[type="text"],
+    button,
+    textarea {
+      font: inherit;
+    }
+
+    input[type="text"] {
+      padding: 8px 10px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      min-width: 180px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .info {
+      width: min(900px, 100%);
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+
+    ul {
+      margin: 0;
+      padding-inline-start: 20px;
+    }
+
+    textarea {
+      width: min(900px, 100%);
+      min-height: 180px;
+      padding: 10px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #cbd5e1;
+      direction: ltr;
+      text-align: left;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+
+    .panel {
+      width: min(900px, 100%);
+      padding: 10px 14px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #0f172a;
+      font-size: 0.9rem;
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: #f8fafc;
+    }
+
+    .panel table {
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+
+    .panel th,
+    .panel td {
+      padding: 2px 10px;
+      border: 1px solid #334155;
+      text-align: center;
+    }
+
+    pre {
+      width: min(900px, 100%);
+      margin: 0;
+      padding: 10px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #cbd5e1;
+      direction: ltr;
+      text-align: left;
+      font-family: monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>مختبر جمع عينات الرسم</h1>
+  <canvas id="lab" width="900" height="450" aria-label="لوحة رسم جمع العينات"></canvas>
+
+  <section class="panel" aria-live="polite">
+    <h2>نتيجة التعرف</h2>
+    <div id="recognition-summary">لم يُرسم شيء بعد.</div>
+    <table id="recognition-distances" hidden>
+      <thead><tr><th>التسمية</th><th>أفضل مسافة</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <div class="controls">
+    <input id="label" type="text" list="labels" placeholder="التسمية (wall / sword / shield)" autocomplete="off">
+    <datalist id="labels">
+      <option value="wall"></option>
+      <option value="sword"></option>
+      <option value="shield"></option>
+    </datalist>
+    <button id="save" type="button">حفظ العينة</button>
+    <button id="undo" type="button">تراجع عن آخر عينة</button>
+    <button id="clear" type="button">مسح الكل</button>
+    <button id="copy" type="button">نسخ JSON</button>
+    <button id="evaluate" type="button">تقييم العينات المحفوظة</button>
+  </div>
+
+  <div class="info">
+    <div id="status">ارسم على اللوحة ثم اكتب تسمية واحفظها.</div>
+    <div id="counts"></div>
+  </div>
+
+  <pre id="evaluation" hidden></pre>
+  <textarea id="output" readonly dir="ltr"></textarea>
+
+  <script src="../config.js"></script>
+  <script src="../drawing.js"></script>
+  <script src="../data/templates.js"></script>
+  <script src="../recognizer.js"></script>
+  <script>
+    const canvas = document.getElementById('lab');
+    const ctx = canvas.getContext('2d');
+    const labelInput = document.getElementById('label');
+    const saveButton = document.getElementById('save');
+    const undoButton = document.getElementById('undo');
+    const clearButton = document.getElementById('clear');
+    const copyButton = document.getElementById('copy');
+    const statusText = document.getElementById('status');
+    const countsText = document.getElementById('counts');
+    const outputArea = document.getElementById('output');
+    const recognitionSummary = document.getElementById('recognition-summary');
+    const recognitionTable = document.getElementById('recognition-distances');
+    const recognitionTableBody = recognitionTable.querySelector('tbody');
+    const evaluateButton = document.getElementById('evaluate');
+    const evaluationOutput = document.getElementById('evaluation');
+
+    const drawing = new DrawingInput(canvas);
+    const labRecognizer = (typeof GestureRecognizer !== 'undefined' && typeof GESTURE_TEMPLATES !== 'undefined' && Array.isArray(GESTURE_TEMPLATES.samples))
+      ? new GestureRecognizer(GESTURE_TEMPLATES.samples)
+      : null;
+    const samples = [];
+    let lastGesture = null;
+
+    const LAB_GROUND_Y = CONFIG.groundY;
+    const REFERENCE_COLOR = '#64748b';
+    const REFERENCE_LINE_WIDTH = 2;
+    const FIRST_POINT_RADIUS = 3;
+
+    function roundCoord(value) {
+      return Math.round(value * 10) / 10;
+    }
+
+    function buildExport() {
+      return {
+        canvas: { width: CONFIG.canvas.width, height: CONFIG.canvas.height },
+        samples: samples.map((sample) => ({
+          label: sample.label,
+          strokes: sample.strokes.map((stroke) => stroke.map((point) => [roundCoord(point.x), roundCoord(point.y)])),
+        })),
+      };
+    }
+
+    function updateUI() {
+      const exportData = buildExport();
+      outputArea.value = JSON.stringify(exportData, null, 2);
+
+      const counts = new Map();
+      for (const sample of samples) {
+        counts.set(sample.label, (counts.get(sample.label) || 0) + 1);
+      }
+      countsText.textContent = samples.length === 0
+        ? 'لا توجد عينات محفوظة.'
+        : `العينات المحفوظة: ${samples.length} — ` + Array.from(counts, ([label, count]) => `${label}: ${count}`).join('، ');
+
+      const hasLabel = labelInput.value.trim().length > 0;
+      saveButton.disabled = !(hasLabel && lastGesture);
+      undoButton.disabled = samples.length === 0;
+      clearButton.disabled = samples.length === 0;
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = CONFIG.canvas.background;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = CONFIG.canvas.groundLine;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, LAB_GROUND_Y);
+      ctx.lineTo(canvas.width, LAB_GROUND_Y);
+      ctx.stroke();
+    }
+
+    function formatNumber(value, digits) {
+      return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '-';
+    }
+
+    function updateRecognitionPanel(gesture) {
+      if (!labRecognizer || labRecognizer.templateCount === 0) {
+        recognitionSummary.textContent = 'لا توجد قوالب';
+        recognitionTable.hidden = true;
+        return;
+      }
+      const result = labRecognizer.recognize(gesture);
+      const scorePercent = `${Math.round(result.score * 100)}%`;
+      if (result.accepted) {
+        recognitionSummary.textContent = `الرمز: ${result.label} — الدرجة: ${scorePercent} — الهامش: ${formatNumber(result.margin, 3)} — المسافة: ${formatNumber(result.distance, 3)}`;
+      } else {
+        const bestPart = result.best ? ` — الأقرب: ${result.best.label}` : '';
+        recognitionSummary.textContent = `مرفوض (${result.reason})${bestPart} — الدرجة: ${scorePercent} — الهامش: ${formatNumber(result.margin, 3)} — المسافة: ${formatNumber(result.distance, 3)}`;
+      }
+      recognitionTableBody.textContent = '';
+      const entries = Object.keys(result.distances).map((label) => ({ label, distance: result.distances[label] }));
+      entries.sort((a, b) => a.distance - b.distance);
+      for (const entry of entries) {
+        const row = document.createElement('tr');
+        const labelCell = document.createElement('td');
+        labelCell.textContent = entry.label;
+        const distanceCell = document.createElement('td');
+        distanceCell.textContent = formatNumber(entry.distance, 3);
+        row.append(labelCell, distanceCell);
+        recognitionTableBody.append(row);
+      }
+      recognitionTable.hidden = entries.length === 0;
+    }
+
+    function formatEvaluationReport(report) {
+      const total = report.total > 0 ? report.total : 1;
+      const pct = (value) => `${(value * 100).toFixed(1)}%`;
+      const lines = [];
+      lines.push('تقييم العينات المحفوظة (Leave-One-Out)');
+      lines.push(`الإجمالي: ${report.total}`);
+      lines.push(`الدقة: ${report.correct}/${report.total} = ${pct(report.correct / total)}`);
+      lines.push(`الخطأ المقبول: ${report.wrong}/${report.total} = ${pct(report.wrong / total)}`);
+      const reasons = Object.keys(report.rejectedByReason).map((reason) => `${reason}=${report.rejectedByReason[reason]}`).join(', ');
+      lines.push(`الرفض: ${report.rejected}/${report.total} = ${pct(report.rejected / total)}${reasons ? ` (${reasons})` : ''}`);
+      lines.push('');
+      lines.push('per label: total / correct / wrong / rejected');
+      for (const label of Object.keys(report.perLabel)) {
+        const entry = report.perLabel[label];
+        lines.push(`  ${label}: ${entry.total} / ${entry.correct} / ${entry.wrong} / ${entry.rejected}`);
+      }
+      lines.push('');
+      lines.push('confusion matrix (true -> predicted):');
+      for (const trueLabel of Object.keys(report.confusion)) {
+        const parts = Object.keys(report.confusion[trueLabel]).map((predicted) => `${predicted}=${report.confusion[trueLabel][predicted]}`);
+        lines.push(`  ${trueLabel}: ${parts.join(', ')}`);
+      }
+      lines.push('');
+      lines.push('suggestion:');
+      lines.push(`  maxDistance: ${formatNumber(report.suggestion.maxDistance, 4)}`);
+      lines.push(`  minMargin: ${formatNumber(report.suggestion.minMargin, 4)}`);
+      if (report.suggestion.warning) lines.push(`  warning: ${report.suggestion.warning}`);
+      return lines.join('\n');
+    }
+
+    function drawLastGesture() {
+      if (!lastGesture) return;
+      ctx.save();
+      ctx.strokeStyle = REFERENCE_COLOR;
+      ctx.lineWidth = REFERENCE_LINE_WIDTH;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const stroke of lastGesture.strokes) {
+        if (stroke.length === 0) continue;
+        ctx.beginPath();
+        ctx.moveTo(stroke[0].x, stroke[0].y);
+        for (let i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i].x, stroke[i].y);
+        if (stroke.length > 1) ctx.stroke();
+      }
+      const first = lastGesture.strokes[0] && lastGesture.strokes[0][0];
+      if (first) {
+        ctx.beginPath();
+        ctx.arc(first.x, first.y, FIRST_POINT_RADIUS, 0, Math.PI * 2);
+        ctx.fillStyle = REFERENCE_COLOR;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawing.onGesture = (gesture) => {
+      lastGesture = gesture;
+      updateRecognitionPanel(gesture);
+      updateUI();
+    };
+
+    saveButton.addEventListener('click', () => {
+      const label = labelInput.value.trim();
+      if (!label || !lastGesture) return;
+      samples.push({ label, strokes: lastGesture.strokes });
+      lastGesture = null;
+      labelInput.value = '';
+      updateUI();
+      statusText.textContent = 'تم حفظ العينة.';
+    });
+
+    undoButton.addEventListener('click', () => {
+      samples.pop();
+      updateUI();
+      statusText.textContent = 'تم حذف آخر عينة.';
+    });
+
+    clearButton.addEventListener('click', () => {
+      samples.length = 0;
+      lastGesture = null;
+      drawing.clear();
+      updateUI();
+      statusText.textContent = 'تم مسح كل العينات.';
+    });
+
+    copyButton.addEventListener('click', async () => {
+      const text = outputArea.value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          statusText.textContent = 'تم نسخ JSON.';
+          return;
+        } catch (error) {
+          // Fall back to selecting the textarea below.
+        }
+      }
+      outputArea.focus();
+      outputArea.select();
+      statusText.textContent = 'تم تحديد النص، انسخه يدوياً.';
+    });
+
+    evaluateButton.addEventListener('click', () => {
+      const counts = new Map();
+      for (const sample of samples) counts.set(sample.label, (counts.get(sample.label) || 0) + 1);
+      const hasTwo = Array.from(counts.values()).some((count) => count >= 2);
+      evaluationOutput.hidden = false;
+      if (!hasTwo) {
+        evaluationOutput.textContent = 'تنبيه: تحتاج إلى عينتين على الأقل في تسمية واحدة قبل التقييم.';
+        statusText.textContent = 'لا يكفي عدد العينات للتقييم.';
+        return;
+      }
+      const report = evaluateLeaveOneOut(samples);
+      evaluationOutput.textContent = formatEvaluationReport(report);
+      statusText.textContent = 'تم تقييم العينات المحفوظة.';
+    });
+
+    labelInput.addEventListener('input', updateUI);
+
+    let previousTime = null;
+    function frame(timestamp) {
+      if (previousTime === null) previousTime = timestamp;
+      const dt = Math.min((timestamp - previousTime) / 1000, CONFIG.maxDeltaTime);
+      previousTime = timestamp;
+
+      drawing.update(dt);
+      drawBackground();
+      drawLastGesture();
+      drawing.render(ctx);
+      drawing.renderDebug(ctx);
+
+      requestAnimationFrame(frame);
+    }
+
+    updateUI();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

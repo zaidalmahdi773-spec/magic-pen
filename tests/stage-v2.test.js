@@ -1,0 +1,213 @@
+'use strict';
+
+// Tests for the free-drawing copy (stage-v2): classification of every drawn
+// shape, ink cost from size, the settle delay, landing on a drawn path, the
+// rock damage, gold ink and the drawing slow-down.
+const { loadStage } = require('./helpers/stage-harness.js');
+const { makeAsserter } = require('./helpers/assert.js');
+
+const asserter = makeAsserter('stage-v2');
+const check = (condition, message) => asserter.ok(condition, message);
+
+function fresh(seed = 1) {
+  return loadStage({ seed, dir: 'stage-v2' });
+}
+
+const pts = (points) => points.map((p) => ({ x: p[0], y: p[1] }));
+
+function line(x1, y1, x2, y2, n = 21) {
+  return Array.from({ length: n }, (_, i) => [x1 + (x2 - x1) * (i / (n - 1)), y1 + (y2 - y1) * (i / (n - 1))]);
+}
+
+function circle(cx, cy, r, n = 41) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / (n - 1)) * Math.PI * 2;
+    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+  });
+}
+
+function zigzag() {
+  const points = [];
+  for (let i = 0; i < 12; i++) points.push([260 + (i % 2 ? 40 : 0), 340 + i * 12]);
+  return points;
+}
+
+function classify(G, points) {
+  return G.run('classifyStroke(' + JSON.stringify(pts(points)) + ')');
+}
+
+function inkCost(G, kind, points) {
+  return G.run(`strokeInkCost(${JSON.stringify(kind)}, classifyStroke(${JSON.stringify(pts(points))}))`);
+}
+
+// ---------- 1. one closed test per shape ----------
+{
+  const G = fresh();
+  const flat = classify(G, line(200, 300, 480, 304));
+  check(flat && flat.kind === 'bridge', `flat line -> solid surface (got ${flat && flat.kind})`);
+  const wall = classify(G, line(300, 180, 300, 360));
+  check(wall && wall.kind === 'wall', `near-vertical line -> wall (got ${wall && wall.kind})`);
+  const far = classify(G, circle(500, 280, 45));
+  check(far && far.kind === 'rock', `closed shape away from the hero -> rock (got ${far && far.kind})`);
+  const near = classify(G, circle(84, 416, 50));
+  check(near && near.kind === 'shield', `closed shape around the hero -> shield (got ${near && near.kind})`);
+
+  // A fast line across a live enemy becomes a cut, not a surface.
+  G.run('S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies[0].x = 320; S.enemies[0].y = 462; S.enemies[0].state = "idle"');
+  const cut = classify(G, line(250, 420, 380, 420));
+  check(cut && cut.kind === 'slash', `fast line across an enemy -> cut (got ${cut && cut.kind})`);
+  const zig = classify(G, zigzag());
+  check(zig && zig.kind === 'strike', `scribble -> shock (got ${zig && zig.kind})`);
+
+  // Rejections stay as before.
+  check(classify(G, [[300, 300]]) === null, 'single point rejected');
+  check(classify(G, line(300, 300, 320, 300)) === null, 'short line rejected');
+  check(classify(G, line(200, 80, 480, 84)) === null, 'stroke in the HUD band rejected');
+  check(classify(G, line(300, 280, 480, 300)).kind === 'bridge', 'gentle slope 8 degrees is still a surface');
+}
+
+// ---------- 2. gold ink ----------
+{
+  const G = fresh();
+  const smooth = classify(G, line(200, 300, 480, 300, 41));
+  check(smooth && smooth.kind === 'bridge' && smooth.gold, 'smooth straight line is gold');
+  const wobbly = line(200, 300, 480, 300, 11).map(([x, y], i) => [x, y + (i % 2 ? 10 : -10)]);
+  const loose = classify(G, wobbly);
+  check(loose && loose.kind === 'bridge' && !loose.gold, 'a wobbly line is not gold');
+  const tight = classify(G, circle(500, 280, 45, 81));
+  check(tight && tight.kind === 'rock' && tight.gold, 'tight closed circle is gold');
+  G.run('S.hero.x = 84; S.hero.y = 462; S.camX = 0');
+  check(classify(G, circle(84, 416, 45, 81)).kind === 'shield', 'same tight circle near the hero is a shield');
+
+  // Gold adds 50% life to a surface.
+  G.run('S.ink = 100; S.hero.x = 200; S.camX = 0');
+  G.stroke(pts(line(300, 350, 500, 350, 41)));
+  G.step(14, 1 / 60);
+  const goldBridge = G.state().powers.bridges[0];
+  check(goldBridge && Math.abs(goldBridge.maxLife - 16.5) < 1e-6, `gold surface lives 50% longer (got ${goldBridge && goldBridge.maxLife})`);
+}
+
+// ---------- 3. settle: not solid before 0.2s ----------
+{
+  const G = fresh();
+  G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0');
+  const plain = line(300, 350, 500, 350, 11).map(([x, y], i) => [x, y + (i % 2 ? 10 : -10)]);
+  const result = G.stroke(pts(plain));
+  check(result.power === 'bridge' && result.accepted, 'surface cast accepted');
+  check(G.state().bridges === 0 && G.state().powers.casts.length === 1, 'nothing solid right after release (pending cast only)');
+  G.step(6, 1 / 60); // 0.1s
+  check(G.state().bridges === 0, 'still not solid at 0.1s');
+  G.step(8, 1 / 60); // past 0.2s
+  check(G.state().bridges === 1 && G.state().powers.casts.length === 0, 'solid after the 0.2s settle');
+  const bridge = G.state().powers.bridges[0];
+  check(Math.abs(bridge.maxLife - 11) < 1e-6, `plain surface life stays 11 (got ${bridge.maxLife})`);
+}
+
+// ---------- 4. landing on the drawn line ----------
+{
+  const G = fresh();
+  G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0');
+  // A ramp: 300,380 -> 520,320 (slope about 15 degrees).
+  G.stroke(pts(line(300, 380, 520, 320, 31)));
+  G.step(20, 1 / 60);
+  check(G.state().bridges === 1, 'ramp is solid');
+  const x = 420;
+  const expected = 380 + ((x - 300) / (520 - 300)) * (320 - 380);
+  G.run(`S.command = 'stop'; S.hero.x = ${x}; S.hero.y = 260; S.hero.vx = 0; S.hero.vy = 0; S.hero.onGround = false; S.hero.groundOneWay = null`);
+  let landedY = null;
+  for (let i = 0; i < 120; i++) {
+    G.step(1, 1 / 60);
+    const s = G.state();
+    if (s.hero.onGround) { landedY = s.hero.y; break; }
+  }
+  check(landedY !== null, 'hero lands on the drawn ramp');
+  check(landedY !== null && Math.abs(landedY - expected) < 2, `landing height matches the interpolated path (${landedY} vs ${expected.toFixed(2)})`);
+}
+
+// ---------- 5. rock damage by area ----------
+{
+  const G = fresh();
+  G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
+  const shape = circle(600, 300, 50, 41);
+  const info = classify(G, shape);
+  check(info.kind === 'rock', 'far circle is a rock');
+  const areaT = Math.min(1, Math.max(0, (info.area - 900) / (9000 - 900)));
+  const expected = Math.round((15 + (45 - 15) * areaT) * (info.gold ? 1.5 : 1));
+  const cost = inkCost(G, 'rock', shape);
+  G.run('S.ink = 100');
+  const result = G.stroke(pts(shape));
+  check(result.power === 'rock' && result.accepted, 'rock cast accepted');
+  check(Math.abs(100 - G.state().ink - cost) < 1e-6, `rock ink cost comes from the area (${cost})`);
+  G.step(14, 1 / 60);
+  const rock = G.state().powers.rocks[0];
+  check(Boolean(rock), 'rock exists after settle');
+  check(rock && rock.damage >= 15 && rock.damage <= 68, `rock damage in 15..45 (gold up to 68): ${rock && rock.damage}`);
+  check(rock && rock.damage === expected, `rock damage follows the shoelace area (${rock && rock.damage} vs ${expected})`);
+  // A big shape gives more damage than a small one.
+  const small = classify(G, circle(600, 300, 20, 41));
+  check(small === null || small.kind !== 'rock', 'a circle under the minimum area is not a rock');
+}
+
+// ---------- 6. rock breaks crates ----------
+{
+  const G = fresh();
+  G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
+  const before = G.state().crates;
+  G.stroke(pts(circle(240, 330, 55, 41)));
+  G.step(90, 1 / 60);
+  const after = G.state().crates;
+  check(after < before, `the falling rock breaks a crate (${before} -> ${after})`);
+}
+
+// ---------- 7. ink cost from size, clamped ----------
+{
+  const G = fresh();
+  const short = classify(G, line(300, 300, 380, 300));
+  const long = classify(G, line(150, 300, 700, 300, 61));
+  check(short && long && short.kind === 'bridge' && long.kind === 'bridge', 'both lines are surfaces');
+  if (short && long) {
+    const shortCost = inkCost(G, 'bridge', line(300, 300, 380, 300));
+    const longCost = inkCost(G, 'bridge', line(150, 300, 700, 300, 61));
+    check(longCost > shortCost, `longer line costs more (${shortCost} -> ${longCost})`);
+    check(shortCost >= 10 && longCost <= 40, `cost stays between 10 and 40 (${shortCost}, ${longCost})`);
+  }
+  G.run('S.ink = 100');
+  const cost = inkCost(G, 'bridge', line(200, 300, 480, 300));
+  G.stroke(pts(line(200, 300, 480, 300)));
+  check(Math.abs(100 - G.state().ink - cost) < 1e-6, `surface ink follows the line length (${cost})`);
+  G.run('S.ink = 5');
+  const rejected = G.stroke(pts(line(200, 340, 480, 340)));
+  check(!rejected.accepted && rejected.reason === 'no_ink', 'not enough ink rejects the draw');
+}
+
+// ---------- 8. drawing slows the game to 0.25 ----------
+{
+  const G = fresh();
+  G.run('S.hero.x = 200; S.camX = 0');
+  const t0 = G.state().time;
+  G.run('S.stroke = { points: [{ x: 300, y: 300, t: S.time }, { x: 400, y: 300, t: S.time }] }');
+  G.step(10, 1 / 60);
+  const delta = G.state().time - t0;
+  check(Math.abs(delta - 10 * (1 / 60) * 0.25) < 1e-6, `time runs at 0.25 while drawing (delta ${delta.toFixed(4)})`);
+}
+
+// ---------- 9. determinism and rendering ----------
+{
+  const A = fresh(7);
+  const B = fresh(7);
+  let same = true;
+  for (let i = 0; i < 600; i++) {
+    A.step(1, 1 / 60);
+    B.step(1, 1 / 60);
+    if (A.digest() !== B.digest()) { same = false; break; }
+  }
+  check(same, 'same seed gives the same digest');
+  A.render();
+  check(/^[0-9a-f]{16}$/.test(A.digest()), 'render keeps a 16-hex digest');
+  const state = A.state();
+  let json = null;
+  try { json = JSON.stringify(state); } catch (error) { json = null; }
+  check(typeof json === 'string' && json.length > 100, 'state is JSON-safe');
+}
+
+asserter.summary();

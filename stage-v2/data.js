@@ -191,7 +191,6 @@ const DRAW = Object.freeze({
   shieldNear: 120,
   smoothness: 0.9, smoothMin: 90,
   cutSpeed: 520, cutReach: 30, cutStraight: 0.78,
-  slopeMax: 50, wallSlope: 72,
   settle: 0.2, slow: 0.25, dim: 0.16,
   goldBoost: 1.5,
   rockMinArea: 900, rockMaxArea: 9000,

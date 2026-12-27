@@ -366,25 +366,6 @@ canvas.addEventListener('pointerup', endStroke);
 canvas.addEventListener('pointercancel', () => { S.stroke = null; S.strokePreview = null; });
 canvas.addEventListener('pointerleave', () => { if (S.stroke && S.stroke.points.length > 1) endStroke(); });
 
-function strokeArea(points) {
-  let area = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i], b = points[(i + 1) % points.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(area) * 0.5;
-}
-
-function pointInPolygon(x, y, points) {
-  let inside = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const a = points[i], b = points[j];
-    const cross = (a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / ((b.y - a.y) || 1e-6) + a.x;
-    if (cross) inside = !inside;
-  }
-  return inside;
-}
-
 function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1;
   const l2 = dx * dx + dy * dy;
@@ -393,118 +374,9 @@ function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-function strokeMetrics(points) {
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, length = 0;
-  for (let i = 0; i < points.length; i++) {
-    const pt = points[i];
-    if (pt.x < minX) minX = pt.x;
-    if (pt.x > maxX) maxX = pt.x;
-    if (pt.y < minY) minY = pt.y;
-    if (pt.y > maxY) maxY = pt.y;
-    if (i > 0) length += Math.hypot(pt.x - points[i - 1].x, pt.y - points[i - 1].y);
-  }
-  const first = points[0], last = points[points.length - 1];
-  const direct = Math.hypot(last.x - first.x, last.y - first.y);
-  const width = maxX - minX, height = maxY - minY;
-  const dur = first.t !== undefined && last.t !== undefined ? last.t - first.t : 0;
-  return {
-    minX, maxX, minY, maxY, length, direct,
-    straightness: length > 0 ? direct / length : 0,
-    width, height,
-    area: strokeArea(points),
-    closedGap: direct,
-    speed: dur > 1e-4 ? length / dur : Infinity,
-    slope: Math.atan2(height, Math.max(1, width)) * 180 / Math.PI,
-    cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
-    first, last,
-  };
-}
-
-// True when the drawn line passes near a live enemy or an enemy projectile.
-function strokeCrossesTarget(points) {
-  const near = (x, y) => {
-    for (let i = 1; i < points.length; i++) {
-      if (pointToSegmentDist(x, y, points[i - 1].x, points[i - 1].y, points[i].x, points[i].y) <= DRAW.cutReach) return true;
-    }
-    return false;
-  };
-  for (const e of S.enemies) {
-    if (e.gone || e.state === 'dead') continue;
-    if (near(e.x - S.camX, e.y - ENEMY_TYPES[e.type].height * 0.55)) return e;
-  }
-  for (const pr of S.projectiles) {
-    if (!pr.dead && !pr.fromHero && near(pr.x - S.camX, pr.y)) return pr;
-  }
-  for (const rope of S.ropes) {
-    if (!rope || rope.falling || rope.landed) continue;
-    const bottom = rope.y - rope.r;
-    for (let y = rope.ropeTop; y <= bottom + 2; y += 14) {
-      if (near(rope.x - S.camX, y)) return rope;
-    }
-    if (near(rope.x - S.camX, bottom)) return rope;
-  }
-  return null;
-}
-
-// Clean classifier for the drawn shapes (task 15). Order matters: closed
-// shapes first, then a fast cut, then the solid path, the wall and the scribble.
-function classifyStroke(points) {
-  if (!points || points.length < 3) return null;
-  const m = strokeMetrics(points);
-  if (m.length < DRAW.minLength) return null;
-  if (m.cy < DRAW.hudBand) return null;
-  const base = { points, x: m.cx, y: m.cy, length: m.length, area: m.area, perimeter: m.length };
-
-  // 1) Closed shape around the hero -> shield with the drawn perimeter.
-  // 2) Closed shape anywhere else -> a rock with the same perimeter.
-  const closed = m.width > DRAW.minWidth && m.height > DRAW.minHeight && m.area >= DRAW.minArea &&
-    m.closedGap <= Math.max(DRAW.closeGap, m.length * DRAW.closeRatio) && m.straightness < 0.72;
-  if (closed) {
-    const heroX = S.hero.x - S.camX, heroY = S.hero.y - 46;
-    const aroundHero = pointInPolygon(heroX, heroY, points) ||
-      Math.hypot(m.cx - heroX, m.cy - heroY) < DRAW.shieldNear;
-    return { ...base, kind: aroundHero ? 'shield' : 'rock', gold: m.closedGap <= m.length * DRAW.tightClose };
-  }
-
-  // 3) Fast straight line across an enemy or a projectile -> cut.
-  if (m.straightness >= DRAW.cutStraight && m.speed >= DRAW.cutSpeed && m.direct >= DRAW.smoothMin) {
-    if (strokeCrossesTarget(points)) {
-      return {
-        ...base, kind: 'slash',
-        x1: m.first.x, y1: m.first.y, x2: m.last.x, y2: m.last.y,
-        gold: m.straightness >= DRAW.smoothness,
-      };
-    }
-  }
-
-  // 4) Straight line -> surface, wall or nothing, by the shared line rules.
-  // 5) Scribble -> chain shock. A straight line never becomes a strike.
-  const line = classifyLine(m);
-  if (line === 'bridge') {
-    return {
-      ...base, kind: 'bridge',
-      x: m.minX, y: m.minY, x0: m.minX, x1: m.maxX, w: m.width,
-      gold: m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin,
-    };
-  }
-  if (line === 'wall') {
-    return {
-      ...base, kind: 'wall',
-      x: m.cx, y1: m.minY, y2: m.maxY, h: m.height, w: 20,
-      gold: m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin,
-    };
-  }
-  if (line === 'strike') return { ...base, kind: 'strike', gold: m.straightness >= 0.97 };
-  return null;
-}
-
 // Ink cost from the drawn size: line length or closed-shape area, clamped.
 function strokeInkCost(kind, info) {
-  const closedShape = kind === 'rock' || kind === 'shield';
-  const raw = closedShape
-    ? (info.area || 0) * INK.areaRate
-    : (info.perimeter || info.length || 0) * INK.lengthRate;
-  return Math.round(clamp(raw, INK.costMin, INK.costMax));
+  return gestureInkCost(kind, info);
 }
 
 const CAST_LABEL = Object.freeze({

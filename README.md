@@ -75,7 +75,7 @@
 | `docs/interfaces-ignore.txt` | أسماء داخلية معفاة من فحص التوثيق. |
 | `reports/` | تقارير المهام واللقطات. |
 | `stage/` | مرحلة جانبية مستقلة «وادي الحبر»: بطل بذكاء اصطناعي، واللاعب يرسم قدرات الحبر. التفاصيل في `docs/STAGE.md` والتدقيق في `docs/STAGE_AUDIT.md`. |
-| `stage-v2/` | نسخة الرسم الحر من «وادي الحبر»: `stage.js` (اللعب والذكاء والتعرّف والتصنيف)، `data.js` (`DRAW` و`INK` والأعداء)، `art.js` (الرسم)، `ink-rig.js` (هيكل الفرشاة)، `brush.js`، `audio.js`. التفاصيل في قسم «نسخة الرسم الحر» أدناه. |
+| `stage-v2/` | نسخة الرسم الحر من «وادي الحبر»: `stage.js` (اللعب والذكاء والتعرّف والتصنيف)، `data.js` (اختيار المرحلة و`DRAW` و`INK` والأعداء)، `levels/level1.js` و`levels/level2.js` (بيانات المراحل)، `mechanics.js` (الماء والمفاتيح والأبواب والأثقال)، `props-art.js` (رسم عناصر الآليات)، `assets/shield-bearer.js` (رسم حامل الدرع)، `art.js` (الرسم الأساسي)، `ink-rig.js`، `brush.js`، `audio.js`. التفاصيل في قسم «نسخة الرسم الحر» أدناه. |
 | `tests/stage-v2.test.js` | اختبارات التصنيف والحبر الذهبي والصخور والأسطح والجدران و`getState`/`digest` في `stage-v2/`. |
 | `tests/stage-v2-golden.js` + `tests/golden/stage-v2-golden.json` | حزام golden لنسخة الرسم الحر (637 بصمة). |
 | `tests/helpers/stage-harness.js` | تحميل `stage/` أو `stage-v2/` في vm مع موانع canvas/document وبلا `AudioContext`. |
@@ -92,7 +92,9 @@
 ## نسخة الرسم الحر `stage-v2/`
 - الفكرة: لا رموز ثابتة. الرسمة تحدد العنصر. التصنيف في `classifyStroke` داخل `stage-v2/stage.js`، والأرقام كلها في `DRAW` داخل `stage-v2/data.js`.
 - الفتح: `stage-v2/index.html` (يعمل من `file://`)، أو ببذرة معروفة `stage-v2/index.html?seed=7`، أو من رابط «وادي الحبر — رسم حر» أسفل لوحة `index.html`.
-- ترتيب السكربتات: `../rng.js` ← `shapes.js` ← `data.js` ← `audio.js` ← `ink-rig.js` ← `art.js` ← `brush.js` ← `stage.js`.
+- ترتيب السكربتات: `../rng.js` ← `shapes.js` ← `levels/level1.js` ← `levels/level2.js` ← `data.js` ← `audio.js` ← `ink-rig.js` ← `art.js` ← `brush.js` ← `assets/shield-bearer.js` ← `mechanics.js` ← `props-art.js` ← `stage.js`.
+- المراحل: `data.js` يقرأ `?level=N` (الافتراضي 1) ويعرض أسماء `LEVELS` على `WORLD/GROUND/PLATFORMS/...` كالمعتاد؛ كل ملف مستوى يضيف إلى `LEVELS`. المرحلة 1 هي مرحلة الحارس الأصلية بلا ماء أو مفاتيح، وزر الفوز فيها يفتح `?level=2`. المرحلة 2 «المكتبة الغارقة» بعرض 4200 وأربع مناطق، والحارس فيها هو `shieldBearer`.
+- آليات المرحلة 2: الماء يضرر من يقف فيه ويمرر الصعقة إلى أعدائه؛ المفتاح (البلاطة) يفتح الباب نهائيًا عند سقوط صخرة عليه، والباب المغلق يمنع البطل والأعداء والقذائف؛ الثقل المعلّق يسقط عند قطع حبله فيضرر من تحته ويزيل درع `shieldBearer`؛ الجدار الذهبي يعكس القذائف إلى مصدرها. الحالات في `S.plates` و`S.doors` و`S.ropes`، والرسم في `props-art.js` بعد `drawWorld`.
 
 | الرسمة | النتيجة |
 |---|---|

@@ -2083,11 +2083,18 @@ const POWER_META = Object.freeze({
 });
 
 function drawStroke(ctx, S) {
-  if (!S.stroke || S.stroke.points.length < 2) return;
-  const pts = S.stroke.points;
-  const preview = S.strokePreview;
+  let pts = null;
+  let preview = null;
+  if (S.stroke && S.stroke.points.length >= 2) {
+    pts = S.stroke.points;
+    preview = S.strokePreview;
+  } else if (S.lastPreview && S.lastPreview.points.length >= 2) {
+    pts = S.lastPreview.points;
+    preview = S.lastPreview.preview;
+  }
+  if (!pts) return;
   const meta = preview ? POWER_META[preview.kind] : null;
-  const cost = meta && preview ? meta.cost(preview) : 0;
+  const cost = meta && preview ? (preview.cost === undefined ? meta.cost(preview) : preview.cost) : 0;
   const affordable = !meta || S.ink >= cost;
   const goldInk = Boolean(preview && preview.gold);
   const baseColor = meta ? (affordable ? (goldInk ? '#b45309' : meta.color) : '#b91c1c') : '#1c1917';
@@ -2166,19 +2173,19 @@ function drawStroke(ctx, S) {
 
   // Compact power name pill floating cleanly near the active brush tip.
   const tip = pts[pts.length - 1];
-  if (meta) {
-    const txt = affordable ? `${goldInk ? 'ذهبي ' : ''}${meta.label} (${cost})` : `حبر قليل (${cost})`;
-    ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
-    const tw = ctx.measureText(txt).width + 20;
-    const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
-    const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
-    ctx.fillStyle = affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)';
-    ctx.strokeStyle = glowColor; ctx.lineWidth = 1.6;
-    roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.direction = 'rtl';
-    ctx.fillText(txt, tx + tw / 2, ty + 12.5);
-  }
+  const txt = meta
+    ? (affordable ? `${goldInk ? 'ذهبي ' : ''}${meta.label} (${cost})` : `حبر قليل (${cost})`)
+    : 'غير مفهوم';
+  ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+  const tw = ctx.measureText(txt).width + 20;
+  const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
+  const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
+  ctx.fillStyle = meta ? (affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)') : 'rgba(87,83,78,0.92)';
+  ctx.strokeStyle = meta ? glowColor : '#a8a29e'; ctx.lineWidth = 1.6;
+  roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText(txt, tx + tw / 2, ty + 12.5);
   ctx.restore();
 }
 

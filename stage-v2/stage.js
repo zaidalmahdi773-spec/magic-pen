@@ -83,6 +83,7 @@ const S = {
   bolts: [],
   stroke: null,
   strokePreview: null,
+  lastPreview: null,
   combo: 0,
   maxCombo: 0,
   comboTimer: 0,
@@ -355,6 +356,7 @@ function endStroke() {
   S.strokePreview = null;
   if (!stroke || S.status !== 'playing') return;
   const power = classifyStroke(stroke.points);
+  S.lastPreview = { preview: power, points: stroke.points, t: 0, life: 0.75 };
   if (!power) {
     if (stroke.points.length > 2) S.toast = { text: 'ارسم خطًا أفقيًا أو عموديًا أو مائلًا أو دائرة أو خربشة', t: 0 };
     return;
@@ -1120,6 +1122,7 @@ function resetLevel() {
   S.inkSpent = 0;
   S.stroke = null;
   S.strokePreview = null;
+  S.lastPreview = null;
   S.combo = 0;
   S.maxCombo = 0;
   S.comboTimer = 0;
@@ -2370,6 +2373,10 @@ function updateAmbient(dt) {
   if (S.comboPop > 0) S.comboPop = Math.max(0, S.comboPop - dt);
   if (S.toast) { S.toast.t += dt; if (S.toast.t > 1.85) S.toast = null; }
   if (S.banner) { S.banner.t += dt; if (S.banner.t > 2.6) S.banner = null; }
+  if (S.lastPreview) {
+    S.lastPreview.t += dt;
+    if (S.lastPreview.t > S.lastPreview.life) S.lastPreview = null;
+  }
 }
 
 function checkGoal() {

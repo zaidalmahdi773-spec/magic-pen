@@ -55,6 +55,11 @@ const S = {
   drawDt: 0,
   casts: [],
   rocks: [],
+  plates: [],
+  doors: [],
+  ropes: [],
+  hints: {},
+  inkSpent: 0,
   gateOpen: false,
   gateOpenTime: -10,
   enemiesTotal: 0,
@@ -421,6 +426,14 @@ function strokeCrossesTarget(points) {
   for (const pr of S.projectiles) {
     if (!pr.dead && !pr.fromHero && near(pr.x - S.camX, pr.y)) return pr;
   }
+  for (const rope of S.ropes) {
+    if (!rope || rope.falling || rope.landed) continue;
+    const bottom = rope.y - rope.r;
+    for (let y = rope.ropeTop; y <= bottom + 2; y += 14) {
+      if (near(rope.x - S.camX, y)) return rope;
+    }
+    if (near(rope.x - S.camX, bottom)) return rope;
+  }
   return null;
 }
 
@@ -516,6 +529,7 @@ function castPower(kind, info) {
     return false;
   }
   S.ink -= cost;
+  S.inkSpent = (S.inkSpent || 0) + cost;
   // The ink runs along the line first; the shape becomes real after settle.
   S.casts.push({ kind, info, gold: Boolean(info.gold), cost, age: 0, settle: DRAW.settle });
   const label = CAST_LABEL[kind] || 'حبر!';
@@ -610,6 +624,10 @@ function activateCast(cast) {
         hits++;
       }
     }
+    for (const rope of S.ropes) {
+      if (!rope || rope.falling || rope.landed) continue;
+      if (slashCutsRope(x1, y1, x2, y2, rope) && cutRope(rope)) hits++;
+    }
     if (hits > 0) {
       S.powerHits += hits;
       addFocus(5);
@@ -642,6 +660,12 @@ function activateCast(cast) {
         damageEnemy(e, damage, e.x >= p.x ? 1 : -1, { special: true, knockback: 320, launch: 230 });
         hitList.push(e);
       }
+    }
+    const waterHits = applyWaterShock(wx, info.y, damage, hitList);
+    if (waterHits > 0) {
+      S.powerHits += waterHits;
+      registerCombo(waterHits);
+      S.impactFlash = Math.max(S.impactFlash, 0.3);
     }
     if (hitList.length > 0) {
       const origin = hitList[0];
@@ -732,6 +756,7 @@ function updateRocks(dt) {
     if (isOverGround(r.x) && r.y >= WORLD.floorY - r.r) {
       r.y = WORLD.floorY - r.r;
       r.dead = true;
+      onRockLanded(r);
       addShake(FEEL.shake.heavy);
       S.hitStop = Math.max(S.hitStop, FEEL.hitStop.heavy);
       spawnBurst(r.x, r.y, r.gold ? '#fbbf24' : '#44403c', 16, 260);
@@ -1207,6 +1232,11 @@ function resetLevel() {
   S.bolts = [];
   S.casts = [];
   S.rocks = [];
+  S.plates = spawnPlates();
+  S.doors = spawnDoors();
+  S.ropes = spawnRopes();
+  S.hints = {};
+  S.inkSpent = 0;
   S.stroke = null;
   S.strokePreview = null;
   S.combo = 0;
@@ -1234,6 +1264,7 @@ function placeHeroAtRespawn() {
 }
 
 function respawnHero() {
+  resetRopes();
   S.hero = createHero();
   placeHeroAtRespawn();
   S.status = 'playing';
@@ -1568,6 +1599,7 @@ function killHero(dir) {
   p.vx = dir * 190; p.vy = -380;
   p.onGround = false; p.groundMover = null; p.groundOneWay = null;
   S.status = 'dead'; S.deadOverlayShown = false;
+  resetRopes();
   addShake(11);
   spawnBurst(p.x, p.y - 44, '#3b82f6', 22, 310);
   spawnBurst(p.x, p.y - 44, '#1c1917', 12, 230);
@@ -1587,6 +1619,7 @@ function handlePitFall() {
     p.hp = 0; p.invuln = 0; p.state = 'dead'; p.stateTime = 0;
     S.status = 'dead'; S.deadOverlayShown = true;
     S.deaths += 1;
+    resetRopes();
     S.toast = { text: 'سقطت في الحبر!', t: 0 };
     showOverlay('dead');
     return;
@@ -1959,6 +1992,7 @@ function getSolids() {
   const out = [];
   if (!S.gateOpen) out.push({ x: GATE.x - GATE.w / 2 + 6, y: GATE.top, w: GATE.w - 12, h: WORLD.floorY - GATE.top });
   for (const c of S.crates) if (!c.dead) out.push({ x: c.x - CRATE_SIZE / 2, y: c.y - CRATE_SIZE, w: CRATE_SIZE, h: CRATE_SIZE });
+  for (const d of getDoorSolids()) out.push(d);
   return out;
 }
 
@@ -2240,6 +2274,7 @@ function updateEnemies(dt) {
   for (const e of S.enemies) {
     if (e.gone) continue;
     const type = ENEMY_TYPES[e.type];
+    const prevX = e.x;
     e.stateTime += dt;
     if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
     if (e.hpBarTimer > 0) e.hpBarTimer = Math.max(0, e.hpBarTimer - dt);
@@ -2261,6 +2296,7 @@ function updateEnemies(dt) {
     else if (e.type === 'thrower') updateThrower(e, type, dt, p);
     else if (e.type === 'flyer') updateFlyer(e, type, dt, p);
     else updateBrute(e, type, dt, p);
+    blockEnemyByDoors(e, prevX);
   }
   for (let i = 0; i < S.enemies.length; i++) {
     const a = S.enemies[i];
@@ -2295,25 +2331,51 @@ function updateProjectiles(dt) {
     }
     if (pr.life <= 0) { pr.dead = true; continue; }
     if (!S.gateOpen && pr.x > GATE.x - 22 && pr.x < GATE.x + 22 && pr.y > GATE.top) { destroyProjectile(pr, false); continue; }
+    if (projectileHitsDoor(pr.x, pr.y, pr.r)) { destroyProjectile(pr, false); continue; }
     if (pr.y > WORLD.floorY && isOverGround(pr.x)) { pr.dead = true; spawnBurst(pr.x, WORLD.floorY - 4, pr.fromHero ? '#38bdf8' : '#c084fc', 5, 120); continue; }
     if (pr.y > 620 || pr.x < -40 || pr.x > WORLD.width + 40) { pr.dead = true; continue; }
 
-    // Ink Wall blocks enemy projectiles!
+    // Ink Wall blocks enemy projectiles; a gold wall reflects them back!
     if (!pr.fromHero) {
-      let hitWall = false;
+      let hitWall = null;
       for (const wl of S.walls) {
         if (wl.hits <= 0) continue;
         if (polylineDist(wl.pts, pr.x, pr.y) < wl.w / 2 + pr.r && pr.y > wl.y1 && pr.y < wl.y2) {
           wl.hits -= 1; wl.hitFlash = 0.16;
-          pr.dead = true; hitWall = true;
+          hitWall = wl;
           S.powerHits += 1;
-          spawnBurst(pr.x, pr.y, '#60a5fa', 10, 210);
-          spawnDamageText(wl.x, wl.y2 - wl.h - 14, 'صدّ الجدار!', '#93c5fd', 0.6, 12);
-          addShake(2.2); sfx('wall');
           break;
         }
       }
-      if (hitWall) continue;
+      if (hitWall) {
+        if (hitWall.gold) {
+          pr.fromHero = true; pr.life = 2.6;
+          let target = null, bestD = Infinity;
+          for (const e of S.enemies) {
+            if (e.gone || e.state === 'dead') continue;
+            const d = Math.hypot(e.x - pr.x, (e.y - ENEMY_TYPES[e.type].height * 0.55) - pr.y);
+            if (d < bestD) { bestD = d; target = e; }
+          }
+          const sp = 540;
+          if (target) {
+            const dx = target.x - pr.x, dy = (target.y - ENEMY_TYPES[target.type].height * 0.55) - pr.y;
+            const len = Math.hypot(dx, dy) || 1;
+            pr.vx = (dx / len) * sp; pr.vy = (dy / len) * sp;
+          } else {
+            pr.vx = -pr.vx * 1.2; pr.vy = -pr.vy;
+          }
+          addInkBonus(INK.reflectBonus, pr.x, pr.y - 18, 'انعكاس!');
+          spawnRing(pr.x, pr.y, '#fbbf24', 16, 86);
+          spawnBurst(pr.x, pr.y, '#fde68a', 10, 220);
+          addShake(3); sfx('reflect');
+        } else {
+          pr.dead = true;
+          spawnBurst(pr.x, pr.y, '#60a5fa', 10, 210);
+          spawnDamageText(hitWall.x, hitWall.y2 - hitWall.h - 14, 'صدّ الجدار!', '#93c5fd', 0.6, 12);
+          addShake(2.2); sfx('wall');
+        }
+        continue;
+      }
     }
 
     if (pr.fromHero) {
@@ -2399,6 +2461,7 @@ function updateZone(dt, force) {
     S.zoneIndex = idx;
     S.zoneBlend = force ? 1 : 0;
     S.banner = { text: ZONES[idx].name, t: 0 };
+    if (ZONES[idx].hint) S.toast = { text: ZONES[idx].hint, t: 0 };
   }
   if (S.zoneBlend < 1) S.zoneBlend = Math.min(1, S.zoneBlend + dt * 0.9);
 }
@@ -2444,6 +2507,7 @@ function checkGoal() {
 function updatePlaying(dt) {
   S.elapsed += dt;
   updateMovers();
+  updateMechanics(dt);
   updateHero(dt);
   if (S.hero.state !== 'dead') {
     updateEnemies(dt);
@@ -2492,6 +2556,22 @@ function render() {
   ctx.save();
   ctx.translate(-S.camX + S.shakeX, S.shakeY);
   drawWorld(ctx, S, S.camX);
+  for (const pool of WATER) {
+    if (pool.x2 < S.camX - 60 || pool.x1 > S.camX + VIEW.width + 60) continue;
+    drawWater(ctx, pool, S.time);
+  }
+  for (const plate of S.plates) {
+    if (plate.x < S.camX - 80 || plate.x > S.camX + VIEW.width + 80) continue;
+    drawPlate(ctx, plate, S.time);
+  }
+  for (const door of S.doors) {
+    if (door.x < S.camX - 80 || door.x > S.camX + VIEW.width + 80) continue;
+    drawDoor(ctx, door, S.time);
+  }
+  for (const rope of S.ropes) {
+    if (rope.x < S.camX - 80 || rope.x > S.camX + VIEW.width + 80) continue;
+    drawRopeWeight(ctx, rope, S.time);
+  }
   for (const pk of S.pickups) {
     if (pk.x < S.camX - 40 || pk.x > S.camX + VIEW.width + 40) continue;
     drawPickup(ctx, pk, S.time);
@@ -2563,6 +2643,11 @@ function stageStateString() {
   for (const sl of S.slashes) parts.push(`sl:${rounded(sl.x1)}:${rounded(sl.y1)}:${rounded(sl.life)}`);
   for (const pr of S.projectiles) parts.push(`pr:${pr.id}:${rounded(pr.x)}:${rounded(pr.y)}:${pr.fromHero ? 1 : 0}`);
   for (const w of S.waves) parts.push(`wv:${w.id}:${rounded(w.x)}:${w.dir}`);
+  if (LEVEL_ID !== 1) {
+    for (const pl of S.plates) parts.push(`pl:${pl.id}:${pl.pressed ? 1 : 0}`);
+    for (const d of S.doors) parts.push(`dr:${d.id}:${d.open ? 1 : 0}`);
+    for (const rope of S.ropes) parts.push(`rp:${rope.id}:${rounded(rope.y)}:${rope.falling ? 1 : 0}:${rope.landed ? 1 : 0}`);
+  }
   parts.push(`rng:${S.rng ? S.rng.getState() : 0}:${S.fxRng ? S.fxRng.getState() : 0}`);
   return parts.join('|');
 }

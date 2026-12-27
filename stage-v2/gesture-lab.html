@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مختبر الرسم — وادي الحبر</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 0%, #1c1917 0%, #0a0a0a 70%);
+      color: #f5f5f4;
+      font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+    }
+    main { width: min(1040px, 100%); margin: 0 auto; display: grid; gap: 14px; }
+    header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; }
+    h1 { margin: 0; font-size: clamp(1.15rem, 2.4vw, 1.55rem); }
+    h1 span { color: #fbbf24; }
+    .note { margin: 0; color: #a8a29e; font-size: 0.88rem; line-height: 1.6; }
+    .frame {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #3f3f46;
+      border-radius: 16px;
+      background: #fbf9f2;
+      box-shadow: 0 22px 60px rgb(0 0 0 / 50%);
+      aspect-ratio: 16 / 9;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+    .panel {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(260px, 1.4fr);
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid #3f3f46;
+      border-radius: 14px;
+      background: #18181b;
+    }
+    .panel h2 { margin: 0 0 8px; font-size: 1rem; color: #fbbf24; }
+    .result { font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; }
+    .result.none { color: #a8a29e; }
+    .result.ok { color: #86efac; }
+    .result.low { color: #fca5a5; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 0.86rem; }
+    dt { color: #a8a29e; }
+    dd { margin: 0; direction: ltr; text-align: right; color: #e7e5e4; }
+    label { display: block; margin: 12px 0 5px; color: #d6d3d1; font-size: 0.9rem; }
+    select, button {
+      font: inherit;
+      padding: 9px 12px;
+      border: 1px solid #52525b;
+      border-radius: 10px;
+      background: #27272a;
+      color: #fafafa;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    button:hover { border-color: #a1a1aa; }
+    button.primary { background: #fbbf24; border-color: #fbbf24; color: #1c1917; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    textarea {
+      width: 100%;
+      min-height: 168px;
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      background: #0c0c0e;
+      color: #d6d3d1;
+      font: 12px/1.55 Consolas, "Courier New", monospace;
+      direction: ltr;
+      resize: vertical;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; }
+    .legend span {
+      padding: 5px 10px;
+      border: 1px solid #3f3f46;
+      border-radius: 999px;
+      color: #d6d3d1;
+      font-size: 0.8rem;
+    }
+    @media (max-width: 720px) { .panel { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>مختبر الرسم — <span>وادي الحبر</span></h1>
+      <p class="note">ارسم على اللوحة. يظهر التصنيف والقياسات. اختر ما قصدته ثم انسخ عينة JSON.</p>
+    </header>
+
+    <div class="frame">
+      <canvas id="lab" width="960" height="540" aria-label="لوحة مختبر الرسم"></canvas>
+    </div>
+
+    <section class="panel">
+      <div>
+        <h2>النتيجة</h2>
+        <div id="result" class="result none">لم ترسم بعد</div>
+        <dl id="metrics"></dl>
+        <label for="intended">ما الذي قصدته؟</label>
+        <select id="intended">
+          <option value="shield">درع</option>
+          <option value="rock">صخرة</option>
+          <option value="slash">قطع</option>
+          <option value="bridge">سطح صلب</option>
+          <option value="wall">جدار</option>
+          <option value="strike">صعقة</option>
+          <option value="null">غير مفهوم</option>
+        </select>
+        <div class="actions">
+          <button id="copy" class="primary" type="button">انسخ العينة JSON</button>
+          <button id="clear" type="button">امسح</button>
+        </div>
+      </div>
+      <div>
+        <h2>العينة</h2>
+        <div class="legend">
+          <span>البطل: النقطة الزرقاء</span>
+          <span>هدف القطع: النقطة الحمراء</span>
+          <span>الخط الرمادي: منطقة HUD</span>
+        </div>
+        <textarea id="sample" readonly placeholder="ستظهر العينة هنا بعد الرسم."></textarea>
+      </div>
+    </section>
+  </main>
+
+  <script src="../rng.js"></script>
+  <script src="shapes.js"></script>
+  <script src="gestures.js"></script>
+  <script src="levels/level1.js"></script>
+  <script src="levels/level2.js"></script>
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      var canvas = document.getElementById('lab');
+      var ctx = canvas.getContext('2d');
+      var resultEl = document.getElementById('result');
+      var metricsEl = document.getElementById('metrics');
+      var sampleEl = document.getElementById('sample');
+      var intendedEl = document.getElementById('intended');
+      var points = [];
+      var drawing = false;
+      var lastInfo = null;
+
+      var CONTEXT = {
+        hero: { x: 100, y: 416 },
+        camX: 0,
+        enemies: [{ x: 760, y: 462, height: 76, state: 'idle', gone: false }],
+        projectiles: [],
+        ropes: [],
+      };
+
+      var NAMES = {
+        shield: 'درع', rock: 'صخرة', slash: 'قطع', bridge: 'سطح صلب',
+        wall: 'جدار', strike: 'صعقة', 'null': 'غير مفهوم',
+      };
+
+      function point(event) {
+        var rect = canvas.getBoundingClientRect();
+        return {
+          x: ((event.clientX - rect.left) / Math.max(1, rect.width)) * 960,
+          y: ((event.clientY - rect.top) / Math.max(1, rect.height)) * 540,
+        };
+      }
+
+      function draw() {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, 960, 540);
+        ctx.fillStyle = '#fbf9f2';
+        ctx.fillRect(0, 0, 960, 540);
+        ctx.fillStyle = 'rgba(15,23,42,0.06)';
+        ctx.fillRect(0, 0, 960, DRAW.hudBand);
+        ctx.strokeStyle = 'rgba(15,23,42,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, DRAW.hudBand); ctx.lineTo(960, DRAW.hudBand); ctx.stroke();
+
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath(); ctx.arc(CONTEXT.hero.x, CONTEXT.hero.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b91c1c';
+        ctx.beginPath(); ctx.arc(760, 420, 8, 0, Math.PI * 2); ctx.fill();
+
+        if (points.length > 1) {
+          ctx.strokeStyle = lastInfo ? '#0f172a' : '#78716c';
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(points[0].x, points[0].y);
+          for (var i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+          ctx.stroke();
+        }
+      }
+
+      function show(info, metrics) {
+        lastInfo = info;
+        var kind = info ? info.kind : 'null';
+        var cost = info ? info.cost : 0;
+        resultEl.className = 'result ' + (info ? 'ok' : 'none');
+        resultEl.textContent = info
+          ? NAMES[kind] + ' — ' + cost + ' حبر'
+          : 'غير مفهوم — لا يستهلك حبرًا';
+        if (!info && metrics && metrics.length < DRAW.minLength) {
+          resultEl.textContent = 'قصير جدًا — غير مفهوم';
+        }
+        metricsEl.innerHTML = metrics ? [
+          ['الطول', metrics.length.toFixed(1)],
+          ['الاستقامة', metrics.straightness.toFixed(3)],
+          ['الخط المباشر', metrics.direct.toFixed(1)],
+          ['العرض', metrics.width.toFixed(1)],
+          ['الارتفاع', metrics.height.toFixed(1)],
+          ['المساحة', metrics.area.toFixed(1)],
+          ['الزوايا', gestureCountCorners(points)],
+          ['التكلفة', info ? info.cost : 0],
+        ].map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') : '';
+
+        if (info) intendedEl.value = kind;
+        var sample = { expected: intendedEl.value === 'null' ? null : intendedEl.value, points: points.map(function (p) { return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]; }) };
+        sampleEl.value = JSON.stringify(sample, null, 2);
+        draw();
+      }
+
+      canvas.addEventListener('pointerdown', function (event) {
+        if (event.button > 0) return;
+        event.preventDefault();
+        drawing = true;
+        points = [point(event)];
+        lastInfo = null;
+        resultEl.className = 'result none';
+        resultEl.textContent = 'ارسم…';
+        draw();
+      });
+
+      canvas.addEventListener('pointermove', function (event) {
+        if (!drawing) return;
+        event.preventDefault();
+        var p = point(event);
+        var last = points[points.length - 1];
+        if (last && Math.hypot(p.x - last.x, p.y - last.y) < 3) return;
+        points.push(p);
+        draw();
+      });
+
+      function finish() {
+        if (!drawing) return;
+        drawing = false;
+        if (points.length < 3) {
+          resultEl.className = 'result none';
+          resultEl.textContent = 'قصير جدًا — غير مفهوم';
+          metricsEl.innerHTML = '';
+          sampleEl.value = '';
+          draw();
+          return;
+        }
+        var metrics = strokeMetrics(points);
+        var info = classifyStroke(points, CONTEXT);
+        show(info, metrics);
+      }
+
+      canvas.addEventListener('pointerup', finish);
+      canvas.addEventListener('pointercancel', finish);
+
+      document.getElementById('clear').addEventListener('click', function () {
+        points = [];
+        lastInfo = null;
+        resultEl.className = 'result none';
+        resultEl.textContent = 'لم ترسم بعد';
+        metricsEl.innerHTML = '';
+        sampleEl.value = '';
+        draw();
+      });
+
+      document.getElementById('copy').addEventListener('click', function () {
+        if (!sampleEl.value) return;
+        var button = this;
+        function done() {
+          button.textContent = 'تم النسخ';
+          setTimeout(function () { button.textContent = 'انسخ العينة JSON'; }, 1200);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sampleEl.value).then(done, function () {
+            sampleEl.select();
+            document.execCommand('copy');
+            done();
+          });
+        } else {
+          sampleEl.select();
+          document.execCommand('copy');
+          done();
+        }
+      });
+
+      draw();
+    })();
+  </script>
+</body>
+</html>

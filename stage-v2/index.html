@@ -479,7 +479,7 @@
     </header>
 
     <div class="frame">
-      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. ارسم على الشاشة: شكل مغلق حول البطل = درع بمحيطه، شكل مغلق في مكان آخر = صخرة تسقط، خط سريع عبر عدو = قطع، خط منخفض الميل = سطح صلب على المسار، خط شبه عمودي = جدار، خربشة = صعقة."></canvas>
+      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. ارسم على الشاشة: شكل مغلق حول البطل = درع بمحيطه، شكل مغلق في مكان آخر = صخرة تسقط، خط مستقيم يمر عبر عدو = قطع، خط منخفض الميل = سطح صلب على المسار، خط شبه عمودي = جدار، خربشة = صعقة. بعد رفع الإصبع انقر للتأكيد، أو ألغِ بـ Esc أو زر ✕."></canvas>
 
       <div class="overlay" id="overlay" hidden>
         <section class="panel" role="status" aria-live="polite">
@@ -494,7 +494,7 @@
       <button type="button" class="cmd" id="btn-forward" aria-pressed="true">▶ أمام</button>
       <button type="button" class="cmd" id="btn-back" aria-pressed="false">◀ خلف</button>
       <button type="button" class="cmd" id="btn-stop" aria-pressed="false">■ توقّف</button>
-      <span class="hint">أو بالأسهم / A D S • معاينة فورية للرسمة قبل رفع الإصبع!</span>
+      <span class="hint">أو بالأسهم / A D S • بعد رفع الإصبع: انقر للتأكيد • Esc أو ✕ للإلغاء</span>
       <button type="button" class="cmd" id="btn-mute" aria-pressed="false" title="كتم أو تشغيل الصوت (M)">🔊 الصوت</button>
     </section>
 
@@ -503,9 +503,10 @@
       <span class="item"><span class="dot" style="background:#60a5fa"></span>خط شبه عمودي = جدار</span>
       <span class="item"><span class="dot" style="background:#38bdf8"></span>شكل مغلق حولك = درع</span>
       <span class="item"><span class="dot" style="background:#292524"></span>شكل مغلق بعيد = صخرة</span>
-      <span class="item"><span class="dot" style="background:#0ea5e9"></span>خط سريع على عدو = قطع</span>
+      <span class="item"><span class="dot" style="background:#0ea5e9"></span>خط مستقيم يمر على عدو = قطع</span>
       <span class="item"><span class="dot" style="background:#a78bfa"></span>خربشة = صعقة</span>
       <span class="item"><span class="dot" style="background:#fbbf24"></span>خط أملس أو دائرة محكمة = حبر ذهبي</span>
+      <span class="item"><span class="dot" style="background:#a8a29e"></span>رسمة غير مفهومة = رمادية بلا حبر</span>
       <span class="item"><kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
     </section>
   </main>

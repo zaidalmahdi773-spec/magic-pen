@@ -114,7 +114,7 @@ function gestureInkCost(kind, info) {
   const raw = closedShape
     ? (info.area || 0) * INK.areaRate
     : (info.perimeter || info.length || 0) * INK.lengthRate;
-  return Math.round(clamp(raw, INK.costMin, INK.costMax));
+  return Math.round(Math.max(INK.costMin, Math.min(INK.costMax, raw)));
 }
 
 function strokeMetrics(points) {

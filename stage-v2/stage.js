@@ -184,6 +184,14 @@ function computeRank() {
   return 'C';
 }
 
+function computeStars() {
+  if (S.status !== 'won') return 0;
+  let stars = 1;
+  if (S.deaths === 0) stars += 1;
+  if ((S.inkSpent || 0) < 600) stars += 1;
+  return stars;
+}
+
 function showOverlay(kind) {
   S.overlayOpen = kind;
   if (!overlayEl) return; // headless / vm: no DOM writes
@@ -199,8 +207,9 @@ function showOverlay(kind) {
     overlayBtn.textContent = 'المحاولة من جديد';
   } else if (kind === 'won') {
     const rank = computeRank();
-    overlayTitle.textContent = `أكملت المرحلة! — التقييم ${rank}`;
-    overlaySub.textContent = `الزمن ${formatTime(S.elapsed)} • الضرر ${Math.round(S.hero.damageTaken)} • أعلى كومبو ${S.maxCombo}x • تعاون الرسم ${S.powerHits}`;
+    const stars = computeStars();
+    overlayTitle.textContent = `أكملت المرحلة! — ${stars} من 3 نجوم`;
+    overlaySub.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} • التقييم ${rank} • الزمن ${formatTime(S.elapsed)} • الضرر ${Math.round(S.hero.damageTaken)} • أعلى كومبو ${S.maxCombo}x • حبر مستهلك ${S.inkSpent || 0}`;
     overlayBtn.textContent = nextLevelInfo() ? 'المرحلة التالية' : 'إعادة المرحلة';
   }
   if (typeof overlayBtn.focus === 'function') overlayBtn.focus();
@@ -2693,9 +2702,10 @@ window.__stage = {
         slashes: S.slashes.map((s) => ({ x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, life: s.life })),
         bolts: S.bolts.map((b) => ({ x: b.x, y: b.y, chains: b.chains.length, life: b.life })),
       },
+      stars: computeStars(),
       stats: {
         damageTaken: p.damageTaken, maxCombo: S.maxCombo, powerHits: S.powerHits,
-        time: S.elapsed, rank: computeRank(),
+        inkSpent: S.inkSpent || 0, time: S.elapsed, rank: computeRank(),
       },
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
       ink: S.ink, command: S.command,

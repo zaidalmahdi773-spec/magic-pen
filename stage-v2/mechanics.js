@@ -45,6 +45,9 @@ const SHIELD_HINT = 'الدرع يحتاج ثقلًا';
 // on the -dir side. A hit from directly above counts as the front.
 function hitFromFront(e, dir, opts) {
   if (opts && opts.front !== undefined) return Boolean(opts.front);
+  // A rock always falls on the shield from above: it chips the shield and never
+  // slips behind it because the target moved a few pixels while the rock fell.
+  if (opts && opts.fromRock) return true;
   if (opts && opts.sourceX !== undefined && opts.sourceX !== null) {
     if (Math.abs(opts.sourceX - e.x) < 1) return true;
     return (opts.sourceX > e.x ? 1 : -1) === e.facing;

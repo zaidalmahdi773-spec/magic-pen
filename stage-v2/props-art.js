@@ -120,6 +120,85 @@ function drawDoor(ctx, door, time) {
   ctx.restore();
 }
 
+// Enemy drawing for the shield bearer: the delivered asset when present,
+// otherwise a simple ink-and-brown fallback figure. Health and shield pips stay here.
+function drawShieldBearerEnemy(ctx, e, S) {
+  if (e.gone) return;
+  let alpha = 1;
+  if (e.state === 'dead') alpha = 1 - clamp01((e.deadTime - 0.3) / 0.55);
+  if (alpha <= 0.01) return;
+  const flash = e.hitFlash > 0;
+  let animState = 'idle';
+  if (e.state === 'dead') animState = 'dead';
+  else if (e.shieldHits <= 0) animState = 'broken';
+  else if (e.state === 'windup' || e.state === 'attack' || e.state === 'recover') animState = 'attack';
+  else if (e.state === 'walk') animState = 'walk';
+  const animT = animState === 'dead' ? e.deadTime : S.time + (e.phase || 0);
+
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  if (typeof drawShieldBearer === 'function') {
+    drawShieldBearer(ctx, {
+      x: e.x, y: e.y, facing: e.facing, state: animState,
+      t: animT, shieldHits: e.shieldHits, flash,
+    });
+  } else {
+    ctx.translate(e.x, e.y);
+    ctx.scale(e.facing === -1 ? -1 : 1, 1);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = flash ? '#fffdf5' : '#18181b';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-6, -40); ctx.lineTo(2, -70);
+    ctx.moveTo(-4, -38); ctx.lineTo(-10, -4);
+    ctx.moveTo(0, -38); ctx.lineTo(10, -4);
+    ctx.moveTo(2, -68); ctx.lineTo(15, -56);
+    ctx.stroke();
+    ctx.fillStyle = flash ? '#fffdf5' : '#18181b';
+    ctx.beginPath();
+    ctx.arc(4, -82, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = flash ? '#fde68a' : '#b45309';
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(8, -62);
+    ctx.lineTo(30, -58);
+    ctx.lineTo(32, -14);
+    ctx.lineTo(10, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (let i = 0; i < e.shieldHits; i++) {
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(20, -44 + i * 14, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  if (e.state !== 'dead') {
+    const h = ENEMY_TYPES[e.type].height;
+    const w = 46, x = e.x - w / 2, y = e.y - h - 12;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(17,17,19,0.78)';
+    ctx.fillRect(x - 1, y - 1, w + 2, 7);
+    ctx.fillStyle = flash ? '#ffffff' : '#b45309';
+    ctx.fillRect(x, y, w * clamp01(e.hp / e.maxHp), 5);
+    for (let i = 0; i < e.shieldHits; i++) {
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x + 6 + i * 11, y - 8, 4.2, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
 function drawRopeWeight(ctx, weight, time) {
   const r = weight.r;
   const top = weight.ropeTop;

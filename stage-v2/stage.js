@@ -601,7 +601,7 @@ function activateCast(cast) {
       if (e.state === 'dead' || e.gone) continue;
       const type = ENEMY_TYPES[e.type];
       if (pointToSegmentDist(e.x, e.y - type.height * 0.55, x1, y1, x2, y2) <= 44) {
-        damageEnemy(e, damage, x2 >= x1 ? 1 : -1, { special: true, knockback: 290, launch: 200 });
+        damageEnemy(e, damage, x2 >= x1 ? 1 : -1, { special: true, knockback: 290, launch: 200, sourceX: p.x });
         hits++;
       }
     }
@@ -749,7 +749,7 @@ function updateRocks(dt) {
       if (e.gone || e.state === 'dead' || r.hitSet.includes(e.id)) continue;
       const ey = e.y - ENEMY_TYPES[e.type].height * 0.5;
       if (Math.hypot(e.x - r.x, ey - r.y) < r.r + 22) {
-        damageEnemy(e, r.damage, r.x >= e.x ? 1 : -1, { special: true, knockback: 280, launch: 200 });
+        damageEnemy(e, r.damage, r.x >= e.x ? 1 : -1, { special: true, knockback: 280, launch: 200, fromRock: true, gold: r.gold, sourceX: r.x });
         r.hitSet.push(e.id);
       }
     }
@@ -1767,6 +1767,7 @@ function damageCrate(c, dir) {
 
 function damageEnemy(e, damage, dir, opts = {}) {
   if (e.state === 'dead' || e.gone) return;
+  if (e.type === 'shieldBearer' && handleShieldBearerHit(e, damage, dir, opts)) return;
   const type = ENEMY_TYPES[e.type];
   e.hp -= damage; e.hitFlash = 0.14; e.hpBarTimer = 3.2;
   registerCombo(1);
@@ -2295,6 +2296,7 @@ function updateEnemies(dt) {
     if (e.type === 'crawler') updateCrawler(e, type, dt, p);
     else if (e.type === 'thrower') updateThrower(e, type, dt, p);
     else if (e.type === 'flyer') updateFlyer(e, type, dt, p);
+    else if (e.type === 'shieldBearer') updateShieldBearer(e, type, dt, p);
     else updateBrute(e, type, dt, p);
     blockEnemyByDoors(e, prevX);
   }
@@ -2578,7 +2580,8 @@ function render() {
   }
   for (const e of S.enemies) {
     if (e.x < S.camX - 140 || e.x > S.camX + VIEW.width + 140) continue;
-    drawEnemy(ctx, e, S);
+    if (e.type === 'shieldBearer') drawShieldBearerEnemy(ctx, e, S);
+    else drawEnemy(ctx, e, S);
   }
   drawHero(ctx, S.hero, S);
   drawShieldBubble(ctx, S);

@@ -146,6 +146,21 @@ function resumeGame() {
   S.status = 'playing';
 }
 
+// Next level in LEVELS order, or null on the last level.
+function nextLevelInfo() {
+  const index = LEVELS.findIndex((lv) => lv.id === LEVEL_ID);
+  return index >= 0 && index + 1 < LEVELS.length ? LEVELS[index + 1] : null;
+}
+
+function goToLevel(id) {
+  const url = `?level=${id}`;
+  if (typeof location === 'undefined' || !location) return;
+  try {
+    if (typeof location.assign === 'function') location.assign(url);
+    else location.href = url;
+  } catch (e) { /* headless */ }
+}
+
 function computeRank() {
   let score = 0;
   if (S.hero.damageTaken <= 45) score += 3;
@@ -181,7 +196,7 @@ function showOverlay(kind) {
     const rank = computeRank();
     overlayTitle.textContent = `أكملت المرحلة! — التقييم ${rank}`;
     overlaySub.textContent = `الزمن ${formatTime(S.elapsed)} • الضرر ${Math.round(S.hero.damageTaken)} • أعلى كومبو ${S.maxCombo}x • تعاون الرسم ${S.powerHits}`;
-    overlayBtn.textContent = 'إعادة المرحلة';
+    overlayBtn.textContent = nextLevelInfo() ? 'المرحلة التالية' : 'إعادة المرحلة';
   }
   if (typeof overlayBtn.focus === 'function') overlayBtn.focus();
 }
@@ -199,8 +214,10 @@ overlayBtn.addEventListener('click', () => {
     hideOverlay();
     respawnHero();
   } else if (kind === 'won') {
+    const next = nextLevelInfo();
     hideOverlay();
-    resetLevel();
+    if (next) goToLevel(next.id);
+    else resetLevel();
   }
 });
 
@@ -1135,7 +1152,7 @@ function spawnEnemies() {
       cooldown: 0.35 + (i % 4) * 0.14, shootCooldown: 1.1 + (i % 3) * 0.45,
       hitFlash: 0, hpBarTimer: 0, deadTime: 0, gone: false,
       hitDone: false, aggro: false, phase: i * 1.7, patrolDir: i % 2 === 0 ? -1 : 1,
-      enraged: false,
+      enraged: false, shieldHits: type.shieldHits || 0,
     };
   });
 }

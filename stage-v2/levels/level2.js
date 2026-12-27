@@ -1,0 +1,70 @@
+'use strict';
+
+// Level 2 — «المكتبة الغارقة»: connected ground with water pools, a heavy
+// door, hanging weights and a final test. Enemy and prop numbers come from task 04.
+
+var LEVELS = typeof LEVELS !== 'undefined' ? LEVELS : [];
+
+LEVELS.push(Object.freeze({
+  id: 2,
+  title: 'المكتبة الغارقة',
+  world: Object.freeze({ width: 4200, floorY: 462, gravity: 2300, maxFall: 980, killY: 680 }),
+  ground: Object.freeze([
+    { x1: 0, x2: 4200 },
+  ]),
+  platforms: Object.freeze([]),
+  movers: Object.freeze([]),
+  spikes: Object.freeze([]),
+  crates: Object.freeze([
+    { x: 300, drop: 'ink' },
+  ]),
+  checkpoints: Object.freeze([1050, 2050, 3150]),
+  start: Object.freeze({ x: 84, y: 462 }),
+  pickupSpawns: Object.freeze([]),
+  enemySpawns: Object.freeze([
+    // Zone 1 — قاعة الماء
+    { type: 'crawler', x: 520, y: 462, min: 445, max: 700 },
+    { type: 'crawler', x: 650, y: 462, min: 445, max: 700 },
+    // Zone 2 — الباب الثقيل
+    { type: 'crawler', x: 1350, y: 462, min: 1200, max: 1500 },
+    { type: 'thrower', x: 1700, y: 462, min: 1680, max: 1740 },
+    // Zone 3 — الأثقال
+    { type: 'shieldBearer', x: 2450, y: 462, min: 2420, max: 2500 },
+    { type: 'shieldBearer', x: 2900, y: 462, min: 2820, max: 2980 },
+    // Zone 4 — الامتحان
+    { type: 'crawler', x: 3380, y: 462, min: 3300, max: 3600 },
+    { type: 'crawler', x: 3660, y: 462, min: 3550, max: 3730 },
+    { type: 'shieldBearer', x: 3600, y: 462, min: 3540, max: 3660 },
+    { type: 'flyer', x: 3500, y: 232, min: 3350, max: 3700 },
+  ]),
+  zones: Object.freeze([
+    { x1: 0, x2: 1000, name: 'المنطقة الأولى: قاعة الماء', hint: 'الماء يوصل الصعقة إلى كل من فيه' },
+    { x1: 1000, x2: 2000, name: 'المنطقة الثانية: الباب الثقيل', hint: 'ما لا تفتحه يدك يفتحه ثقل' },
+    { x1: 2000, x2: 3150, name: 'المنطقة الثالثة: الأثقال', hint: 'من فوق يأتي ما لا يخترق الدرع' },
+    { x1: 3150, x2: 4200, name: 'المنطقة الرابعة: الامتحان', hint: 'كل ما تعلمته يحتاجه هذا الطريق' },
+  ]),
+  zonePalettes: Object.freeze([
+    { wash: '#e0f2fe', far: '#d6e8f7', near: '#b8d4ea', sun: '#f6e3cd', sunRing: '#e7c5a3' },
+    { wash: '#efe7fb', far: '#e5dcf5', near: '#cfc1e8', sun: '#f4d9e8', sunRing: '#e2b6cf' },
+    { wash: '#faf0e0', far: '#efe0cb', near: '#dfc6a8', sun: '#fbd5ad', sunRing: '#eab381' },
+    { wash: '#fae3e6', far: '#f0cfd5', near: '#ddaeb7', sun: '#f7b9b9', sunRing: '#e28888' },
+  ]),
+  gate: Object.freeze({ x: 4060, w: 26, top: 296 }),
+  goalX: 4120,
+  water: Object.freeze([
+    { x1: 420, x2: 720 },
+    { x1: 3250, x2: 3750 },
+  ]),
+  plates: Object.freeze([
+    { x: 1580, w: 90, door: 'door-2' },
+    { x: 3850, w: 90, door: 'door-4' },
+  ]),
+  doors: Object.freeze([
+    { id: 'door-2', x: 1800, top: 296 },
+    { id: 'door-4', x: 3980, top: 296 },
+  ]),
+  ropes: Object.freeze([
+    { x: 2450, ropeTop: 120, y: 230, r: 30, damage: 60 },
+    { x: 3600, ropeTop: 120, y: 230, r: 30, damage: 60 },
+  ]),
+}));

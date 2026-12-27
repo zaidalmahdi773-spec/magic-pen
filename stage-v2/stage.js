@@ -438,26 +438,24 @@ function classifyStroke(points) {
     }
   }
 
-  // 4) Line flatter than 50 degrees -> solid surface on the drawn path.
-  if (m.slope < DRAW.slopeMax && m.width >= 76 && m.straightness > 0.6) {
+  // 4) Straight line -> surface, wall or nothing, by the shared line rules.
+  // 5) Scribble -> chain shock. A straight line never becomes a strike.
+  const line = classifyLine(m);
+  if (line === 'bridge') {
     return {
       ...base, kind: 'bridge',
       x: m.minX, y: m.minY, x0: m.minX, x1: m.maxX, w: m.width,
       gold: m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin,
     };
   }
-
-  // 5) Near-vertical line -> wall with the same shape.
-  if (m.slope >= DRAW.wallSlope && m.height >= 72 && m.straightness > 0.6) {
+  if (line === 'wall') {
     return {
       ...base, kind: 'wall',
       x: m.cx, y1: m.minY, y2: m.maxY, h: m.height, w: 20,
       gold: m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin,
     };
   }
-
-  // 6) Scribble -> chain shock.
-  if (m.length > 86) return { ...base, kind: 'strike', gold: m.straightness >= 0.97 };
+  if (line === 'strike') return { ...base, kind: 'strike', gold: m.straightness >= 0.97 };
   return null;
 }
 

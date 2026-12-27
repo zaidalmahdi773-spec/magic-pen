@@ -173,8 +173,7 @@ const GESTURES = Object.freeze([
     match(m, context) {
       if (!gestureIsClosed(m)) return null;
       const hero = context.hero || { x: 0, y: 0 };
-      const around = gesturePointInPolygon(hero.x, hero.y, context.points) ||
-        Math.hypot(m.cx - hero.x, m.cy - hero.y) < DRAW.shieldNear;
+      const around = gesturePointInPolygon(hero.x, hero.y, context.points);
       return around ? { gold: gestureClosedGold(m) } : null;
     },
     cost(m) { return gestureInkCost('shield', m); },
@@ -190,7 +189,7 @@ const GESTURES = Object.freeze([
   {
     id: 'slash', label: 'قطع', priority: 3,
     match(m, context) {
-      if (m.straightness >= DRAW.cutStraight && m.speed >= DRAW.cutSpeed && m.direct >= DRAW.smoothMin) {
+      if (m.straightness >= DRAW.cutStraight && m.direct >= DRAW.smoothMin) {
         if (gestureCrossesTarget(context.points, context, DRAW.cutReach)) {
           return {
             x1: m.first.x, y1: m.first.y, x2: m.last.x, y2: m.last.y,
@@ -226,8 +225,8 @@ const GESTURES = Object.freeze([
   },
   {
     id: 'strike', label: 'صعقة', priority: 6,
-    match(m) {
-      if (classifyLine(m) !== 'strike') return null;
+    match(m, context) {
+      if (gestureCountCorners(context.points) < 2 || m.length <= 86) return null;
       return { gold: m.straightness >= 0.97 };
     },
     cost(m) { return gestureInkCost('strike', m); },

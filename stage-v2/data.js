@@ -130,6 +130,13 @@ const DRAW = Object.freeze({
   lineWidth: 9,
 });
 
+// Pending confirmation UI: click to cast, X or Esc to cancel. The world slows
+// for at most four seconds while a drawing waits.
+const PENDING_UI = Object.freeze({
+  x: VIEW.width - 48, y: 16, w: 34, h: 34,
+  move: 12, time: 300, slow: 4,
+});
+
 
 // Feel layer: visual-only pacing. hitStop slows the simulation briefly, so the
 // golden fingerprints move only when these numbers change on purpose.

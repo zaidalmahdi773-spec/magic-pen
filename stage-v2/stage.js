@@ -83,7 +83,8 @@ const S = {
   bolts: [],
   stroke: null,
   strokePreview: null,
-  lastPreview: null,
+  pending: null,
+  pointerStart: null,
   combo: 0,
   maxCombo: 0,
   comboTimer: 0,
@@ -123,6 +124,10 @@ function handleMetaKey(code) {
   if (code === 'KeyR') {
     hideOverlay();
     resetLevel();
+    return;
+  }
+  if (code === 'Escape' && S.pending) {
+    cancelPending();
     return;
   }
   if (code === 'KeyP' || code === 'Escape') {
@@ -332,19 +337,58 @@ function addStrokePoint(pt) {
   S.strokePreview = classifyStroke(stroke.points);
 }
 
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now() : Date.now();
+}
+
+function isPendingCancel(pt) {
+  return Boolean(pt) && pt.x >= PENDING_UI.x && pt.x <= PENDING_UI.x + PENDING_UI.w &&
+    pt.y >= PENDING_UI.y && pt.y <= PENDING_UI.y + PENDING_UI.h;
+}
+
+function cancelPending() {
+  S.pending = null;
+  S.pointerStart = null;
+  S.stroke = null;
+  S.strokePreview = null;
+}
+
 canvas.addEventListener('pointerdown', (event) => {
   if (S.status !== 'playing' || event.button > 0) return;
   if (typeof AudioFx !== 'undefined') AudioFx.unlock();
   event.preventDefault();
+  const pt = canvasPoint(event);
+  if (S.pending) {
+    if (isPendingCancel(pt)) { cancelPending(); return; }
+    // A tap confirms the pending drawing; a drag replaces it below.
+    S.pointerStart = { x: pt.x, y: pt.y, t: nowMs() };
+    return;
+  }
   if (typeof canvas.setPointerCapture === 'function') {
     try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
   }
-  const pt = canvasPoint(event);
+  S.pointerStart = null;
   S.stroke = { points: [pt] };
   S.strokePreview = null;
 });
 
 canvas.addEventListener('pointermove', (event) => {
+  if (!S.stroke && S.pending && S.pointerStart) {
+    const pt = canvasPoint(event);
+    if (Math.hypot(pt.x - S.pointerStart.x, pt.y - S.pointerStart.y) >= PENDING_UI.move) {
+      const start = S.pointerStart;
+      S.pending = null;
+      S.pointerStart = null;
+      if (typeof canvas.setPointerCapture === 'function') {
+        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+      }
+      S.stroke = { points: [{ x: start.x, y: start.y, t: S.time }] };
+      S.strokePreview = null;
+      addStrokePoint(pt);
+    }
+    return;
+  }
   if (!S.stroke) return;
   event.preventDefault();
   addStrokePoint(canvasPoint(event));
@@ -355,17 +399,39 @@ function endStroke() {
   S.stroke = null;
   S.strokePreview = null;
   if (!stroke || S.status !== 'playing') return;
-  const power = classifyStroke(stroke.points);
-  S.lastPreview = { preview: power, points: stroke.points, t: 0, life: 0.75 };
-  if (!power) {
-    if (stroke.points.length > 2) S.toast = { text: 'ارسم خطًا أفقيًا أو عموديًا أو مائلًا أو دائرة أو خربشة', t: 0 };
-    return;
-  }
-  castPower(power.kind, power);
+  if (stroke.points.length < 2) return;
+  const context = buildStrokeContext(stroke.points);
+  const power = classifyStroke(stroke.points, context);
+  S.pending = { points: stroke.points, power, cost: power ? power.cost : 0, age: 0 };
 }
 
-canvas.addEventListener('pointerup', endStroke);
-canvas.addEventListener('pointercancel', () => { S.stroke = null; S.strokePreview = null; });
+function confirmPending() {
+  if (!S.pending) return false;
+  const pending = S.pending;
+  if (!pending.power) {
+    S.pending = null;
+    S.toast = { text: 'غير مفهوم — أعد الرسم', t: 0 };
+    return false;
+  }
+  const accepted = castPower(pending.power.kind, pending.power);
+  if (accepted) S.pending = null;
+  return accepted;
+}
+
+canvas.addEventListener('pointerup', (event) => {
+  const start = S.pointerStart;
+  S.pointerStart = null;
+  if (S.stroke) { endStroke(); return; }
+  if (!S.pending || !start) return;
+  const pt = canvasPoint(event);
+  const moved = Math.hypot(pt.x - start.x, pt.y - start.y);
+  if (moved < PENDING_UI.move && nowMs() - start.t < PENDING_UI.time) confirmPending();
+});
+canvas.addEventListener('pointercancel', () => {
+  S.stroke = null;
+  S.strokePreview = null;
+  S.pointerStart = null;
+});
 canvas.addEventListener('pointerleave', () => { if (S.stroke && S.stroke.points.length > 1) endStroke(); });
 
 function pointToSegmentDist(px, py, x1, y1, x2, y2) {
@@ -1122,7 +1188,8 @@ function resetLevel() {
   S.inkSpent = 0;
   S.stroke = null;
   S.strokePreview = null;
-  S.lastPreview = null;
+  S.pending = null;
+  S.pointerStart = null;
   S.combo = 0;
   S.maxCombo = 0;
   S.comboTimer = 0;
@@ -2373,10 +2440,7 @@ function updateAmbient(dt) {
   if (S.comboPop > 0) S.comboPop = Math.max(0, S.comboPop - dt);
   if (S.toast) { S.toast.t += dt; if (S.toast.t > 1.85) S.toast = null; }
   if (S.banner) { S.banner.t += dt; if (S.banner.t > 2.6) S.banner = null; }
-  if (S.lastPreview) {
-    S.lastPreview.t += dt;
-    if (S.lastPreview.t > S.lastPreview.life) S.lastPreview = null;
-  }
+
 }
 
 function checkGoal() {
@@ -2388,7 +2452,7 @@ function checkGoal() {
     spawnStar(p.x, p.y - 80, '#fbbf24', 13);
     spawnStar(p.x - 24, p.y - 60, '#60a5fa', 10);
     addShake(7); S.impactFlash = 0.4;
-    S.stroke = null; S.strokePreview = null;
+    S.stroke = null; S.strokePreview = null; S.pending = null; S.pointerStart = null;
     sfx('win');
     showOverlay('won');
   }
@@ -2416,9 +2480,12 @@ function updatePlaying(dt) {
 }
 
 function update(dt) {
-  // While the player draws, the world runs slower (feel only, no rule change).
+  // While the player draws or a drawing waits for confirmation, the world runs
+  // slower (feel only, no rule change). A pending drawing slows for 4 seconds.
   const drawing = S.status === 'playing' && Boolean(S.stroke);
-  const simDt = drawing ? dt * DRAW.slow : dt;
+  const pendingSlow = S.status === 'playing' && Boolean(S.pending) && S.pending.age < PENDING_UI.slow;
+  if (S.pending) S.pending.age += dt;
+  const simDt = drawing || pendingSlow ? dt * DRAW.slow : dt;
   S.drawDt = dt;
   S.time += simDt;
   S.tick += 1;
@@ -2582,6 +2649,7 @@ window.__stage = {
         bolts: S.bolts.map((b) => ({ x: b.x, y: b.y, chains: b.chains.length, life: b.life })),
       },
       stars: computeStars(),
+      pending: S.pending ? { kind: S.pending.power ? S.pending.power.kind : null, cost: S.pending.cost, age: S.pending.age } : null,
       stats: {
         damageTaken: p.damageTaken, maxCombo: S.maxCombo, powerHits: S.powerHits,
         inkSpent: S.inkSpent || 0, time: S.elapsed, rank: computeRank(),

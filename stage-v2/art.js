@@ -2088,9 +2088,9 @@ function drawStroke(ctx, S) {
   if (S.stroke && S.stroke.points.length >= 2) {
     pts = S.stroke.points;
     preview = S.strokePreview;
-  } else if (S.lastPreview && S.lastPreview.points.length >= 2) {
-    pts = S.lastPreview.points;
-    preview = S.lastPreview.preview;
+  } else if (S.pending && S.pending.points.length >= 2) {
+    pts = S.pending.points;
+    preview = S.pending.power;
   }
   if (!pts) return;
   const meta = preview ? POWER_META[preview.kind] : null;
@@ -2186,6 +2186,32 @@ function drawStroke(ctx, S) {
   ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
   ctx.fillText(txt, tx + tw / 2, ty + 12.5);
+
+  if (S.pending) {
+    const box = PENDING_UI;
+    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, box.x, box.y, box.w, box.h, 9);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✕', box.x + box.w / 2, box.y + box.h / 2 + 1);
+
+    const hint = 'انقر على اللوحة للتأكيد • Esc أو ✕ للإلغاء';
+    ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+    const hw = ctx.measureText(hint).width + 24;
+    const hx = clamp(VIEW.width / 2 - hw / 2, 10, VIEW.width - hw - 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, hx, 16, hw, 26, 13);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(hint, hx + hw / 2, 29);
+  }
   ctx.restore();
 }
 

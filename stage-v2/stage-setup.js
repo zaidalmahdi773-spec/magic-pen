@@ -38,21 +38,101 @@ function createHero() {
   };
 }
 
+function makeEnemy(sp, index, id) {
+  const type = ENEMY_TYPES[sp.type];
+  return {
+    id, type: sp.type, label: type.name,
+    x: sp.x, y: sp.y, baseY: sp.y, anchorX: sp.x, anchorY: sp.y,
+    min: sp.min, max: sp.max, tag: sp.tag || null,
+    vx: 0, vy: 0, facing: -1, hp: type.hp, maxHp: type.hp,
+    state: 'idle', stateTime: 0, walkPhase: index * 1.3,
+    cooldown: 0.35 + (index % 4) * 0.14, shootCooldown: 1.1 + (index % 3) * 0.45,
+    hitFlash: 0, hpBarTimer: 0, deadTime: 0, gone: false,
+    hitDone: false, aggro: false, phase: index * 1.7, patrolDir: index % 2 === 0 ? -1 : 1,
+    enraged: false, shieldHits: type.shieldHits || 0,
+  };
+}
+
 function spawnEnemies() {
-  return ENEMY_SPAWNS.map((sp, i) => {
-    const type = ENEMY_TYPES[sp.type];
-    return {
-      id: i + 1, type: sp.type, label: type.name,
-      x: sp.x, y: sp.y, baseY: sp.y, anchorX: sp.x, anchorY: sp.y,
-      min: sp.min, max: sp.max,
-      vx: 0, vy: 0, facing: -1, hp: type.hp, maxHp: type.hp,
-      state: 'idle', stateTime: 0, walkPhase: i * 1.3,
-      cooldown: 0.35 + (i % 4) * 0.14, shootCooldown: 1.1 + (i % 3) * 0.45,
-      hitFlash: 0, hpBarTimer: 0, deadTime: 0, gone: false,
-      hitDone: false, aggro: false, phase: i * 1.7, patrolDir: i % 2 === 0 ? -1 : 1,
-      enraged: false, shieldHits: type.shieldHits || 0,
+  return ENEMY_SPAWNS.map((sp, i) => makeEnemy(sp, i, i + 1));
+}
+
+// ---------- data-driven events (task 11) ----------
+// The rules live in events.js; this section reads the level data and applies
+// the actions to the live state.
+function resetStageEvents() {
+  S.stageEvents = (EVENTS || []).map((def) => ({ def, fired: 0 }));
+  S.eventKeys = [];
+  S.visibility = {};
+  S.secretsFound = [];
+}
+
+function groupAliveCount(tag) {
+  if (!tag) return S.enemies.filter((e) => !e.gone && e.state !== 'dead').length;
+  return S.enemies.filter((e) => e.tag === tag && !e.gone && e.state !== 'dead').length;
+}
+
+function spawnEnemyGroup(name) {
+  const list = ENEMY_GROUPS[name];
+  if (!Array.isArray(list) || list.length === 0) return 0;
+  let added = 0;
+  for (const sp of list) {
+    if (!ENEMY_TYPES[sp.type]) continue;
+    const e = makeEnemy(sp, S.enemies.length, S.nextId++);
+    S.enemies.push(e);
+    S.enemiesTotal += 1;
+    S.enemiesAlive += 1;
+    spawnRing(e.x, e.y - 40, '#a78bfa', 12, 90);
+    added += 1;
+  }
+  if (added) sfx('summon');
+  return added;
+}
+
+function runStageActions(actions) {
+  for (const action of actions || []) {
+    if (action.type === 'message') S.toast = { text: action.text, t: 0 };
+    else if (action.type === 'openDoor' || action.type === 'closeDoor') {
+      const door = S.doors.find((d) => d.id === action.door);
+      if (door) door.open = action.type === 'openDoor';
+    } else if (action.type === 'show' || action.type === 'hide') {
+      S.visibility[action.target] = action.type === 'show';
+    } else if (action.type === 'spawn') spawnEnemyGroup(action.group);
+    else if (action.type === 'grantPage') {
+      if (typeof progressLearnPage === 'function' && progressLearnPage(action.gesture)) {
+        const drawing = typeof DRAWINGS !== 'undefined' ? DRAWINGS[action.gesture] : null;
+        S.toast = { text: `تعلمت رسمة ${drawing ? drawing.label : action.gesture}`, t: 0 };
+        if (S.trace && S.trace.gesture === action.gesture) S.trace = null;
+      }
+    } else if (action.type === 'goto') goToLevel(action.level);
+  }
+}
+
+function updateStageEvents() {
+  if (!S.hero) return;
+  if (S.stageEvents.length) {
+    const ctx = {
+      heroX: S.hero.x, kills: S.kills, time: S.elapsed, keys: S.eventKeys,
+      groupAlive: groupAliveCount,
+      ink: (id) => inkAmount(id),
     };
-  });
+    for (const item of S.stageEvents) {
+      const ev = item.def;
+      if (item.fired && ev.repeat !== true) continue;
+      if (!eventTriggerHolds(ev.on, ctx)) continue;
+      if (!eventIfHolds(ev.if, ctx)) continue;
+      item.fired += 1;
+      runStageActions(ev.do);
+    }
+  }
+  S.eventKeys = [];
+  // Hidden areas are session records: a toast names the secret once.
+  for (const secret of SECRETS) {
+    if (S.secretsFound.includes(secret.id)) continue;
+    if (S.hero.x < secret.x1 || S.hero.x > secret.x2) continue;
+    S.secretsFound.push(secret.id);
+    S.toast = { text: `سر: ${secret.name}`, t: 0 };
+  }
 }
 
 function spawnPickup(x, y, type, fixed, vx = 0) {
@@ -82,6 +162,7 @@ function resetLevel() {
     .filter((pg) => typeof progressHasPage !== 'function' || !progressHasPage(pg.gesture))
     .map((pg) => ({ id: pg.id, gesture: pg.gesture, x: pg.x, y: pg.y, taken: false, t: 0 }));
   S.trace = null;
+  resetStageEvents();
   S.projectiles = [];
   S.waves = [];
   S.particles = [];

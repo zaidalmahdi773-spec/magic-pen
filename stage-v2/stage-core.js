@@ -75,6 +75,11 @@ const S = {
   // Sketchbook pages on the level and the live tracing session (task 09).
   pages: [],
   trace: null,
+  // Data-driven events and their effects (task 11).
+  stageEvents: [],
+  eventKeys: [],
+  visibility: {},
+  secretsFound: [],
   checkpoints: [],
   projectiles: [],
   waves: [],

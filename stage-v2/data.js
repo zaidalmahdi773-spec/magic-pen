@@ -103,6 +103,12 @@ const DOORS = LEVEL.doors || [];
 const ROPES = LEVEL.ropes || [];
 // Sketchbook pages: { id, gesture, x, y } in the level file (task 09).
 const PAGES = LEVEL.pages || [];
+// Data-driven parts of the level (task 11). See docs/LEVEL_FORMAT.md.
+const EVENTS = LEVEL.events || [];
+const ENEMY_GROUPS = LEVEL.enemyGroups || {};
+const SECRETS = LEVEL.secrets || [];
+const LEVEL_TEXTS = LEVEL.texts || {};
+const LEVEL_IDS = LEVELS.map((lv) => lv.id);
 
 // Four inks (task 07): magic, env, tool and command. Each ink has its own
 // counter and a capacity of 100. tool and command are locked for now.

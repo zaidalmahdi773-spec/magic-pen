@@ -199,6 +199,10 @@ const AudioFx = (function () {
       case 'lowInk':
         tone(210, 155, 0.12, 'triangle', 0.05);
         break;
+      case 'summon':
+        tone(150, 300, 0.24, 'sawtooth', 0.06);
+        tone(300, 210, 0.26, 'triangle', 0.05, 0.12);
+        break;
       case 'gate':
         tone(330, 440, 0.2, 'triangle', 0.07);
         tone(440, 554, 0.22, 'triangle', 0.07, 0.14);

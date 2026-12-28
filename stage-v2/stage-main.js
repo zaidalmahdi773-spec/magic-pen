@@ -85,6 +85,7 @@ function updatePlaying(dt) {
   } else {
     updateCamera(dt);
   }
+  updateStageEvents();
   updateParticles(dt);
 }
 
@@ -141,14 +142,17 @@ function render() {
     drawWater(ctx, pool, S.time);
   }
   for (const plate of S.plates) {
+    if (S.visibility[plate.id] === false) continue;
     if (plate.x < S.camX - 80 || plate.x > S.camX + VIEW.width + 80) continue;
     drawPlate(ctx, plate, S.time);
   }
   for (const door of S.doors) {
+    if (S.visibility[door.id] === false) continue;
     if (door.x < S.camX - 80 || door.x > S.camX + VIEW.width + 80) continue;
     drawDoor(ctx, door, S.time);
   }
   for (const rope of S.ropes) {
+    if (S.visibility[rope.id] === false) continue;
     if (rope.x < S.camX - 80 || rope.x > S.camX + VIEW.width + 80) continue;
     drawRopeWeight(ctx, rope, S.time);
   }
@@ -308,6 +312,8 @@ window.__stage = {
       progress: typeof progressSnapshot === 'function' ? progressSnapshot() : null,
       trace: S.trace ? { id: S.trace.id, gesture: S.trace.gesture, reps: S.trace.reps, need: S.trace.need, misses: S.trace.misses } : null,
       pages: S.pages.filter((pg) => !pg.taken).length,
+      secrets: S.secretsFound.slice(),
+      eventsFired: S.stageEvents.filter((item) => item.fired > 0).map((item) => item.def.id),
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,
       combo: S.combo, maxCombo: S.maxCombo, powerHits: S.powerHits,
       shield: p.shieldT, rng: S.rng ? S.rng.getState() : 0, fxRng: S.fxRng ? S.fxRng.getState() : 0,
@@ -401,7 +407,25 @@ window.__stage = {
   openGate() { if (!S.gateOpen) openGate(); },
 };
 
+// The level file and the registry are checked once at boot (task 11). A wrong
+// file is refused with its errors instead of a half-built stage.
+const LEVEL_ERRORS = typeof validateLevel === 'function'
+  ? [...validateLevelRegistry(LEVELS, { levelIds: LEVEL_IDS }), ...validateLevel(LEVEL, {
+    enemyTypes: Object.keys(ENEMY_TYPES),
+    gestures: typeof DRAWING_ORDER !== 'undefined' ? DRAWING_ORDER : [],
+    inks: INK_ORDER,
+    levelIds: LEVEL_IDS,
+  })]
+  : [];
+
 createRngs(getSeed(typeof location !== 'undefined' ? location.search : ''));
 resetLevel();
 readBank();
-requestAnimationFrame(frame);
+if (LEVEL_ERRORS.length) {
+  if (typeof console !== 'undefined' && console.error) {
+    console.error(`ملف المرحلة ${LEVEL_ID} غير صالح:\n${LEVEL_ERRORS.join('\n')}`);
+  }
+  if (typeof showLevelError === 'function') showLevelError(LEVEL_ERRORS);
+} else {
+  requestAnimationFrame(frame);
+}

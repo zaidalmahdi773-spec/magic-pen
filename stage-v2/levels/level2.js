@@ -40,11 +40,11 @@ LEVELS.push(Object.freeze({
     // Zone 3 — الأثقال
     { type: 'shieldBearer', x: 2450, y: 462, min: 2420, max: 2500 },
     { type: 'shieldBearer', x: 2900, y: 462, min: 2820, max: 2980 },
-    // Zone 4 — الامتحان
-    { type: 'crawler', x: 3380, y: 462, min: 3300, max: 3600 },
-    { type: 'crawler', x: 3660, y: 462, min: 3550, max: 3730 },
-    { type: 'shieldBearer', x: 3600, y: 462, min: 3540, max: 3660 },
-    { type: 'flyer', x: 3500, y: 232, min: 3350, max: 3700 },
+    // Zone 4 — الامتحان. `tag` groups them for a kill event.
+    { type: 'crawler', x: 3380, y: 462, min: 3300, max: 3600, tag: 'exam' },
+    { type: 'crawler', x: 3660, y: 462, min: 3550, max: 3730, tag: 'exam' },
+    { type: 'shieldBearer', x: 3600, y: 462, min: 3540, max: 3660, tag: 'exam' },
+    { type: 'flyer', x: 3500, y: 232, min: 3350, max: 3700, tag: 'exam' },
   ]),
   zones: Object.freeze([
     { x1: 0, x2: 1000, name: 'المنطقة الأولى: قاعة الماء', hint: 'الماء يوصل الصعقة إلى كل من فيه' },
@@ -75,5 +75,26 @@ LEVELS.push(Object.freeze({
   ropes: Object.freeze([
     { x: 2450, ropeTop: 120, y: 230, r: 30, damage: 60 },
     { x: 3600, ropeTop: 120, y: 230, r: 30, damage: 60 },
+  ]),
+  // ---------- data-driven parts (task 11) ----------
+  next: null,
+  texts: Object.freeze({
+    intro: 'الماء يحمل الصعقة، والباب الثقيل لا تفتحه يد.',
+    win: 'أغلق الكتاب على آخر صفحة.',
+    dead: 'الماء أسرع من القفز؛ ارسم جدارًا أو اقطع الحبل.',
+  }),
+  secrets: Object.freeze([
+    { id: 'sunken-shelf', name: 'الرف الغارق', x1: 3080, x2: 3150 },
+  ]),
+  // Named spawn lists for the `spawn` event action. Nothing calls this one by
+  // default; it documents the shape and backs the format tests.
+  enemyGroups: Object.freeze({
+    ambush: Object.freeze([
+      { type: 'crawler', x: 1000, y: 462, min: 960, max: 1080 },
+    ]),
+  }),
+  events: Object.freeze([
+    { id: 'water-warning', on: { type: 'enter', x1: 400, x2: 430 }, do: [{ type: 'message', text: 'الماء يضرر من يقف فيه، والصعقة تعبره إلى أعدائه' }] },
+    { id: 'exam-clear', on: { type: 'kill', group: 'exam' }, do: [{ type: 'message', text: 'نجحت الامتحان: البوابة قريبة' }] },
   ]),
 }));

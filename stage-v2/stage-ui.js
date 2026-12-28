@@ -17,6 +17,8 @@ window.addEventListener('blur', () => keys.clear());
 
 function handleMetaKey(code) {
   if (typeof AudioFx !== 'undefined') AudioFx.unlock();
+  // Level events can listen to any key (task 11).
+  if (Array.isArray(S.eventKeys)) S.eventKeys.push(code);
   if (code === 'KeyR') {
     hideOverlay();
     resetLevel();
@@ -69,10 +71,25 @@ function resumeGame() {
   S.status = 'playing';
 }
 
-// Next level in LEVELS order, or null on the last level.
+// The level after this one through its `next` field, or null on the last level.
 function nextLevelInfo() {
+  if (typeof levelAfter === 'function') return levelAfter(LEVEL_ID, LEVELS);
   const index = LEVELS.findIndex((lv) => lv.id === LEVEL_ID);
   return index >= 0 && index + 1 < LEVELS.length ? LEVELS[index + 1] : null;
+}
+
+// A broken level file stops the stage and shows its errors (task 11).
+function showLevelError(errors) {
+  S.status = 'invalid';
+  S.overlayOpen = 'level-file';
+  if (!overlayEl) return;
+  overlayEl.hidden = false;
+  overlayTitle.className = '';
+  overlayTitle.textContent = `ملف المرحلة ${LEVEL_ID} غير صالح`;
+  overlaySub.textContent = errors.slice(0, 6).join(' • ');
+  overlayBtn.textContent = 'أعد التحميل';
+  overlayBtn.hidden = true;
+  if (overlayBtn.style) overlayBtn.style.display = 'none';
 }
 
 function goToLevel(id) {
@@ -121,13 +138,15 @@ function showOverlay(kind) {
     overlayBtn.textContent = 'متابعة';
   } else if (kind === 'dead') {
     overlayTitle.textContent = 'لقد هُزمت!';
-    overlaySub.textContent = `وصلت إلى ${Math.round(clamp(S.hero.x / WORLD.width, 0, 1) * 100)}% من المرحلة. أعد المحاولة من آخر نقطة حفظ.`;
+    const tip = LEVEL_TEXTS.dead ? ` ${LEVEL_TEXTS.dead}` : '';
+    overlaySub.textContent = `وصلت إلى ${Math.round(clamp(S.hero.x / WORLD.width, 0, 1) * 100)}% من المرحلة. أعد المحاولة من آخر نقطة حفظ.${tip}`;
     overlayBtn.textContent = 'المحاولة من جديد';
   } else if (kind === 'won') {
     const rank = computeRank();
     const stars = computeStars();
     overlayTitle.textContent = `أكملت المرحلة! — ${stars} من 3 نجوم`;
-    overlaySub.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} • التقييم ${rank} • الزمن ${formatTime(S.elapsed)} • الضرر ${Math.round(S.hero.damageTaken)} • أعلى كومبو ${S.maxCombo}x • حبر مستهلك ${S.inkSpent || 0}`;
+    const note = LEVEL_TEXTS.win ? ` ${LEVEL_TEXTS.win}` : '';
+    overlaySub.textContent = `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} • التقييم ${rank} • الزمن ${formatTime(S.elapsed)} • الضرر ${Math.round(S.hero.damageTaken)} • أعلى كومبو ${S.maxCombo}x • حبر مستهلك ${S.inkSpent || 0}.${note}`;
     overlayBtn.textContent = nextLevelInfo() ? 'المرحلة التالية' : 'إعادة المرحلة';
   }
   if (typeof overlayBtn.focus === 'function') overlayBtn.focus();

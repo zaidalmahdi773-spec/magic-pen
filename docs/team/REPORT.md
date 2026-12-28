@@ -65,7 +65,34 @@
 | `node tests/gestures.test.js` | 624/0 |
 | `npm test` | كل الأقسام، انظر آخر تشغيل في نهاية المهمة |
 
+## المهمة 11 — المرحلة بيانات
+
+الفرع: `task/11-level-data` من `task/10-cleanup`.
+
+### صيغة المرحلة
+
+- `docs/LEVEL_FORMAT.md` يوثّق كل حقل: `world`, `ground`, `platforms`, `movers`, `spikes`, `crates`, `checkpoints`, `start`, `pickupSpawns`, `pages`, `secrets`, `enemySpawns` (مع `tag`), `enemyGroups`, `zones`, `zonePalettes`, `gate`, `goalX`, `water`, `plates`, `doors`, `ropes`, `next`, `texts`, `events`.
+- `stage-v2/events.js`: `EVENT_TRIGGERS` (`enter`, `kill`, `key`, `time`) و`EVENT_ACTIONS` (`message`, `openDoor`, `closeDoor`, `show`, `hide`, `spawn`, `grantPage`, `goto`) ودالتا المطابقة `eventTriggerHolds` و`eventIfHolds` والتحقق `validateStageEvent` — كلها صرفة بلا `S`.
+- `stage-v2/level-format.js`: `validateLevel` و`validateLevelRegistry` و`levelById` و`levelAfter`. الرسائل عربية وتذكر المسار (مثل `pages[1].gesture: unknown drawing "nope"`).
+- التنفيذ في `stage-setup.js`: `resetStageEvents` و`spawnEnemyGroup` و`runStageActions` و`updateStageEvents`، والاستدعاء من `updatePlaying`. الأحداث تنطلق مرة واحدة إلا مع `repeat: true`، و`eventKeys` تُفرّغ كل خطوة. المناطق السرية تُسجل في `S.secretsFound` وتظهر في `getState().secrets`.
+- الإقلاع في `stage-main.js` يفحص السجل والمرحلة، ويطبع `LEVEL_ERRORS` في `console.error`، ويعرض `showLevelError` ويضع `S.status='invalid'` بدل تشغيل نصف مرحلة.
+- الانتقال عبر `next` وحده: `nextLevelInfo()` يستخدم `levelAfter`، والمرحلة 1 → 2، والمرحلة 2 → `null`.
+
+### البيانات نفسها
+
+- كل مرحلة لها `texts` (intro/win/dead) تُعرض في طبقات الفوز والموت.
+- كل مرحلة لها `secrets`: سر واحد لكل مرحلة كمثال.
+- المرحلة 1: حدث دخول عند الحفرة الأولى، وحدث موت مجموعة `guards` (أول زاحفين).
+- المرحلة 2: حدث تحذير الماء، وحدث نجاح مجموعة `exam` (عدوّ المنطقة الرابعة)، ومجموعة استدعاء `ambush` كاملة الشكل (لا يستدعيها شيء افتراضيًا).
+- `getState()` يعرض `secrets` و`eventsFired`.
+
+### الاختبارات
+
+- `tests/level-format.test.js` جديد: 52/0 — قبول ملفي المرحلتين، رفض 11 ملفًا خاطئًا، السجل، المطابقة، إطلاق مرة واحدة، كل فعل، الانتقال، وإيقاف المرحلة.
+- `stage-v2-golden` بقي 637/0 بنفس البصمات: الأحداث المضافة تُظهر رسائل فقط، ولا تدخل البصمة.
+
 ### ما لم يُغطَّ
 
 - لا بوت ينهي المرحلة 1 من البداية إلى البوابة؛ المُثبت أن كل حفرة تُعبر، وأن المرحلة 2 لها بوت كامل. التشغيل الآلي للمرحلة 1 (قتال الزعيم والحارس) خارج نطاق التنظيف.
 - أرقام الرسم في `art-*.js` لم تُنقل؛ لا تؤثر على اللعب.
+- الأسرار المناطقية تُسجل في الجولة فقط (`S.secretsFound`)، ولا تُحفظ في `localStorage`؛ الحفظ الدائم للأسرار ينتظر مهمة 17. أسرار الرسومات (الصفحات) محفوظة فعلًا عبر `progressLearnPage`.

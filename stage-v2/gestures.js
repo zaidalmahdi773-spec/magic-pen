@@ -113,6 +113,14 @@ function gestureLineGold(m) {
   return m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin;
 }
 
+// A black drawing acts on the hero only when it starts on him or surrounds him.
+function gestureOnHero(m, context) {
+  const hero = context.hero;
+  if (!hero) return false;
+  if (gesturePointInPolygon(hero.x, hero.y, context.points)) return true;
+  return Math.hypot(m.first.x - hero.x, m.first.y - hero.y) <= SELF.reach;
+}
+
 function gestureInkCost(kind, info) {
   const closedShape = kind === 'rock' || kind === 'shield';
   const raw = closedShape
@@ -159,6 +167,7 @@ function buildStrokeContext(points) {
   return {
     points,
     hero: { x: S.hero.x - S.camX, y: S.hero.y - 46 },
+    heroHp: S.hero.hp, heroMaxHp: HERO.maxHp,
     camX: S.camX,
     enemies: (S.enemies || []).map((e) => ({
       x: e.x, y: e.y, height: ENEMY_TYPES[e.type] ? ENEMY_TYPES[e.type].height : 70,
@@ -228,6 +237,37 @@ const GESTURES = Object.freeze([
     cost(m) { return gestureInkCost('bridge', m); },
   },
   {
+    id: 'heal', ink: 'self', label: 'علاج', priority: 7,
+    match(m, context) {
+      if (!gestureIsClosed(m)) return null;
+      const hero = context.hero;
+      if (!hero || !gesturePointInPolygon(hero.x, hero.y, context.points)) return null;
+      // A full health bar makes the same drawing a free "لا حاجة".
+      if ((context.heroHp || 0) >= (context.heroMaxHp || Infinity)) return { noNeed: true };
+      return {};
+    },
+    cost() { return SELF.healCost; },
+  },
+  {
+    id: 'power', ink: 'self', label: 'قوة', priority: 8,
+    match(m, context) {
+      if (gestureIsClosed(m)) return null;
+      if (gestureCountCorners(context.points) !== 1) return null;
+      if (!gestureOnHero(m, context)) return null;
+      return {};
+    },
+    cost() { return SELF.powerCost; },
+  },
+  {
+    id: 'flow', ink: 'self', label: 'انسياب', priority: 9,
+    match(m, context) {
+      if (gestureCountCorners(context.points) < 2) return null;
+      if (!gestureOnHero(m, context)) return null;
+      return {};
+    },
+    cost() { return SELF.flowCost; },
+  },
+  {
     id: 'wall', ink: 'env', label: 'جدار', priority: 6,
     match(m) {
       if (classifyLine(m) !== 'wall') return null;
@@ -253,8 +293,8 @@ function classifyStroke(points, context, ink) {
     if (ink && gesture.ink !== ink) continue;
     const extra = gesture.match(m, ctx);
     if (!extra) continue;
-    if (extra.noTarget) {
-      return { ...base, ...extra, kind: gesture.id, ink: gesture.ink, label: 'لا هدف', cost: 0 };
+    if (extra.noTarget || extra.noNeed) {
+      return { ...base, ...extra, kind: gesture.id, ink: gesture.ink, label: extra.noNeed ? 'لا حاجة' : 'لا هدف', cost: 0 };
     }
     const info = { ...base, ...extra, kind: gesture.id, ink: gesture.ink, label: gesture.label };
     info.cost = gesture.cost(m, info);

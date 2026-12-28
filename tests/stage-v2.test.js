@@ -318,4 +318,128 @@ function inkCost(G, kind, points) {
   check(G.state().inkSelected === 'self', 'key 5 selects the black ink');
 }
 
+// ---------- 13. black ink effects (task 08) ----------
+function blackStage() {
+  const G = fresh();
+  G.run('S.enemies = []; S.projectiles.length = 0; S.camX = 0; S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0; S.command = "stop"; S.inks.self = 100; selectInk("self")');
+  return G;
+}
+
+const healShape = circle(84, 416, 46);
+const powerShape = [...line(84, 410, 84, 300, 10), ...line(84, 300, 180, 410, 10).slice(1)];
+const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24), 380 + i * 11]);
+
+{
+  const G = blackStage();
+  const full = classify(G, healShape, 'self');
+  check(full && full.kind === 'heal' && full.noNeed && full.label === 'لا حاجة' && full.cost === 0,
+    `a heal at full health is a free "لا حاجة" (${full && full.label})`);
+  const free = G.stroke(pts(healShape), { ink: 'self' });
+  check(free.reason === 'no_need' && free.accepted === false && G.state().inks.self === 100,
+    'a heal at full health spends no black ink');
+
+  G.run('S.hero.hp = 40');
+  const heal = classify(G, healShape, 'self');
+  check(heal && heal.kind === 'heal' && heal.cost === 40, `a closed shape around the hero is a 40 heal (${heal && heal.cost})`);
+  const healed = G.stroke(pts(healShape), { ink: 'self' });
+  check(healed.power === 'heal' && healed.accepted && G.state().inks.self === 60, 'the heal spends 40 black ink');
+  G.step(14, 1 / 60);
+  check(Math.abs(G.state().hero.hp - 63) < 0.01, `the heal adds 25% health (${G.state().hero.hp})`);
+
+  G.run('S.inks.self = 100; S.hero.hp = 92; S.hero.x = 84; S.hero.y = 462');
+  const powerInfo = classify(G, powerShape, 'self');
+  check(powerInfo && powerInfo.kind === 'power' && powerInfo.cost === 30, `one corner on the hero is a 30 power (${powerInfo && powerInfo.kind})`);
+  const powered = G.stroke(pts(powerShape), { ink: 'self' });
+  check(powered.accepted && G.state().inks.self === 70, 'the power spends 30 black ink');
+  G.step(14, 1 / 60);
+  check(G.state().buffs.power > 29 && G.state().buffs.power <= 30, `the power lasts 30 seconds (${G.state().buffs.power})`);
+
+  const poweredHit = G.run('(() => { S.enemies = spawnEnemies(); const e = S.enemies[0]; e.x = S.hero.x + 40; e.y = WORLD.floorY; e.state = "idle"; S.hero.attackIndex = 0; const before = e.hp; applyAttackHits(new Set(), new Set(), new Set()); return before - e.hp; })()');
+  G.run('S.buffs.power = 0');
+  const plainHit = G.run('(() => { S.enemies = spawnEnemies(); const e = S.enemies[0]; e.x = S.hero.x + 40; e.y = WORLD.floorY; e.state = "idle"; S.hero.attackIndex = 0; const before = e.hp; applyAttackHits(new Set(), new Set(), new Set()); return before - e.hp; })()');
+  check(poweredHit === 10 && plainHit === 8, `the power raises hero hit damage by 1.3 (${poweredHit} vs ${plainHit})`);
+
+  G.run('S.inks.self = 100; S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0');
+  const flowInfo = classify(G, flowShape, 'self');
+  check(flowInfo && flowInfo.kind === 'flow' && flowInfo.cost === 30, `a scribble from the hero is a 30 flow (${flowInfo && flowInfo.kind})`);
+  const flowing = G.stroke(pts(flowShape), { ink: 'self' });
+  check(flowing.accepted && G.state().inks.self === 70, 'the flow spends 30 black ink');
+  G.step(14, 1 / 60);
+  check(G.state().buffs.flow > 19 && G.state().buffs.flow <= 20, `the flow lasts 20 seconds (${G.state().buffs.flow})`);
+
+  // The same buff refreshes its time and never stacks.
+  G.run('S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0; S.inks.self = 100; S.buffs.flow = 3');
+  G.stroke(pts(flowShape), { ink: 'self' });
+  G.step(14, 1 / 60);
+  check(G.state().buffs.flow > 19.9 && G.state().buffs.flow <= 20, `a second flow refreshes the time and does not stack (${G.state().buffs.flow})`);
+
+  // A black drawing away from the hero is not understood.
+  const farShape = powerShape.map(([x, y]) => [x + 500, y]);
+  check(classify(G, farShape, 'self') === null, 'a black drawing away from the hero is not understood');
+  check(classify(G, line(200, 300, 420, 304), 'self') === null, 'a plain black line is not understood');
+  check(classify(G, healShape, 'env') === null, 'a heal shape with env ink is not understood');
+}
+
+{
+  // Magic fills 1.5x faster while the flow is active.
+  const A = blackStage();
+  A.run('S.inks.magic = 10; S.buffs.flow = 0');
+  A.step(60, 1 / 60);
+  const plain = A.state().inks.magic - 10;
+  const B = blackStage();
+  B.run('S.inks.magic = 10; S.buffs.flow = 20');
+  B.step(60, 1 / 60);
+  const fast = B.state().inks.magic - 10;
+  check(plain > 0 && Math.abs(fast / plain - 1.5) < 0.01, `the flow refills magic at 1.5x (${fast.toFixed(2)} / ${plain.toFixed(2)})`);
+}
+
+{
+  // The HUD shows an icon and a timer for each active buff, near the health bar.
+  const G = blackStage();
+  G.run('S.buffs.power = 20; S.buffs.flow = 10; S.time = 1');
+  G.ctx.calls.length = 0;
+  G.render();
+  const texts = G.ctx.calls.filter((c) => c.name === 'fillText').map((c) => String(c.args[0]));
+  check(texts.includes('قوة') && texts.includes('انسياب'), 'the HUD names each active buff near the health');
+  check(texts.includes('20ث') && texts.includes('10ث'), 'the buff badges show a live timer');
+
+  // An active buff draws an ink aura on the hero.
+  G.run('S.buffs.power = 0; S.buffs.flow = 0; S.time = 1');
+  G.ctx.calls.length = 0;
+  G.render();
+  const plainArcs = G.ctx.calls.filter((c) => c.name === 'arc').length;
+  G.run('S.buffs.power = 10');
+  G.ctx.calls.length = 0;
+  G.render();
+  const buffArcs = G.ctx.calls.filter((c) => c.name === 'arc').length;
+  check(buffArcs >= plainArcs + 6, `an active buff draws an ink aura on the hero (${buffArcs} vs ${plainArcs})`);
+}
+
+// ---------- 14. saved black ink and checkpoints (task 08) ----------
+{
+  const G = blackStage();
+  check(G.state().bank === 0, 'the saved bank starts at 0 without storage');
+  G.run('S.hero.x = GOAL_X - 5; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.gateOpen = true; S.inks.self = 55');
+  G.step(1, 1 / 60);
+  const won = G.state();
+  check(won.status === 'won', `the stage ends at the goal (${won.status})`);
+  check(won.bank === 55, `the rest of the black ink goes into the bank (${won.bank})`);
+  check(won.inks.self === 55, 'the bank never spends or drains the live ink');
+
+  G.run('S.bank = 42; openDevMenu()');
+  check(String(G.elements['dev-list'].textContent).includes('42'), 'the dev menu shows the saved bank');
+}
+
+{
+  const G = blackStage();
+  G.run('S.pickups = []; S.hero.x = S.checkpoints[0].x; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.inks.self = 30');
+  G.step(1, 1 / 60);
+  check(G.run('S.checkpoints[0].active'), 'the first checkpoint activates');
+  check(G.state().selfAtCheckpoint === 30, 'the checkpoint remembers the black ink balance');
+  G.run('S.inks.self = 90; killHero(1)');
+  check(G.state().inks.self === 30, `death sends the black ink back to the checkpoint value (${G.state().inks.self})`);
+  G.run('respawnHero()');
+  check(G.state().inks.self === 30, 'the respawn keeps the checkpoint black ink');
+}
+
 asserter.summary();

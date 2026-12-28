@@ -81,6 +81,11 @@ const S = {
   inkBarSide: 'left',
   breath: 4,
   command: 'forward', // 'forward' | 'back' | 'stop'
+  // Timed black ink buffs. A new drawing refreshes the time, it never stacks.
+  buffs: { power: 0, flow: 0 },
+  // Saved black ink across stages. It never feeds the simulation.
+  bank: 0,
+  selfAtCheckpoint: INKS.self.start,
   bridges: [],
   walls: [],
   slashes: [],
@@ -352,6 +357,26 @@ if (btnBack) btnBack.addEventListener('click', () => { if (typeof AudioFx !== 'u
 if (btnStop) btnStop.addEventListener('click', () => { if (typeof AudioFx !== 'undefined') AudioFx.unlock(); setCommand('stop'); });
 if (btnMute) btnMute.addEventListener('click', toggleAudioMute);
 
+// ---------- saved black ink (task 08) ----------
+// localStorage may be missing or blocked (file://, headless vm, private mode).
+// Every read and write stays inside try/catch, and the bank never feeds the sim.
+function readBank() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SELF.bankKey) : null;
+    const value = raw === null || raw === '' ? 0 : Number(raw);
+    S.bank = Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0;
+  } catch (e) {
+    S.bank = Number.isFinite(S.bank) && S.bank >= 0 ? Math.floor(S.bank) : 0;
+  }
+  return S.bank;
+}
+
+function saveBank() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(SELF.bankKey, String(S.bank));
+  } catch (e) { /* storage may be blocked */ }
+}
+
 // ---------- ink buttons, keys 1-4 and the empty dev menu ----------
 const inkBarEl = document.getElementById('inkbar');
 const btnInkSide = document.getElementById('btn-ink-side');
@@ -398,11 +423,25 @@ if (btnInkSide) {
   });
 }
 
-// The black dev button stops the game and opens an empty dev menu.
+// The pause button stops the game and opens the dev menu with the saved ink.
+function renderDevMenu() {
+  if (!devListEl) return;
+  const text = `الحبر المدّخر: ${S.bank}`;
+  if (typeof devListEl.appendChild !== 'function' || typeof document.createElement !== 'function') {
+    devListEl.textContent = text;
+    return;
+  }
+  devListEl.textContent = '';
+  const item = document.createElement('li');
+  item.textContent = text;
+  devListEl.appendChild(item);
+}
+
 function openDevMenu() {
   S.status = 'paused';
   S.overlayOpen = null;
   if (overlayEl) overlayEl.hidden = true;
+  renderDevMenu();
   if (devMenuEl) devMenuEl.hidden = false;
 }
 
@@ -548,6 +587,11 @@ function endStroke() {
 function confirmPending() {
   if (!S.pending) return false;
   const pending = S.pending;
+  if (pending.power && pending.power.noNeed) {
+    S.pending = null;
+    S.toast = { text: 'لا حاجة — الصحة كاملة', t: 0 };
+    return false;
+  }
   if (!pending.power || pending.power.noTarget) {
     S.pending = null;
     S.toast = {
@@ -597,6 +641,7 @@ function strokeInkCost(kind, info) {
 const CAST_LABEL = Object.freeze({
   bridge: 'سطح حبر صلب! اعبر عليه', wall: 'جدار حبر! يصدّ القذائف',
   shield: 'درع بمحيط رسمتك!', slash: 'قطع!', rock: 'صخرة حبر!', strike: 'صعقة متسلسلة!',
+  heal: 'علاج! صحة +25%', power: 'قوة! ضرر ×1.3 لـ30ث', flow: 'انسياب! سحر ×1.5 لـ20ث',
 });
 
 function castPower(kind, info) {
@@ -617,11 +662,17 @@ function castPower(kind, info) {
       area: info.area || (kind === 'rock' || kind === 'shield' ? 6000 : 0),
     };
   }
+  if (info.noNeed) {
+    S.toast = { text: 'لا حاجة — الصحة كاملة', t: 0 };
+    return false;
+  }
   if (info.noTarget) {
     S.toast = { text: 'لا هدف — لا حبر ولا قوة', t: 0 };
     return false;
   }
-  const cost = strokeInkCost(kind, info);
+  // Black ink effects have fixed costs, not a cost measured from the drawing.
+  const fixedCost = { heal: SELF.healCost, power: SELF.powerCost, flow: SELF.flowCost }[kind];
+  const cost = fixedCost !== undefined ? fixedCost : strokeInkCost(kind, info);
   const inkId = info.ink || INK_BY_KIND[kind] || 'magic';
   if (inkAmount(inkId) < cost) {
     const inkName = INKS[inkId] ? INKS[inkId].name : 'حبر';
@@ -691,6 +742,26 @@ function activateCast(cast) {
     p.shieldGold = cast.gold;
     spawnRing(p.x, p.y - 46, cast.gold ? '#f8fafc' : '#a78bfa', 18, 92);
     spawnBurst(p.x, p.y - 46, '#ddd6fe', 12, 180);
+    sfx('shield');
+  } else if (kind === 'heal') {
+    const before = p.hp;
+    p.hp = Math.min(HERO.maxHp, p.hp + HERO.maxHp * SELF.healShare);
+    spawnDamageText(p.x, p.y - 96, `+${Math.round(p.hp - before)} صحة`, '#86efac');
+    spawnRing(p.x, p.y - 46, '#86efac', 14, 70);
+    spawnBurst(p.x, p.y - 46, '#22c55e', 12, 170);
+    sfx('pickup');
+  } else if (kind === 'power') {
+    // Refresh the time; a second drawing never adds a second stack.
+    S.buffs.power = SELF.powerTime;
+    spawnDamageText(p.x, p.y - 96, `قوة ${SELF.powerTime}ث`, '#fca5a5');
+    spawnRing(p.x, p.y - 46, '#ef4444', 14, 70);
+    spawnBurst(p.x, p.y - 46, '#7f1d1d', 12, 170);
+    sfx('slash');
+  } else if (kind === 'flow') {
+    S.buffs.flow = SELF.flowTime;
+    spawnDamageText(p.x, p.y - 96, `انسياب ${SELF.flowTime}ث`, '#93c5fd');
+    spawnRing(p.x, p.y - 46, '#3b82f6', 14, 70);
+    spawnBurst(p.x, p.y - 46, '#1e3a8a', 12, 170);
     sfx('shield');
   } else if (kind === 'slash') {
     const x1 = (info.x1 !== undefined ? info.x1 : info.x - 70) + S.camX;
@@ -878,7 +949,8 @@ function updateDraws(dt) {
   // refill with time.
   for (const id of INK_ORDER) {
     if (!inkIsUnlocked(id) || INKS[id].refill === false) continue;
-    addInk(id, inkFillRate(inkAmount(id)) * dt);
+    const flow = id === 'magic' && S.buffs.flow > 0 ? SELF.flowMul : 1;
+    addInk(id, inkFillRate(inkAmount(id)) * flow * dt);
   }
   // The ink runs along the line, then the shape becomes real.
   for (const cast of S.casts) cast.age += dt;
@@ -1334,8 +1406,11 @@ function resetLevel() {
   S.banner = null;
   S.toast = null;
   resetInks();
+  S.selfAtCheckpoint = INKS.self.start;
   updateInkUi();
   S.command = 'forward';
+  S.buffs.power = 0;
+  S.buffs.flow = 0;
   S.bridges = [];
   S.walls = [];
   S.slashes = [];
@@ -1380,6 +1455,9 @@ function respawnHero() {
   resetRopes();
   S.hero = createHero();
   placeHeroAtRespawn();
+  // Death sends the black ink back to its value at the last checkpoint.
+  if (S.inks) S.inks.self = S.selfAtCheckpoint;
+  updateInkUi();
   S.status = 'playing';
   S.hurtFlash = 0; S.impactFlash = 0; S.hitStop = 0;
   S.deadOverlayShown = false;
@@ -1617,6 +1695,7 @@ function updateCheckpoints(dt) {
       cp.active = true; cp.flash = 0.6;
       S.respawn = { x: cp.x, y: WORLD.floorY };
       S.checkpoint = cp.id;
+      S.selfAtCheckpoint = inkAmount('self');
       S.toast = { text: 'نقطة حفظ! +15 حبر', t: 0 };
       addInk('magic', 15);
       spawnRing(cp.x, 400, '#3b82f6', 14, 96);
@@ -1715,6 +1794,9 @@ function killHero(dir) {
   const p = S.hero;
   if (p.state === 'dead') return;
   S.deaths += 1;
+  // Death sends the black ink back to its value at the last checkpoint.
+  if (S.inks) S.inks.self = S.selfAtCheckpoint;
+  updateInkUi();
   p.state = 'dead'; p.stateTime = 0;
   p.vx = dir * 190; p.vy = -380;
   p.onGround = false; p.groundMover = null; p.groundOneWay = null;
@@ -1809,7 +1891,8 @@ function attackShape() {
 function applyAttackHits(hitSet, crateSet, projSet) {
   const p = S.hero;
   const def = ATTACKS[p.attackIndex];
-  applyShapeHits(attackShape(), def.damage, hitSet, crateSet, projSet, { knockback: def.knockback, launch: def.launch, heavy: def.spin });
+  const damage = Math.round(def.damage * (S.buffs.power > 0 ? SELF.powerMul : 1));
+  applyShapeHits(attackShape(), damage, hitSet, crateSet, projSet, { knockback: def.knockback, launch: def.launch, heavy: def.spin });
 }
 
 function applySpinHits() {
@@ -2618,6 +2701,9 @@ function checkGoal() {
   const p = S.hero;
   if (S.gateOpen && p.x >= GOAL_X - 10) {
     S.status = 'won';
+    // The black ink left at the end of the stage goes into the saved bank.
+    S.bank += Math.floor(inkAmount('self'));
+    saveBank();
     spawnRing(p.x, p.y - 44, '#fbbf24', 22, 170);
     spawnBurst(p.x, p.y - 44, '#fbbf24', 32, 390);
     spawnStar(p.x, p.y - 80, '#fbbf24', 13);
@@ -2629,8 +2715,14 @@ function checkGoal() {
   }
 }
 
+function updateBuffs(dt) {
+  if (S.buffs.power > 0) S.buffs.power = Math.max(0, S.buffs.power - dt);
+  if (S.buffs.flow > 0) S.buffs.flow = Math.max(0, S.buffs.flow - dt);
+}
+
 function updatePlaying(dt) {
   S.elapsed += dt;
+  updateBuffs(dt);
   updateMovers();
   updateMechanics(dt);
   updateHero(dt);
@@ -2841,12 +2933,14 @@ window.__stage = {
       pending: S.pending ? {
         kind: S.pending.kind,
         label: S.pending.power ? S.pending.power.label : 'غير مفهوم',
+        noNeed: Boolean(S.pending.power && S.pending.power.noNeed),
         ink: S.pending.power ? S.pending.power.ink : S.inkSelected,
         cost: S.pending.cost,
         noTarget: Boolean(S.pending.power && S.pending.power.noTarget),
       } : null,
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
       ink: S.ink, inks: { ...S.inks }, inkSelected: S.inkSelected, command: S.command,
+      buffs: { power: S.buffs.power, flow: S.buffs.flow }, bank: S.bank, selfAtCheckpoint: S.selfAtCheckpoint,
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,
       combo: S.combo, maxCombo: S.maxCombo, powerHits: S.powerHits,
       shield: p.shieldT, rng: S.rng ? S.rng.getState() : 0, fxRng: S.fxRng ? S.fxRng.getState() : 0,
@@ -2880,6 +2974,7 @@ window.__stage = {
     const power = classifyStroke(stroke.points, buildStrokeContext(stroke.points), ink);
     if (!power) return { power: null, ink, accepted: false, reason: 'unrecognized' };
     if (power.noTarget) return { power: power.kind, ink: power.ink, cost: 0, accepted: false, reason: 'no_target' };
+    if (power.noNeed) return { power: power.kind, ink: power.ink, cost: 0, accepted: false, reason: 'no_need' };
     const affordable = inkAmount(power.ink) >= power.cost;
     let accepted = false;
     if (options.commit !== false) accepted = castPower(power.kind, power) === true;
@@ -2932,4 +3027,5 @@ window.__stage = {
 
 createRngs(getSeed(typeof location !== 'undefined' ? location.search : ''));
 resetLevel();
+readBank();
 requestAnimationFrame(frame);

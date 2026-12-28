@@ -1798,15 +1798,15 @@ function drawBridges(ctx, S) {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i <= upto; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.strokeStyle = b.gold ? 'rgba(251,191,36,0.5)' : 'rgba(56,189,248,0.3)';
+    ctx.strokeStyle = b.gold ? 'rgba(248,250,252,0.55)' : 'rgba(103,232,249,0.3)';
     ctx.lineWidth = 18; ctx.stroke();
-    ctx.strokeStyle = b.crossed ? '#1e40af' : '#111827';
+    ctx.strokeStyle = b.crossed ? '#0e7490' : '#111827';
     ctx.lineWidth = 10; ctx.stroke();
-    ctx.strokeStyle = b.gold ? '#fbbf24' : (b.crossed ? '#93c5fd' : '#78716c');
+    ctx.strokeStyle = b.gold ? '#f8fafc' : (b.crossed ? '#67e8f9' : '#0e7490');
     ctx.lineWidth = 2.4; ctx.stroke();
     // Thin life-bar accent under the path.
     const ratio = clamp01(b.life / b.maxLife);
-    ctx.fillStyle = b.gold ? '#fde68a' : (b.crossed ? '#93c5fd' : '#a8a29e');
+    ctx.fillStyle = b.gold ? '#f8fafc' : (b.crossed ? '#67e8f9' : '#0e7490');
     ctx.fillRect(b.x + 4, b.y + 12.5, Math.max(0, (b.w - 8) * ratio), 2);
     ctx.restore();
   }
@@ -1831,9 +1831,9 @@ function drawWalls(ctx, S) {
       const py = wl.y2 + (pts[i].y - wl.y2) * reveal;
       if (i === 0) ctx.moveTo(pts[i].x, py); else ctx.lineTo(pts[i].x, py);
     }
-    ctx.strokeStyle = wl.hitFlash > 0 ? '#ffffff' : (wl.gold ? '#fbbf24' : '#1e293b');
+    ctx.strokeStyle = wl.hitFlash > 0 ? '#ffffff' : (wl.gold ? '#f8fafc' : '#0e7490');
     ctx.lineWidth = 20; ctx.stroke();
-    ctx.strokeStyle = '#60a5fa';
+    ctx.strokeStyle = '#67e8f9';
     ctx.lineWidth = 2.2; ctx.stroke();
     // Inner brush rune.
     ctx.strokeStyle = 'rgba(147,197,253,0.45)';
@@ -1952,7 +1952,7 @@ function drawShieldBubble(ctx, S) {
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = p.shieldGold ? '#fde68a' : 'rgba(186,230,253,0.9)';
+    ctx.strokeStyle = p.shieldGold ? '#f8fafc' : 'rgba(196,181,253,0.9)';
     ctx.lineWidth = 3;
     ctx.stroke();
   } else {
@@ -1968,7 +1968,7 @@ function drawShieldBubble(ctx, S) {
     const a = t * 2.6 + (i * Math.PI * 2) / Math.max(1, p.shieldHits);
     const ox = p.x + Math.cos(a) * (r + 1);
     const oy = cy + Math.sin(a) * (r + 1);
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#a78bfa';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(ox, oy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1991,16 +1991,17 @@ function drawCasts(ctx, S) {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i <= upto; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.strokeStyle = cast.gold ? 'rgba(251,191,36,0.7)' : 'rgba(56,189,248,0.55)';
+    const inkLook = INKS[cast.info.ink || INK_BY_KIND[cast.kind] || 'magic'] || INKS.magic;
+    ctx.strokeStyle = cast.gold ? 'rgba(248,250,252,0.75)' : hexToRgba(inkLook.glow, 0.55);
     ctx.lineWidth = 12 - k * 4;
     ctx.stroke();
-    ctx.strokeStyle = cast.gold ? '#fde68a' : '#0f172a';
+    ctx.strokeStyle = cast.gold ? '#e2e8f0' : inkLook.color;
     ctx.lineWidth = 5 - k * 2;
     ctx.stroke();
     // The filled shape appears only at the end of the settle.
     if (k > 0.65) {
       ctx.globalAlpha = (k - 0.65) / 0.35;
-      ctx.fillStyle = cast.gold ? 'rgba(251,191,36,0.22)' : 'rgba(56,189,248,0.18)';
+      ctx.fillStyle = cast.gold ? 'rgba(248,250,252,0.24)' : 'rgba(124,58,237,0.18)';
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -2017,8 +2018,8 @@ function drawRocks(ctx, S) {
     ctx.save();
     ctx.translate(r.x, r.y);
     ctx.rotate(r.spin * 0.35);
-    ctx.fillStyle = r.gold ? '#b45309' : '#292524';
-    ctx.strokeStyle = r.gold ? '#fde68a' : '#78716c';
+    ctx.fillStyle = r.gold ? '#312e81' : '#3b0764';
+    ctx.strokeStyle = r.gold ? '#f8fafc' : '#a78bfa';
     ctx.lineWidth = 3;
     ctx.beginPath();
     const sides = 8;
@@ -2099,8 +2100,8 @@ function drawStroke(ctx, S) {
   const cost = preview ? (preview.cost === undefined ? (meta ? meta.cost(preview) : 0) : preview.cost) : 0;
   const affordable = cost === 0 || inkAmount(inkId) >= cost;
   const ghost = !preview || preview.noTarget;
-  const baseColor = ghost ? '#6b7280' : (affordable ? ink.color : '#b91c1c');
-  const glowColor = ghost ? '#9ca3af' : (affordable ? ink.glow : '#ef4444');
+  const baseColor = ghost ? '#f1f5f9' : (affordable ? ink.color : '#b91c1c');
+  const glowColor = ghost ? '#94a3b8' : (affordable ? ink.glow : '#ef4444');
 
   ctx.save();
   // Ghost world preview before the player lifts their finger/mouse!
@@ -2164,9 +2165,29 @@ function drawStroke(ctx, S) {
     ctx.strokeStyle = hexToRgba(glowColor, 0.28);
     ctx.lineWidth = w + 7;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    if (ghost) {
+      ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+      ctx.lineWidth = w + 3.4;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    }
     ctx.strokeStyle = baseColor;
     ctx.lineWidth = w;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+  }
+
+  // A quality drawing shimmers with white light instead of turning gold.
+  if (preview && preview.gold && !ghost) {
+    ctx.strokeStyle = '#f8fafc';
+    ctx.globalAlpha = 0.3 + 0.5 * ((Math.sin(S.time * 8) + 1) / 2);
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([14, 22]);
+    ctx.lineDashOffset = -S.time * 90;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 
   // Start ink bead.

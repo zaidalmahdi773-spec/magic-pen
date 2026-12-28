@@ -596,7 +596,7 @@
     </header>
 
     <div class="frame">
-      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. ارسم على الشاشة: شكل مغلق حول البطل = درع بمحيطه، شكل مغلق في مكان آخر = صخرة تسقط، خط سريع عبر عدو = قطع، خط منخفض الميل = سطح صلب على المسار، خط شبه عمودي = جدار، خربشة = صعقة."></canvas>
+      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. اختر حبرًا من 1 إلى 4 ثم ارسم: شكل مغلق حول البطل = درع، شكل مغلق في مكان آخر = صخرة تسقط، خط مستقيم يمر عبر عدو = قطع، خط منخفض الميل = سطح صلب، خط شبه عمودي = جدار، خربشة = صعقة. بعد رفع الإصبع انقر للتأكيد، أو ألغِ بـ Esc أو زر ✕."></canvas>
 
       <div class="inkbar" id="inkbar" data-side="left" role="group" aria-label="أحبار الرسم">
         <button type="button" class="ink" id="ink-magic" aria-pressed="true" style="--ink:#7c3aed" title="حبر السحر (1)">سحر<span class="ink-count" id="ink-count-magic">100</span></button>
@@ -630,14 +630,13 @@
     </section>
 
     <section class="controls" aria-label="رسم القدرات">
-      <span class="item"><span class="dot" style="background:#94a3b8"></span>خط منخفض = سطح صلب</span>
-      <span class="item"><span class="dot" style="background:#60a5fa"></span>خط شبه عمودي = جدار</span>
-      <span class="item"><span class="dot" style="background:#38bdf8"></span>شكل مغلق حولك = درع</span>
-      <span class="item"><span class="dot" style="background:#292524"></span>شكل مغلق بعيد = صخرة</span>
-      <span class="item"><span class="dot" style="background:#0ea5e9"></span>خط سريع على عدو = قطع</span>
-      <span class="item"><span class="dot" style="background:#a78bfa"></span>خربشة = صعقة</span>
-      <span class="item"><span class="dot" style="background:#fbbf24"></span>خط أملس أو دائرة محكمة = حبر ذهبي</span>
-      <span class="item"><kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
+      <span class="item"><span class="dot" style="background:#7c3aed"></span>حبر السحر: درع أو صخرة أو قطع أو صعقة</span>
+      <span class="item"><span class="dot" style="background:#0e7490"></span>حبر البيئة: سطح صلب أو جدار</span>
+      <span class="item"><span class="dot" style="background:#b45309"></span>حبر الأدوات — مقفل</span>
+      <span class="item"><span class="dot" style="background:#15803d"></span>حبر الأمر — مقفل</span>
+      <span class="item"><span class="dot" style="background:#f8fafc;border:1px solid #0f172a"></span>خط أملس أو دائرة محكمة = وميض جودة</span>
+      <span class="item"><span class="dot" style="background:#a8a29e"></span>رسمة غير مفهومة = رمادية بلا حبر</span>
+      <span class="item"><kbd>1</kbd>-<kbd>4</kbd> حبر <span class="sep">•</span> <kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
     </section>
   </main>
 

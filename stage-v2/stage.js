@@ -632,11 +632,12 @@ function castPower(kind, info) {
   // The ink runs along the line first; the shape becomes real after settle.
   S.casts.push({ kind, info, gold: Boolean(info.gold), cost, age: 0, settle: DRAW.settle });
   const label = CAST_LABEL[kind] || 'حبر!';
-  S.toast = { text: info.gold ? `حبر ذهبي! ${label}` : label, t: 0 };
+  S.toast = { text: info.gold ? `رسم متقن! ${label}` : label, t: 0 };
   if (info.gold) {
+    // Quality shows as a white shimmer, never as a gold colour (task 07).
     sfx('gold');
-    spawnBurst(info.x + S.camX, info.y, '#fbbf24', 14, 240);
-    spawnRing(info.x + S.camX, info.y, '#fde68a', 10, 64);
+    spawnBurst(info.x + S.camX, info.y, '#f8fafc', 14, 240);
+    spawnRing(info.x + S.camX, info.y, '#e2e8f0', 10, 64);
   }
   return true;
 }
@@ -657,8 +658,8 @@ function activateCast(cast) {
       age: 0, crossed: false, gold: cast.gold,
     });
     const cx = (x0 + x1) / 2;
-    spawnRing(cx, top, cast.gold ? '#fbbf24' : '#38bdf8', 14, 72);
-    spawnBurst(cx, top, cast.gold ? '#fde68a' : '#475569', 12, 170);
+    spawnRing(cx, top, cast.gold ? '#f8fafc' : '#67e8f9', 14, 72);
+    spawnBurst(cx, top, cast.gold ? '#e2e8f0' : '#0e7490', 12, 170);
     addShake(2.2);
     sfx('bridge');
   } else if (kind === 'wall') {
@@ -675,7 +676,7 @@ function activateCast(cast) {
       hits: INK.wallHits, life: INK.wallLife * boost, maxLife: INK.wallLife * boost,
       age: 0, hitFlash: 0, gold: cast.gold,
     });
-    spawnRing(midX, (minY + maxY) / 2, cast.gold ? '#fbbf24' : '#60a5fa', 16, 78);
+    spawnRing(midX, (minY + maxY) / 2, cast.gold ? '#f8fafc' : '#67e8f9', 16, 78);
     spawnBurst(midX, (minY + maxY) / 2, '#334155', 10, 160);
     addShake(2.4);
     sfx('wall');
@@ -685,8 +686,8 @@ function activateCast(cast) {
     p.shieldHits = INK.shieldHits;
     p.shieldShape = info.points.map((pt) => ({ dx: pt.x - cx, dy: pt.y - cy }));
     p.shieldGold = cast.gold;
-    spawnRing(p.x, p.y - 46, cast.gold ? '#fbbf24' : '#38bdf8', 18, 92);
-    spawnBurst(p.x, p.y - 46, '#bae6fd', 12, 180);
+    spawnRing(p.x, p.y - 46, cast.gold ? '#f8fafc' : '#a78bfa', 18, 92);
+    spawnBurst(p.x, p.y - 46, '#ddd6fe', 12, 180);
     sfx('shield');
   } else if (kind === 'slash') {
     const x1 = (info.x1 !== undefined ? info.x1 : info.x - 70) + S.camX;
@@ -743,7 +744,7 @@ function activateCast(cast) {
       x: info.x + S.camX, y: Math.max(40, info.y - 170), vy: 0, r,
       damage: Math.round(baseDamage * boost), gold: cast.gold, spin: 0, hitSet: [], dead: false,
     });
-    spawnRing(info.x + S.camX, info.y, cast.gold ? '#fbbf24' : '#78716c', 12, 60);
+    spawnRing(info.x + S.camX, info.y, cast.gold ? '#f8fafc' : '#a78bfa', 12, 60);
     addShake(2);
     sfx('rock');
   } else {
@@ -797,7 +798,7 @@ function activateCast(cast) {
       spawnStain(wx, WORLD.floorY, 'rgba(76,29,149,0.55)', 24);
     }
     spawnBurst(wx, info.y, '#a78bfa', 16, 280);
-    spawnRing(wx, info.y, cast.gold ? '#fbbf24' : '#c4b5fd', 14, 98);
+    spawnRing(wx, info.y, cast.gold ? '#f8fafc' : '#c4b5fd', 14, 98);
     addShake(hitList.length > 0 ? 6 : 3.5);
     sfx('strike');
   }
@@ -858,9 +859,9 @@ function updateRocks(dt) {
       onRockLanded(r);
       addShake(FEEL.shake.heavy);
       S.hitStop = Math.max(S.hitStop, FEEL.hitStop.heavy);
-      spawnBurst(r.x, r.y, r.gold ? '#fbbf24' : '#44403c', 16, 260);
+      spawnBurst(r.x, r.y, r.gold ? '#f8fafc' : '#3b0764', 16, 260);
       spawnBurst(r.x, r.y, '#1c1917', 8, 180);
-      spawnRing(r.x, WORLD.floorY, r.gold ? '#fde68a' : '#a8a29e', 12, 84);
+      spawnRing(r.x, WORLD.floorY, r.gold ? '#e2e8f0' : '#a78bfa', 12, 84);
       spawnStain(r.x, WORLD.floorY, 'rgba(28,25,23,0.5)', 28);
     } else if (r.y > WORLD.killY) {
       r.dead = true;

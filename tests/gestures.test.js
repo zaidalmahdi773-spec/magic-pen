@@ -15,14 +15,16 @@ const asserter = makeAsserter('gestures');
 const check = (condition, message) => asserter.ok(condition, message);
 const DIR = path.join(__dirname, 'gestures');
 
-const FILES = ['shield', 'rock', 'slash', 'strike', 'bridge', 'wall'];
+const FILES = ['shield', 'rock', 'slash', 'strike', 'bridge', 'wall', 'heal', 'power', 'flow'];
 const INK_OF = {
   shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
   bridge: 'env', wall: 'env',
+  heal: 'self', power: 'self', flow: 'self',
 };
 const BY_INK = {
   magic: ['shield', 'rock', 'slash', 'strike'],
   env: ['bridge', 'wall'],
+  self: ['heal', 'power', 'flow'],
 };
 
 const samples = [];
@@ -50,6 +52,7 @@ G.context.__gestureSamples = samples;
 G.context.__gestureNoTarget = noTarget;
 G.context.__gestureContext = {
   hero: { x: 84, y: 416 },
+  heroHp: 40, heroMaxHp: 92,
   camX: 0,
   enemies: [{ x: 760, y: 462, height: 76, state: 'idle', gone: false }],
   projectiles: [],
@@ -130,6 +133,23 @@ check(result.ghosts.every((g) => g && g.kind === 'slash' && g.noTarget && g.cost
   const asEnv = G.run(`classifyStroke(${JSON.stringify(shield.map(([x, y]) => ({ x, y })))}, __gestureContext, 'env')`);
   check(asMagic && asMagic.kind === 'slash' && asMagic.noTarget, 'an env line with magic ink is a gray no-target slash, never a surface');
   check(asEnv === null, 'a magic circle drawn with env ink is not understood');
+}
+
+// Black ink: a heal at full health is a free "لا حاجة", and a black drawing
+// away from the hero is not understood at all.
+{
+  const heal = JSON.parse(fs.readFileSync(path.join(DIR, 'heal.json'), 'utf8')).correct[0].points;
+  const full = G.run(`classifyStroke(${JSON.stringify(heal.map(([x, y]) => ({ x, y })))}, { ...__gestureContext, heroHp: 92 }, 'self')`);
+  check(full && full.kind === 'heal' && full.noNeed && full.label === 'لا حاجة' && full.cost === 0,
+    'a heal at full health is a free "لا حاجة"');
+  const hurt = G.run(`classifyStroke(${JSON.stringify(heal.map(([x, y]) => ({ x, y })))}, __gestureContext, 'self')`);
+  check(hurt && hurt.kind === 'heal' && !hurt.noNeed && hurt.cost === 40, 'the same heal costs 40 when the hero is hurt');
+
+  const far = heal.map(([x, y]) => [x + 520, y]);
+  const farInfo = G.run(`classifyStroke(${JSON.stringify(far.map(([x, y]) => ({ x, y })))}, __gestureContext, 'self')`);
+  check(farInfo === null, 'a black drawing away from the hero is not understood');
+  const blackLine = G.run(`classifyStroke(${JSON.stringify([{ x: 200, y: 300 }, { x: 260, y: 304 }, { x: 340, y: 306 }])}, __gestureContext, 'self')`);
+  check(blackLine === null, 'a plain black line is not understood');
 }
 
 // stroke() takes the ink and spends only that ink.

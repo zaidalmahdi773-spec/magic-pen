@@ -306,4 +306,18 @@ function circlePoints(cx, cy, r, count = 25) {
   check(Math.abs(P.run('S.breath') - 4) < 0.01, 'the breath refills fully in six seconds outside drawing');
 }
 
+// ---------- both levels stay finishable with the new fill ----------
+{
+  for (const level of [1, 2]) {
+    const L = loadStage({ seed: 1, dir: 'stage-v2', search: `?seed=1&level=${level}` });
+    L.run('S.inks.env = 0; S.inks.magic = 0; S.enemies.forEach((e) => { e.x = 3000; });');
+    L.step(180, 1 / 60); // three seconds of refill
+    const inks = L.state().inks;
+    check(inks.env >= 10 && inks.magic >= 10, `level ${level}: three seconds refill the cheapest element in both open inks (${inks.env.toFixed(1)}, ${inks.magic.toFixed(1)})`);
+    L.run('selectInk("env")');
+    const res = L.stroke(linePoints(300, 300, 420, 300), { ink: 'env' });
+    check(res.power === 'bridge' && res.accepted, `level ${level}: a surface can be drawn again after the refill`);
+  }
+}
+
 asserter.summary();

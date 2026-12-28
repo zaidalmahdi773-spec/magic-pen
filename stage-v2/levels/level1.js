@@ -63,8 +63,10 @@ LEVELS.push(Object.freeze({
   // Fixed pickups in the world. y is the visual centre.
   pickupSpawns: Object.freeze([
     { x: 486, y: 430, type: 'ink' },
+    { x: 1160, y: 430, type: 'black' },
     { x: 1856, y: 356, type: 'ink' },
     { x: 2604, y: 230, type: 'ink' },
+    { x: 3300, y: 430, type: 'black' },
     { x: 3750, y: 322, type: 'ink' },
     { x: 4308, y: 430, type: 'ink' },
     { x: 4482, y: 326, type: 'heart' },

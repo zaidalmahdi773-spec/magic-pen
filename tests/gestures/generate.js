@@ -97,6 +97,25 @@ function makeStrike(i) {
   return jitter(zigzag(290 + (i % 4) * 20, 330 + (i % 3) * 8, 12), 1.7);
 }
 
+// Black ink samples (task 08). Every one starts on the hero at (84, 416).
+function makeHeal(i) {
+  const radius = 44 + (i % 6) * 2;
+  return jitter(circle(84, 416, radius, 25), 1.0);
+}
+
+function makePower(i) {
+  const top = 300 + (i % 4) * 8;
+  const right = 176 + (i % 5) * 6;
+  const points = line(84, 414, 84, top, 9).concat(line(84, top, right, 412, 9).slice(1));
+  return jitter(points, 1.0);
+}
+
+function makeFlow(i) {
+  const points = [];
+  for (let k = 0; k < 12; k++) points.push([84 + (k % 2 ? 34 : -24), 372 + (i % 3) * 6 + k * 11]);
+  return jitter(points, 1.4);
+}
+
 const ELEMENTS = [
   { id: 'shield', ink: 'magic', build: makeShield },
   { id: 'rock', ink: 'magic', build: makeRock },
@@ -104,6 +123,9 @@ const ELEMENTS = [
   { id: 'strike', ink: 'magic', build: makeStrike },
   { id: 'bridge', ink: 'env', build: makeBridge },
   { id: 'wall', ink: 'env', build: makeWall },
+  { id: 'heal', ink: 'self', build: makeHeal },
+  { id: 'power', ink: 'self', build: makePower },
+  { id: 'flow', ink: 'self', build: makeFlow },
 ];
 
 const pools = {};

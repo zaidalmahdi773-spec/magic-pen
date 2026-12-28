@@ -784,6 +784,29 @@ function drawHero(ctx, p, S) {
   else if (p.invuln > 0 && p.state !== 'dash' && p.state !== 'spin') alpha = 0.55 + 0.45 * Math.abs(Math.sin(time * 34));
   if (alpha <= 0.02) return;
 
+  // Black ink effects: a dark ink aura and droplets while a buff is active.
+  const buffPower = S.buffs && S.buffs.power > 0;
+  const buffFlow = S.buffs && S.buffs.flow > 0;
+  if (p.state !== 'dead' && (buffPower || buffFlow)) {
+    const cy = p.y - 44;
+    const radius = 46 + Math.sin(time * 4) * 4;
+    const aura = ctx.createRadialGradient(p.x, cy, 6, p.x, cy, radius);
+    aura.addColorStop(0, buffPower ? 'rgba(127,29,29,0.34)' : 'rgba(30,58,138,0.34)');
+    aura.addColorStop(1, 'rgba(15,23,42,0)');
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(p.x, cy, radius, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = time * 1.6 + i * (Math.PI * 2 / 5);
+      ctx.fillStyle = 'rgba(15,23,42,0.7)';
+      ctx.beginPath();
+      ctx.arc(p.x + Math.cos(a) * radius * 0.82, cy + Math.sin(a) * radius * 0.82, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // Golden charging ring at hero's feet when spin attack is ready and hero is grounded.
   if (p.state !== 'dead' && p.focus >= HERO.specialCost && p.specialCooldown <= 0 && p.onGround) {
     ctx.save();
@@ -2247,6 +2270,20 @@ function drawPickup(ctx, pk, time) {
   if (pk.type === 'heart') {
     ctx.shadowColor = 'rgba(239,68,68,0.55)'; ctx.shadowBlur = 10;
     drawHeartShape(ctx, pk.x, y, 11.5, '#ef4444', '#7f1d1d');
+  } else if (pk.type === 'black') {
+    // A black droplet: the only picked-up food for the black ink.
+    ctx.translate(pk.x, y);
+    ctx.rotate(Math.sin(time * 2.2 + pk.x * 0.02) * 0.14);
+    ctx.shadowColor = 'rgba(15,23,42,0.65)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -15);
+    ctx.bezierCurveTo(9, -4, 9, 9, 0, 9);
+    ctx.bezierCurveTo(-9, 9, -9, -4, 0, -15);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(226,232,240,0.85)';
+    ctx.beginPath(); ctx.ellipse(-2.6, -1.5, 2, 3.4, -0.4, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.translate(pk.x, y);
     ctx.rotate(Math.sin(time * 2.2 + pk.x * 0.02) * 0.18);
@@ -2481,6 +2518,30 @@ function drawHud(ctx, S) {
   ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
   ctx.fillText(chip.text, hudX + 330, 28.5);
   ctx.restore();
+
+  // Active black ink effects: one badge with a live timer next to the health.
+  if (S.buffs) {
+    const BUFF_UI = [
+      { id: 'power', label: 'قوة', color: '#ef4444' },
+      { id: 'flow', label: 'انسياب', color: '#3b82f6' },
+    ];
+    let bx = hudX + 380 + 8;
+    for (const buff of BUFF_UI) {
+      const left = S.buffs[buff.id] || 0;
+      if (left <= 0) continue;
+      ctx.save();
+      ctx.fillStyle = 'rgba(17,17,19,0.9)';
+      ctx.strokeStyle = buff.color; ctx.lineWidth = 1.5;
+      roundRectPath(ctx, bx, 10, 72, 44, 10); ctx.fill(); ctx.stroke();
+      ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = buff.color; ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+      ctx.fillText(buff.label, bx + 36, 24);
+      ctx.fillStyle = '#e7e5e4'; ctx.font = 'bold 12px Consolas, Tahoma, sans-serif';
+      ctx.fillText(`${Math.ceil(left)}ث`, bx + 36, 42);
+      ctx.restore();
+      bx += 80;
+    }
+  }
 
   // Enemies + time panel: same centre row as the mini map.
   ctx.save();

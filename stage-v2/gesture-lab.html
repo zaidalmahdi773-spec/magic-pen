@@ -107,6 +107,7 @@
           <option value="env">حبر البيئة (2)</option>
           <option value="tool" disabled>حبر الأدوات (مقفل)</option>
           <option value="command" disabled>حبر الأمر (مقفل)</option>
+          <option value="self">الحبر الأسود (5)</option>
         </select>
         <label for="intended">ما الذي قصدته؟</label>
         <select id="intended">
@@ -116,6 +117,9 @@
           <option value="bridge">سطح صلب</option>
           <option value="wall">جدار</option>
           <option value="strike">صعقة</option>
+          <option value="heal">علاج</option>
+          <option value="power">قوة</option>
+          <option value="flow">انسياب</option>
           <option value="null">غير مفهوم</option>
         </select>
         <div class="actions">
@@ -131,6 +135,7 @@
           <span>الخط الرمادي: منطقة HUD</span>
           <span>حبر السحر: درع/صخرة/قطع/صعقة</span>
           <span>حبر البيئة: سطح/جدار</span>
+          <span>الحبر الأسود: علاج/قوة/انسياب ويبدأ على البطل</span>
         </div>
         <textarea id="sample" readonly placeholder="ستظهر العينة هنا بعد الرسم."></textarea>
       </div>
@@ -157,7 +162,8 @@
       var lastInfo = null;
 
       var CONTEXT = {
-        hero: { x: 100, y: 416 },
+        hero: { x: 84, y: 416 },
+        heroHp: 40, heroMaxHp: 92,
         camX: 0,
         enemies: [{ x: 760, y: 462, height: 76, state: 'idle', gone: false }],
         projectiles: [],
@@ -167,6 +173,7 @@
       var NAMES = {
         shield: 'درع', rock: 'صخرة', slash: 'قطع', bridge: 'سطح صلب',
         wall: 'جدار', strike: 'صعقة', 'null': 'غير مفهوم',
+        heal: 'علاج', power: 'قوة', flow: 'انسياب',
       };
 
       function point(event) {
@@ -211,7 +218,9 @@
         var cost = info ? info.cost : 0;
         resultEl.className = 'result ' + (info ? 'ok' : 'none');
         resultEl.textContent = info
-          ? (info.noTarget ? 'لا هدف — لا يستهلك حبرًا' : NAMES[kind] + ' — ' + cost + ' حبر ' + (info.ink === 'env' ? 'بيئة' : 'سحر'))
+          ? (info.noNeed ? 'لا حاجة — لا يستهلك حبرًا'
+            : info.noTarget ? 'لا هدف — لا يستهلك حبرًا'
+            : NAMES[kind] + ' — ' + cost + ' حبر ' + (info.ink === 'env' ? 'بيئة' : info.ink === 'self' ? 'أسود' : 'سحر'))
           : 'غير مفهوم — لا يستهلك حبرًا';
         if (!info && metrics && metrics.length < DRAW.minLength) {
           resultEl.textContent = 'قصير جدًا — غير مفهوم';
@@ -227,7 +236,7 @@
           ['التكلفة', info ? info.cost : 0],
         ].map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') : '';
 
-        if (info && !info.noTarget) intendedEl.value = kind;
+        if (info && !info.noTarget && !info.noNeed) intendedEl.value = kind;
         var sample = {
           ink: inkEl.value,
           expected: intendedEl.value === 'null' ? null : intendedEl.value,

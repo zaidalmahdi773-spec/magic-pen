@@ -109,13 +109,29 @@ const INKS = Object.freeze({
   env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
   tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: true },
   command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#15803d', glow: '#86efac', key: '4', locked: true },
+  // Black ink: capacity 100, starts at 40 and never refills with time.
+  self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', key: '5', locked: false, refill: false, start: 40 },
 });
-const INK_ORDER = Object.freeze(['magic', 'env', 'tool', 'command']);
+const INK_ORDER = Object.freeze(['magic', 'env', 'tool', 'command', 'self']);
+
+// Black ink gains (task 08). It comes only from kills and black droplets.
+const SELF_INK = Object.freeze({ killGain: 8, dropGain: 25 });
+
+// Black ink effects (task 08). The costs are fixed, not measured from the
+// drawing. A black drawing must start on the hero or surround him.
+const SELF = Object.freeze({
+  healCost: 40, healShare: 0.25,
+  powerCost: 30, powerMul: 1.3, powerTime: 30,
+  flowCost: 30, flowMul: 1.5, flowTime: 20,
+  reach: 56,
+  bankKey: 'magicpen.stageV2.bank',
+});
 
 // What each drawn element spends.
 const INK_BY_KIND = Object.freeze({
   shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
   bridge: 'env', wall: 'env',
+  heal: 'self', power: 'self', flow: 'self',
 });
 
 // Fill tuning: an ink fills at 40% of the current rate, but while it is below

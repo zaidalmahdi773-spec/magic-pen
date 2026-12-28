@@ -596,15 +596,15 @@
     </header>
 
     <div class="frame">
-      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. اختر حبرًا من 1 إلى 4 ثم ارسم: شكل مغلق حول البطل = درع، شكل مغلق في مكان آخر = صخرة تسقط، خط مستقيم يمر عبر عدو = قطع، خط منخفض الميل = سطح صلب، خط شبه عمودي = جدار، خربشة = صعقة. بعد رفع الإصبع انقر للتأكيد، أو ألغِ بـ Esc أو زر ✕."></canvas>
+      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. اختر حبرًا من 1 إلى 5 ثم ارسم: شكل مغلق حول البطل = درع، شكل مغلق في مكان آخر = صخرة تسقط، خط مستقيم يمر عبر عدو = قطع، خط منخفض الميل = سطح صلب، خط شبه عمودي = جدار، خربشة = صعقة. بعد رفع الإصبع انقر للتأكيد، أو ألغِ بـ Esc أو زر ✕."></canvas>
 
       <div class="inkbar" id="inkbar" data-side="left" role="group" aria-label="أحبار الرسم">
         <button type="button" class="ink" id="ink-magic" aria-pressed="true" style="--ink:#7c3aed" title="حبر السحر (1)">سحر<span class="ink-count" id="ink-count-magic">100</span></button>
         <button type="button" class="ink" id="ink-env" aria-pressed="false" style="--ink:#0e7490" title="حبر البيئة (2)">بيئة<span class="ink-count" id="ink-count-env">100</span></button>
         <button type="button" class="ink" id="ink-tool" aria-pressed="false" aria-disabled="true" style="--ink:#b45309" title="حبر الأدوات — مقفل">أدوات<span class="ink-count" id="ink-count-tool">100</span></button>
         <button type="button" class="ink" id="ink-command" aria-pressed="false" aria-disabled="true" style="--ink:#15803d" title="حبر الأمر — مقفل">أمر<span class="ink-count" id="ink-count-command">100</span></button>
+        <button type="button" class="ink" id="ink-self" aria-pressed="false" style="--ink:#0f172a" title="الحبر الأسود (5): يزيد بالقتل والقطرات">أسود<span class="ink-count" id="ink-count-self">40</span></button>
         <button type="button" class="ink-side" id="btn-ink-side" title="انقل أزرار الأحبار إلى اليمين">⇄</button>
-        <button type="button" class="dev" id="btn-dev" title="قائمة التطوير (توقف اللعب)">☰</button>
       </div>
 
       <div class="devmenu" id="devmenu" hidden>
@@ -625,7 +625,8 @@
       <button type="button" class="cmd" id="btn-forward" aria-pressed="true">▶ أمام</button>
       <button type="button" class="cmd" id="btn-back" aria-pressed="false">◀ خلف</button>
       <button type="button" class="cmd" id="btn-stop" aria-pressed="false">■ توقّف</button>
-      <span class="hint">أو بالأسهم / A D S • معاينة فورية للرسمة قبل رفع الإصبع!</span>
+      <button type="button" class="cmd" id="btn-pause" title="إيقاف مؤقت وقائمة التطوير (P)">⏸ إيقاف</button>
+      <span class="hint">أو بالأسهم / A D S • بعد رفع الإصبع: انقر للتأكيد • Esc أو ✕ للإلغاء</span>
       <button type="button" class="cmd" id="btn-mute" aria-pressed="false" title="كتم أو تشغيل الصوت (M)">🔊 الصوت</button>
     </section>
 
@@ -634,9 +635,10 @@
       <span class="item"><span class="dot" style="background:#0e7490"></span>حبر البيئة: سطح صلب أو جدار</span>
       <span class="item"><span class="dot" style="background:#b45309"></span>حبر الأدوات — مقفل</span>
       <span class="item"><span class="dot" style="background:#15803d"></span>حبر الأمر — مقفل</span>
+      <span class="item"><span class="dot" style="background:#0f172a;border:1px solid #94a3b8"></span>الحبر الأسود: علاج أو قوة أو انسياب</span>
       <span class="item"><span class="dot" style="background:#f8fafc;border:1px solid #0f172a"></span>خط أملس أو دائرة محكمة = وميض جودة</span>
       <span class="item"><span class="dot" style="background:#a8a29e"></span>رسمة غير مفهومة = رمادية بلا حبر</span>
-      <span class="item"><kbd>1</kbd>-<kbd>4</kbd> حبر <span class="sep">•</span> <kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
+      <span class="item"><kbd>1</kbd>-<kbd>5</kbd> حبر <span class="sep">•</span> <kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
     </section>
   </main>
 

@@ -174,6 +174,7 @@ function render() {
   drawShieldBubble(ctx, S);
   for (const pr of S.projectiles) drawOrb(ctx, pr);
   for (const w of S.waves) drawShockwave(ctx, w, S.time);
+  drawToolDrawings(ctx, S);
   drawParticles(ctx, S.particles);
   ctx.restore();
   drawSpeedLines(ctx, S);

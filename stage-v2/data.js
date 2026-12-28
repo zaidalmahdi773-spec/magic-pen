@@ -115,7 +115,8 @@ const LEVEL_IDS = LEVELS.map((lv) => lv.id);
 const INKS = Object.freeze({
   magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', key: '1', locked: false },
   env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
-  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: true },
+  // Tool ink unlocked in task 12 with its four drawings.
+  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: false },
   command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#15803d', glow: '#86efac', key: '4', locked: true },
   // Black ink: capacity 100, starts at 40 and never refills with time.
   self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', key: '5', locked: false, refill: false, start: 40 },
@@ -140,7 +141,31 @@ const INK_BY_KIND = Object.freeze({
   shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
   bridge: 'env', wall: 'env',
   heal: 'self', power: 'self', flow: 'self',
+  bow: 'tool', bowStorm: 'tool', bowCoil: 'tool', hook: 'tool', spring: 'tool', fire: 'tool',
 });
+
+// Tool ink drawings (task 12). All numbers live here.
+const TOOL = Object.freeze({
+  // bow: an arc, then a string whose ends reach the arc ends.
+  bowMinLength: 90, bowMinChord: 60, bowBulge: 0.12, bowTurnMin: 50, bowTurnMax: 320,
+  stringReach: 26, stringStraight: 0.82,
+  bowShots: 3, bowInterval: 0.4, bowLife: 2.4,
+  arrowSpeed: 640, arrowDamage: 18, arrowLife: 1.6, arrowPierce: 1, arrowRadius: 26,
+  // hook: a line that turns 120 degrees in its last quarter.
+  hookMinLength: 100, hookTurnMin: 90, hookTurnMax: 320, hookLastShare: 0.34, hookBulge: 0.24,
+  hookPullSpeed: 900, hookDamage: 14, hookRadius: 34, hookLine: 0.35,
+  // spring: two corners or more. It launches the hero.
+  springMinCorners: 2, springRadius: 30, springLaunch: 980, springLife: 14,
+  // fire: 540 degrees of turn or more. It burns where it lands.
+  fireTurn: 540, fireRadius: 56, fireLife: 4.5, fireDps: 14, fireTick: 0.4,
+});
+
+// Combinations from a {base, modifier, result} table (task 12). The base is a
+// pending bow; a second stroke in the same ink with that kind completes it.
+const COMBOS = Object.freeze([
+  { base: 'bow', modifier: 'strike', result: 'bowStorm', label: 'قوس الصاعقة', chain: 1, chainDamage: 12 },
+  { base: 'bow', modifier: 'spring', result: 'bowCoil', label: 'قوس لولبي', damageMul: 1.5, pierce: 3 },
+]);
 
 // Fill tuning: an ink fills at 40% of the current rate, but while it is below
 // the cheapest element cost it fills at the full current rate.

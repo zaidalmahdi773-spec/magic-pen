@@ -57,6 +57,33 @@ function spawnEnemies() {
   return ENEMY_SPAWNS.map((sp, i) => makeEnemy(sp, i, i + 1));
 }
 
+// ---------- combo & ground ink stains ----------
+function registerCombo(amount = 1) {
+  S.combo += amount;
+  S.comboTimer = 3.2;
+  S.comboPop = 0.2;
+  if (S.combo > S.maxCombo) S.maxCombo = S.combo;
+}
+
+function addInkBonus(amount, x, y, text) {
+  addInk('magic', amount);
+  if (text) spawnDamageText(x, y, text, '#c4b5fd', 0.65, 12.5);
+}
+
+function spawnStain(x, y, color, r = 22) {
+  const dots = [];
+  const count = 4 + Math.floor(fxRand() * 4);
+  for (let i = 0; i < count; i++) {
+    dots.push({
+      dx: (fxRand() - 0.5) * r * 2.2,
+      dy: (fxRand() - 0.5) * 6,
+      r: 3 + fxRand() * 5,
+    });
+  }
+  S.stains.push({ x, y, color, r, dots, life: 16, maxLife: 16 });
+  if (S.stains.length > 28) S.stains.shift();
+}
+
 // ---------- data-driven events (task 11) ----------
 // The rules live in events.js; this section reads the level data and applies
 // the actions to the live state.
@@ -195,6 +222,13 @@ function resetLevel() {
   S.bolts = [];
   S.casts = [];
   S.rocks = [];
+  // Tool ink state (task 12).
+  S.arrows = [];
+  S.bows = [];
+  S.springs = [];
+  S.fires = [];
+  S.pendingBow = null;
+  S.hookLine = null;
   S.plates = spawnPlates();
   S.doors = spawnDoors();
   S.ropes = spawnRopes();

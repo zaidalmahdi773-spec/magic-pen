@@ -104,6 +104,13 @@ const S = {
   stroke: null,
   strokePreview: null,
   pending: null,
+  // Tool ink (task 12): a pending bow arc, arrows, spring pads and fire zones.
+  pendingBow: null,
+  arrows: [],
+  bows: [],
+  springs: [],
+  fires: [],
+  hookLine: null,
   pointerStart: null,
   combo: 0,
   maxCombo: 0,

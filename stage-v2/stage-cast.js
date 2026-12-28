@@ -3,33 +3,6 @@
 // Live stroke input, pending confirmation, casting and active drawings.
 // Split from stage.js (task 10). Plain script: globals are shared.
 
-// ---------- combo & ground ink stains ----------
-function registerCombo(amount = 1) {
-  S.combo += amount;
-  S.comboTimer = 3.2;
-  S.comboPop = 0.2;
-  if (S.combo > S.maxCombo) S.maxCombo = S.combo;
-}
-
-function addInkBonus(amount, x, y, text) {
-  addInk('magic', amount);
-  if (text) spawnDamageText(x, y, text, '#c4b5fd', 0.65, 12.5);
-}
-
-function spawnStain(x, y, color, r = 22) {
-  const dots = [];
-  const count = 4 + Math.floor(fxRand() * 4);
-  for (let i = 0; i < count; i++) {
-    dots.push({
-      dx: (fxRand() - 0.5) * r * 2.2,
-      dy: (fxRand() - 0.5) * 6,
-      r: 3 + fxRand() * 5,
-    });
-  }
-  S.stains.push({ x, y, color, r, dots, life: 16, maxLife: 16 });
-  if (S.stains.length > 28) S.stains.shift();
-}
-
 // ---------- drawing on the canvas ----------
 function canvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
@@ -129,6 +102,30 @@ function endStroke() {
   const power = gateUnlearned(classifyStroke(stroke.points, buildStrokeContext(stroke.points), S.inkSelected));
   // The first drawing of an ink makes its button appear.
   updateInkUi();
+  // A pending bow arc takes the next stroke (task 12). Changing ink keeps it.
+  if (S.pendingBow) {
+    const arc = S.pendingBow;
+    if (power && (power.kind === 'strike' || power.kind === 'spring')) {
+      const combo = COMBOS.find((c) => c.base === 'bow' && c.modifier === power.kind);
+      S.pendingBow = null;
+      if (combo) {
+        castPower(combo.result, { ...arc, combo: power.kind, gold: true });
+        return;
+      }
+    }
+    if (gestureIsBowString(stroke.points, arc)) {
+      S.pendingBow = null;
+      castPower('bow', { ...arc, gold: true });
+      return;
+    }
+    S.pendingBow = null;
+  }
+  if (power && power.kind === 'bow') {
+    S.pending = null;
+    S.pendingBow = { x: power.x, y: power.y, points: stroke.points, length: power.length, perimeter: power.perimeter, ink: 'tool' };
+    S.toast = { text: 'قوس معلق: ارسم الوتر بين طرفيه، أو صعقة/زنبرك لتركيبة', t: 0 };
+    return;
+  }
   S.pending = {
     points: stroke.points,
     power,
@@ -197,10 +194,12 @@ function strokeInkCost(kind, info) {
   return Math.round(clamp(raw, INK.costMin, INK.costMax));
 }
 
-const CAST_LABEL = Object.freeze({
+  const CAST_LABEL = Object.freeze({
   bridge: 'سطح حبر صلب! اعبر عليه', wall: 'جدار حبر! يصدّ القذائف',
   shield: 'درع بمحيط رسمتك!', slash: 'قطع!', rock: 'صخرة حبر!', strike: 'صعقة متسلسلة!',
   heal: 'علاج! صحة +25%', power: 'قوة! ضرر ×1.3 لـ30ث', flow: 'انسياب! سحر ×1.5 لـ20ث',
+  bow: 'قوس! ثلاثة أسهم', bowStorm: 'قوس الصاعقة!', bowCoil: 'قوس لولبي!',
+  hook: 'خطّاف!', spring: 'زنبرك! يقذفك', fire: 'نار! تحرق الطريق',
 });
 
 function castPower(kind, info) {
@@ -327,6 +326,8 @@ function activateCast(cast) {
     spawnRing(p.x, p.y - 46, '#3b82f6', 14, 70);
     spawnBurst(p.x, p.y - 46, '#1e3a8a', 12, 170);
     sfx('shield');
+  } else if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowCoil' || kind === 'hook' || kind === 'spring' || kind === 'fire') {
+    activateToolCast(kind, info, cast, p, boost);
   } else if (kind === 'slash') {
     const x1 = (info.x1 !== undefined ? info.x1 : info.x - 70) + S.camX;
     const y1 = info.y1 !== undefined ? info.y1 : info.y + 50;
@@ -534,7 +535,16 @@ function updateDraws(dt) {
   for (const bolt of S.bolts) bolt.life -= dt;
   S.bolts = S.bolts.filter((bolt) => bolt.life > 0);
   updateRocks(dt);
+  updateBows(dt);
+  updateArrows(dt);
+  updateSprings(dt);
+  updateFires(dt);
   const p = S.hero;
+  if (S.hookLine) {
+    if (p) { S.hookLine.x1 = p.x; S.hookLine.y1 = p.y - 46; }
+    S.hookLine.life -= dt;
+    if (S.hookLine.life <= 0) S.hookLine = null;
+  }
   if (p && p.state !== 'dead') {
     p.shieldT = Math.max(0, p.shieldT - dt);
     if (p.shieldT <= 0) p.shieldHits = 0;

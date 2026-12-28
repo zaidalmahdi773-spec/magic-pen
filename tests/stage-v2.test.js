@@ -226,8 +226,8 @@ function inkCost(G, kind, points) {
   const inks = G.state().inks;
   check(Object.keys(inks).join(',') === 'magic,env,tool,command,self', `five inks exist (${Object.keys(inks).join(',')})`);
   check(inks.magic === 100 && inks.env === 100 && inks.tool === 100 && inks.command === 100, 'each ink starts at its own 100 capacity');
-  check(G.run('INKS.tool.locked === true && INKS.command.locked === true'), 'tool and command start locked');
-  check(G.run('selectInk("tool")') === 'magic', 'a locked ink cannot be selected');
+  check(G.run('INKS.tool.locked === false && INKS.command.locked === true'), 'task 12 opens the tool ink and command stays locked');
+  check(G.run('selectInk("command")') === 'magic', 'a locked ink cannot be selected');
   check(G.run('selectInk("env")') === 'env' && G.state().inkSelected === 'env', 'an unlocked ink can be selected');
 
   const rate = G.run('INK.regen');
@@ -236,7 +236,8 @@ function inkCost(G, kind, points) {
   const mid = G.state().inks;
   check(Math.abs(mid.magic - (50 + rate * 0.4)) < 0.2, `magic fills at 40% of the rate (${mid.magic.toFixed(2)})`);
   check(Math.abs(mid.env - (50 + rate * 0.4)) < 0.2, `env fills at 40% of the rate (${mid.env.toFixed(2)})`);
-  check(mid.tool === 50 && mid.command === 50, 'locked inks do not fill');
+  check(Math.abs(mid.tool - (50 + rate * 0.4)) < 0.2, `the tool ink fills like the other open inks (${mid.tool.toFixed(2)})`);
+  check(mid.command === 50, 'a locked ink does not fill');
 
   G.run('S.inks.magic = 4; S.inks.env = 50;');
   G.step(15, 1 / 60);
@@ -262,11 +263,11 @@ function inkCost(G, kind, points) {
   const click = (id) => G.elements[id].click();
   check(G.elements['inkbar'].attributes['data-side'] === 'left', 'the ink column starts on the left');
   check(G.elements['ink-magic'].attributes['aria-pressed'] === 'true', 'the magic ink is selected at boot');
-  check(G.elements['ink-tool'].attributes['aria-disabled'] === 'true', 'the locked tool ink is marked disabled');
+  check(G.elements['ink-tool'].attributes['aria-disabled'] === 'false', 'the open tool ink is not marked disabled');
   click('ink-env');
   check(G.state().inkSelected === 'env', 'a click on an ink button selects that ink');
   click('ink-tool');
-  check(G.state().inkSelected === 'env', 'a click on a locked ink changes nothing');
+  check(G.state().inkSelected === 'tool', 'a click on the tool ink selects it');
   click('btn-ink-side');
   check(G.run('S.inkBarSide') === 'right' && G.elements['inkbar'].attributes['data-side'] === 'right', 'the side button moves the column to the right');
   click('btn-ink-side');
@@ -277,7 +278,9 @@ function inkCost(G, kind, points) {
   G.run('handleMetaKey("Digit2")');
   check(G.state().inkSelected === 'env', 'key 2 selects the env ink');
   G.run('handleMetaKey("Digit3")');
-  check(G.state().inkSelected === 'env', 'key 3 cannot pick a locked ink');
+  check(G.state().inkSelected === 'tool', 'key 3 picks the tool ink');
+  G.run('handleMetaKey("Digit4")');
+  check(G.state().inkSelected === 'tool', 'key 4 cannot pick the locked command ink');
 
   // Pressing a button never starts a drawing.
   G.step(1, 1 / 60);

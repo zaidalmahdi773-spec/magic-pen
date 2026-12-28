@@ -28,6 +28,11 @@ function handleMetaKey(code) {
     cancelPending();
     return;
   }
+  if (code === 'Escape' && S.pendingBow) {
+    S.pendingBow = null;
+    S.toast = { text: 'أُلغي القوس المعلق', t: 0 };
+    return;
+  }
   if (code === 'Escape' && devMenuEl && devMenuEl.hidden === false) {
     closeDevMenu();
     return;

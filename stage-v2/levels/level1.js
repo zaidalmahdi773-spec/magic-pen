@@ -77,6 +77,8 @@ LEVELS.push(Object.freeze({
     { id: 'rock', gesture: 'rock', x: 1240, y: 430 },
     { id: 'shield', gesture: 'shield', x: 2740, y: 430 },
     { id: 'strike', gesture: 'strike', x: 3690, y: 430 },
+    { id: 'spring', gesture: 'spring', x: 1980, y: 430 },
+    { id: 'bow', gesture: 'bow', x: 4380, y: 430 },
   ]),
   // Enemy spawns: x, y (feet/top surface), patrol [min, max], optional hover anchor for flyers.
   enemySpawns: Object.freeze([

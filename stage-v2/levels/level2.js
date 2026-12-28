@@ -29,6 +29,8 @@ LEVELS.push(Object.freeze({
     { id: 'wall', gesture: 'wall', x: 1250, y: 430 },
     { id: 'heal', gesture: 'heal', x: 2250, y: 430 },
     { id: 'power', gesture: 'power', x: 3050, y: 430 },
+    { id: 'hook', gesture: 'hook', x: 1450, y: 430 },
+    { id: 'fire', gesture: 'fire', x: 3300, y: 430 },
   ]),
   enemySpawns: Object.freeze([
     // Zone 1 — قاعة الماء

@@ -79,12 +79,13 @@ function zigzagAt() {
 // Six scripted draws: surface, wall, shield (around the hero), cut (through the
 // nearest enemy), rock and shock. Frames are after the hero has entered.
 const SCRIPTED = [
-  { frame: 90, name: 'surface', points: () => lineAt(280, 300, 520, 302) },
-  { frame: 200, name: 'wall', points: () => lineAt(600, 200, 600, 380) },
-  { frame: 320, name: 'shield', points: (G) => { const h = G.state().hero; return circleAt(h.x - G.state().camX, h.y - 46, 50); } },
+  { frame: 90, name: 'surface', ink: 'env', points: () => lineAt(280, 300, 520, 302) },
+  { frame: 200, name: 'wall', ink: 'env', points: () => lineAt(600, 200, 600, 380) },
+  { frame: 320, name: 'shield', ink: 'magic', points: (G) => { const h = G.state().hero; return circleAt(h.x - G.state().camX, h.y - 46, 50); } },
   {
     frame: 440,
     name: 'cut',
+    ink: 'magic',
     points: (G) => {
       const s = G.state();
       const target = s.enemies.find((e) => Math.abs(e.x - s.camX - 480) < 260) || s.enemies[0];
@@ -93,8 +94,8 @@ const SCRIPTED = [
       return lineAt(x - 70, y, x + 70, y);
     },
   },
-  { frame: 520, name: 'rock', points: () => circleAt(700, 280, 46) },
-  { frame: 600, name: 'strike', points: () => zigzagAt() },
+  { frame: 520, name: 'rock', ink: 'magic', points: () => circleAt(700, 280, 46) },
+  { frame: 600, name: 'strike', ink: 'magic', points: () => zigzagAt() },
 ];
 
 function runScenario(name, options) {
@@ -113,8 +114,8 @@ function runScenario(name, options) {
     if (zoneTimes[state.zone] === undefined) zoneTimes[state.zone] = Number(state.time.toFixed(5));
     if (name === 'A2' && strokesSent < SCRIPTED.length && frame === SCRIPTED[strokesSent].frame) {
       const entry = SCRIPTED[strokesSent];
-      G.run('S.ink = 100');
-      const result = G.stroke(entry.points(G));
+      G.run('S.inks.magic = 100; S.inks.env = 100;');
+      const result = G.stroke(entry.points(G), { ink: entry.ink });
       strokes.push({ frame, name: entry.name, power: result.power, accepted: result.accepted, reason: result.reason });
       strokesSent++;
     }

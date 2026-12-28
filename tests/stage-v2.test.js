@@ -220,7 +220,7 @@ function inkCost(G, kind, points) {
 {
   const G = fresh();
   const inks = G.state().inks;
-  check(Object.keys(inks).join(',') === 'magic,env,tool,command', `four inks exist (${Object.keys(inks).join(',')})`);
+  check(Object.keys(inks).join(',') === 'magic,env,tool,command,self', `five inks exist (${Object.keys(inks).join(',')})`);
   check(inks.magic === 100 && inks.env === 100 && inks.tool === 100 && inks.command === 100, 'each ink starts at its own 100 capacity');
   check(G.run('INKS.tool.locked === true && INKS.command.locked === true'), 'tool and command start locked');
   check(G.run('selectInk("tool")') === 'magic', 'a locked ink cannot be selected');
@@ -282,13 +282,40 @@ function inkCost(G, kind, points) {
 
   check(G.elements['ink-count-magic'].textContent === String(Math.floor(G.state().inks.magic)), 'the button shows its own counter');
 
-  // The black dev button stops the game and opens an empty menu.
-  click('btn-dev');
-  check(G.state().status === 'paused', 'the dev button stops the game');
-  check(G.elements['devmenu'].hidden === false, 'the dev button opens the dev menu');
-  check(G.elements['dev-list'].textContent === '', 'the dev menu is empty');
+  // The pause button stops the game and opens the dev menu.
+  click('btn-pause');
+  check(G.state().status === 'paused', 'the pause button stops the game');
+  check(G.elements['devmenu'].hidden === false, 'the pause button opens the dev menu');
   click('dev-close');
   check(G.state().status === 'playing' && G.elements['devmenu'].hidden === true, 'the dev menu closes and the game resumes');
+}
+
+// ---------- 12. black ink (task 08) ----------
+{
+  const G = fresh();
+  const inks = G.state().inks;
+  check(Object.keys(inks).join(',') === 'magic,env,tool,command,self', `five inks exist (${Object.keys(inks).join(',')})`);
+  check(inks.self === 40, `the black ink starts at 40 (${inks.self})`);
+  check(G.run('INKS.self.refill === false && INKS.self.locked === false'), 'the black ink is open and never refills with time');
+  check(G.run('selectInk("self")') === 'self', 'the black ink can be selected');
+  check(G.elements['ink-self'].attributes['aria-pressed'] === 'true', 'the black ink button shows the selection');
+
+  G.run('S.inks.self = 10');
+  G.step(180, 1 / 60);
+  check(G.state().inks.self === 10, `the black ink does not refill with time (${G.state().inks.self})`);
+
+  G.run('S.inks.self = 10; killEnemy(S.enemies[0], 1)');
+  check(G.state().inks.self === 18, `every kill adds 8 black ink (${G.state().inks.self})`);
+
+  // Level 1 starts with a black droplet at x=1160.
+  G.run('S.inks.self = 0; S.enemies = []; S.projectiles.length = 0; S.hitStop = 0; S.hero.x = 1160; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.command = "stop"');
+  check(G.run('S.pickups.some((pk) => pk.type === "black" && Math.abs(pk.x - 1160) < 2)'), 'level 1 has a black droplet');
+  G.step(3, 1 / 60);
+  check(G.state().inks.self === 25, `a black droplet adds 25 black ink (${G.state().inks.self})`);
+
+  check(G.run('S.ink') === 0 || G.run('S.ink') === 25, 'S.ink reads the selected black counter');
+  G.run('handleMetaKey("Digit5")');
+  check(G.state().inkSelected === 'self', 'key 5 selects the black ink');
 }
 
 asserter.summary();

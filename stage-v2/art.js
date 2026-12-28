@@ -2247,6 +2247,20 @@ function drawPickup(ctx, pk, time) {
   if (pk.type === 'heart') {
     ctx.shadowColor = 'rgba(239,68,68,0.55)'; ctx.shadowBlur = 10;
     drawHeartShape(ctx, pk.x, y, 11.5, '#ef4444', '#7f1d1d');
+  } else if (pk.type === 'black') {
+    // A black droplet: the only picked-up food for the black ink.
+    ctx.translate(pk.x, y);
+    ctx.rotate(Math.sin(time * 2.2 + pk.x * 0.02) * 0.14);
+    ctx.shadowColor = 'rgba(15,23,42,0.65)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -15);
+    ctx.bezierCurveTo(9, -4, 9, 9, 0, 9);
+    ctx.bezierCurveTo(-9, 9, -9, -4, 0, -15);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(226,232,240,0.85)';
+    ctx.beginPath(); ctx.ellipse(-2.6, -1.5, 2, 3.4, -0.4, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.translate(pk.x, y);
     ctx.rotate(Math.sin(time * 2.2 + pk.x * 0.02) * 0.18);

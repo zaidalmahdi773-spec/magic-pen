@@ -20,7 +20,10 @@ LEVELS.push(Object.freeze({
   ]),
   checkpoints: Object.freeze([1050, 2050, 3150]),
   start: Object.freeze({ x: 84, y: 462 }),
-  pickupSpawns: Object.freeze([]),
+  pickupSpawns: Object.freeze([
+    { x: 320, y: 430, type: 'black' },
+    { x: 2320, y: 430, type: 'black' },
+  ]),
   enemySpawns: Object.freeze([
     // Zone 1 — قاعة الماء
     { type: 'crawler', x: 520, y: 462, min: 445, max: 700 },

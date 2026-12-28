@@ -114,7 +114,10 @@ Object.defineProperty(S, 'ink', {
 
 function makeInkPool() {
   const pool = {};
-  for (const id of INK_ORDER) pool[id] = INK.max;
+  for (const id of INK_ORDER) {
+    const def = INKS[id];
+    pool[id] = def && def.start !== undefined ? def.start : INK.max;
+  }
   return pool;
 }
 
@@ -199,7 +202,7 @@ function handleMetaKey(code) {
     toggleAudioMute();
     return;
   }
-  const inkKey = /^Digit([1-4])$/.exec(code);
+  const inkKey = /^Digit([1-5])$/.exec(code);
   if (inkKey) {
     const id = INK_ORDER[Number(inkKey[1]) - 1];
     if (inkIsUnlocked(id)) { selectInk(id); updateInkUi(); }
@@ -352,7 +355,7 @@ if (btnMute) btnMute.addEventListener('click', toggleAudioMute);
 // ---------- ink buttons, keys 1-4 and the empty dev menu ----------
 const inkBarEl = document.getElementById('inkbar');
 const btnInkSide = document.getElementById('btn-ink-side');
-const btnDev = document.getElementById('btn-dev');
+const btnPause = document.getElementById('btn-pause');
 const devMenuEl = document.getElementById('devmenu');
 const devCloseEl = document.getElementById('dev-close');
 const devListEl = document.getElementById('dev-list');
@@ -408,7 +411,7 @@ function closeDevMenu() {
   if (S.status === 'paused') { S.status = 'playing'; S.overlayOpen = null; }
 }
 
-if (btnDev) btnDev.addEventListener('click', openDevMenu);
+if (btnPause) btnPause.addEventListener('click', openDevMenu);
 if (devCloseEl) devCloseEl.addEventListener('click', closeDevMenu);
 
 // ---------- combo & ground ink stains ----------
@@ -871,9 +874,10 @@ function updateRocks(dt) {
 }
 
 function updateDraws(dt) {
-  // Each ink fills on its own counter; locked inks stay empty.
+  // Each ink fills on its own counter. Locked inks and the black ink never
+  // refill with time.
   for (const id of INK_ORDER) {
-    if (!inkIsUnlocked(id)) continue;
+    if (!inkIsUnlocked(id) || INKS[id].refill === false) continue;
     addInk(id, inkFillRate(inkAmount(id)) * dt);
   }
   // The ink runs along the line, then the shape becomes real.
@@ -1058,7 +1062,8 @@ function heroBrain(dt) {
     for (const pk of S.pickups) {
       if (pk.taken) continue;
       const needHeart = pk.type === 'heart' && p.hp < HERO.maxHp * 0.85;
-      const needInk = pk.type === 'ink' && (p.focus < HERO.maxFocus * 0.85 || S.ink < INK.max * 0.85);
+      const needInk = (pk.type === 'ink' && (p.focus < HERO.maxFocus * 0.85 || S.ink < INK.max * 0.85)) ||
+        (pk.type === 'black' && inkAmount('self') < INK.max * 0.85);
       if (!needHeart && !needInk) continue;
       const d = Math.hypot(pk.x - p.x, pk.y - (p.y - 42));
       if (d < 220 && Math.abs(pk.y - (p.y - 42)) < 160) {
@@ -1583,9 +1588,16 @@ function updatePickups(dt) {
         spawnRing(pk.x, pk.y, '#22c55e', 8, 52);
         spawnBurst(pk.x, pk.y, '#ef4444', 9, 165);
         sfx('pickup');
+      } else if (pk.type === 'black') {
+        addInk('self', SELF_INK.dropGain);
+        pk.taken = true;
+        spawnDamageText(p.x, p.y - 98, `+${SELF_INK.dropGain} أسود`, '#cbd5e1');
+        spawnRing(pk.x, pk.y, '#94a3b8', 10, 56);
+        spawnBurst(pk.x, pk.y, '#0f172a', 12, 170);
+        sfx('pickup');
       } else if (pk.type === 'ink' && (p.focus < HERO.maxFocus || S.ink < INK.max)) {
         p.focus = Math.min(HERO.maxFocus, p.focus + 28);
-        for (const id of INK_ORDER) if (inkIsUnlocked(id)) addInk(id, INK.pickupInk);
+        for (const id of INK_ORDER) if (inkIsUnlocked(id) && INKS[id].refill !== false) addInk(id, INK.pickupInk);
         pk.taken = true;
         spawnDamageText(p.x, p.y - 98, `+${INK.pickupInk} حبر`, '#d8b4fe');
         spawnRing(pk.x, pk.y, '#a78bfa', 10, 56);
@@ -1928,6 +1940,9 @@ function killEnemy(e, dir) {
   // Persistent ground ink splatter!
   if (isOverGround(e.x)) spawnStain(e.x, WORLD.floorY, hexToRgba(type.color, 0.55), e.type === 'brute' ? 44 : 22);
   addInkBonus(e.type === 'brute' ? 25 : INK.killBonus, cx, cy - 26, e.type === 'brute' ? '+25 حبر!' : `+${INK.killBonus} حبر`);
+  // Every kill feeds the black ink (task 08).
+  addInk('self', SELF_INK.killGain);
+  spawnDamageText(cx + 20, cy - 26, `+${SELF_INK.killGain} أسود`, '#cbd5e1', 0.65, 11.5);
   sfx('kill');
   if (e.type === 'brute') {
     S.impactFlash = 0.42;

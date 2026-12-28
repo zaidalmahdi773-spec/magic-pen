@@ -142,7 +142,7 @@ const DRAW = Object.freeze({
   closeGap: 16, closeRatio: 0.22, tightClose: 0.07,
   smoothness: 0.9, smoothMin: 90,
   cutReach: 30, cutStraight: 0.78,
-  settle: 0.2, slow: 0.25, dim: 0.16,
+  settle: 0.2, dim: 0.16,
   goldBoost: 1.5,
   rockMinArea: 900, rockMaxArea: 9000,
   rockDamageMin: 15, rockDamageMax: 45,
@@ -156,6 +156,14 @@ const DRAW = Object.freeze({
 const PENDING_UI = Object.freeze({
   x: VIEW.width - 48, y: 16, w: 34, h: 34,
   move: 12, time: 300,
+});
+
+// Slow breath (task 07). While a drawing is live or held, real time starts at
+// 0.15x, holds for 1.5 seconds, then climbs back to 1x at 4 seconds. Those four
+// seconds are the breath: it refills only while nothing is drawn or held, and
+// a full refill takes 6 seconds.
+const SLOW = Object.freeze({
+  min: 0.15, hold: 1.5, ramp: 2.5, breath: 4, refill: 6,
 });
 
 // Feel layer: visual-only pacing. hitStop slows the simulation briefly, so the

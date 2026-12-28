@@ -185,7 +185,7 @@ function inkCost(G, kind, points) {
   check(!rejected.accepted && rejected.reason === 'no_ink', 'not enough ink rejects the draw');
 }
 
-// ---------- 8. drawing slows the game to 0.25 ----------
+// ---------- 8. drawing slows the game to 0.15 ----------
 {
   const G = fresh();
   G.run('S.hero.x = 200; S.camX = 0');
@@ -193,7 +193,8 @@ function inkCost(G, kind, points) {
   G.run('S.stroke = { points: [{ x: 300, y: 300, t: S.time }, { x: 400, y: 300, t: S.time }] }');
   G.step(10, 1 / 60);
   const delta = G.state().time - t0;
-  check(Math.abs(delta - 10 * (1 / 60) * 0.25) < 1e-6, `time runs at 0.25 while drawing (delta ${delta.toFixed(4)})`);
+  check(Math.abs(delta - 10 * (1 / 60) * 0.15) < 1e-6, `time runs at 0.15 while drawing (delta ${delta.toFixed(4)})`);
+  check(Math.abs(G.run('S.breath') - (4 - 10 / 60)) < 1e-6, 'drawing drains the four-second breath');
 }
 
 // ---------- 9. determinism and rendering ----------

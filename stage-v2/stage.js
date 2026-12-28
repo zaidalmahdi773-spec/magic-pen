@@ -79,6 +79,7 @@ const S = {
   inks: null,
   inkSelected: 'magic',
   inkBarSide: 'left',
+  breath: 4,
   command: 'forward', // 'forward' | 'back' | 'stop'
   bridges: [],
   walls: [],
@@ -1344,6 +1345,7 @@ function resetLevel() {
   S.strokePreview = null;
   S.pending = null;
   S.pointerStart = null;
+  S.breath = SLOW.breath;
   S.combo = 0;
   S.maxCombo = 0;
   S.comboTimer = 0;
@@ -2632,10 +2634,25 @@ function updatePlaying(dt) {
   updateParticles(dt);
 }
 
+function slowScale(breath) {
+  const used = SLOW.breath - breath;
+  if (used < SLOW.hold) return SLOW.min;
+  const t = Math.min(1, (used - SLOW.hold) / SLOW.ramp);
+  return SLOW.min + (1 - SLOW.min) * t;
+}
+
 function update(dt) {
-  // While the player draws, the world runs slower (feel only, no rule change).
-  const drawing = S.status === 'playing' && Boolean(S.stroke);
-  const simDt = drawing ? dt * DRAW.slow : dt;
+  // While a drawing is live or held, the world starts at 0.15x and climbs back
+  // to normal at the end of the four-second breath. Nothing else changes.
+  const holding = S.status === 'playing' && Boolean(S.stroke || S.pending);
+  let scale = 1;
+  if (holding && S.breath > 0) {
+    scale = slowScale(S.breath);
+    S.breath = Math.max(0, S.breath - dt);
+  } else if (!holding) {
+    S.breath = Math.min(SLOW.breath, S.breath + (SLOW.breath / SLOW.refill) * dt);
+  }
+  const simDt = dt * scale;
   S.drawDt = dt;
   S.time += simDt;
   S.tick += 1;

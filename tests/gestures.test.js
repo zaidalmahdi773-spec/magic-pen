@@ -272,4 +272,38 @@ function circlePoints(cx, cy, r, count = 25) {
   check(state.pending === null && state.inks.magic === 100 && state.powers.casts.length === 0, 'tapping a no-target ghost casts nothing and spends nothing');
 }
 
+// ---------- slow breath: 0.15x, hold 1.5s, back to 1x at 4s ----------
+{
+  const P = loadStage({ seed: 1, dir: 'stage-v2' });
+  P.reset(1);
+  P.run('S.hero.x = 200; S.hero.vx = 0; S.enemies.forEach((e) => { e.x = 3000; }); S.command = "stop"');
+  P.run('S.pending = { points: [{ x: 300, y: 300 }], power: null, kind: null, cost: 0, age: 0 }');
+  const t0 = P.state().time;
+  P.step(60, 1 / 60);
+  const early = P.state().time - t0;
+  check(Math.abs(early - 0.15) < 0.01, `a held drawing starts at 0.15x (got ${early.toFixed(4)})`);
+
+  const t1 = P.state().time;
+  P.step(30, 1 / 60); // 1.5s total: the hold is over
+  const holdDelta = P.state().time - t1;
+  check(holdDelta <= 0.151, `time still holds 0.15x up to 1.5s (got ${holdDelta.toFixed(4)})`);
+
+  P.step(150, 1 / 60); // 4s total
+  const t2 = P.state().time;
+  P.step(10, 1 / 60);
+  const normal = P.state().time - t2;
+  check(Math.abs(normal - 10 / 60) < 0.01, `time is back to 1x at four seconds (got ${normal.toFixed(4)})`);
+  check(P.run('S.breath') === 0, 'the four seconds of breath are spent');
+  check(P.state().pending !== null, 'the drawing stays held after the breath ends');
+
+  // The breath refills only while nothing is drawn or held.
+  const t3 = P.state().time;
+  P.step(60, 1 / 60);
+  check(Math.abs(P.state().time - t3 - 1) < 0.01, 'a held drawing no longer slows time once the breath is gone');
+  check(P.run('S.breath') === 0, 'a held drawing does not refill the breath');
+  P.run('cancelPending()');
+  P.step(60 * 6, 1 / 60);
+  check(Math.abs(P.run('S.breath') - 4) < 0.01, 'the breath refills fully in six seconds outside drawing');
+}
+
 asserter.summary();

@@ -102,6 +102,26 @@ const PLATES = LEVEL.plates || [];
 const DOORS = LEVEL.doors || [];
 const ROPES = LEVEL.ropes || [];
 
+// Four inks (task 07): magic, env, tool and command. Each ink has its own
+// counter and a capacity of 100. tool and command are locked for now.
+const INKS = Object.freeze({
+  magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', key: '1', locked: false },
+  env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
+  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: true },
+  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#15803d', glow: '#86efac', key: '4', locked: true },
+});
+const INK_ORDER = Object.freeze(['magic', 'env', 'tool', 'command']);
+
+// What each drawn element spends.
+const INK_BY_KIND = Object.freeze({
+  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
+  bridge: 'env', wall: 'env',
+});
+
+// Fill tuning: an ink fills at 40% of the current rate, but while it is below
+// the cheapest element cost it fills at the full current rate.
+const INK_FILL = Object.freeze({ share: 0.4 });
+
 // Ink tuning. Cost is measured from the drawing: line length or shape area,
 // kept between costMin and costMax (task 15).
 const INK = Object.freeze({
@@ -117,13 +137,12 @@ const INK = Object.freeze({
 // Drawing model (task 15): shape classification, settle timing, gold ink and
 // the rock. All numbers for the drawing live here.
 const DRAW = Object.freeze({
-  minLength: 60, hudBand: 104,
+  minLength: 60, hudBand: 146,
   minWidth: 70, minHeight: 60, minArea: 700,
   closeGap: 16, closeRatio: 0.22, tightClose: 0.07,
-  shieldNear: 120,
   smoothness: 0.9, smoothMin: 90,
-  cutSpeed: 520, cutReach: 30, cutStraight: 0.78,
-  settle: 0.2, slow: 0.25, dim: 0.16,
+  cutReach: 30, cutStraight: 0.78,
+  settle: 0.2, dim: 0.16,
   goldBoost: 1.5,
   rockMinArea: 900, rockMaxArea: 9000,
   rockDamageMin: 15, rockDamageMax: 45,
@@ -131,6 +150,21 @@ const DRAW = Object.freeze({
   lineWidth: 9,
 });
 
+
+// Pending confirmation: a tap (under 12px and 300ms) casts the drawing, the
+// X box or Esc cancels it, and a new drawing replaces it.
+const PENDING_UI = Object.freeze({
+  x: VIEW.width - 48, y: 16, w: 34, h: 34,
+  move: 12, time: 300,
+});
+
+// Slow breath (task 07). While a drawing is live or held, real time starts at
+// 0.15x, holds for 1.5 seconds, then climbs back to 1x at 4 seconds. Those four
+// seconds are the breath: it refills only while nothing is drawn or held, and
+// a full refill takes 6 seconds.
+const SLOW = Object.freeze({
+  min: 0.15, hold: 1.5, ramp: 2.5, breath: 4, refill: 6,
+});
 
 // Feel layer: visual-only pacing. hitStop slows the simulation briefly, so the
 // golden fingerprints move only when these numbers change on purpose.

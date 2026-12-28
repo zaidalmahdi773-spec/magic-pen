@@ -1798,15 +1798,15 @@ function drawBridges(ctx, S) {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i <= upto; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.strokeStyle = b.gold ? 'rgba(251,191,36,0.5)' : 'rgba(56,189,248,0.3)';
+    ctx.strokeStyle = b.gold ? 'rgba(248,250,252,0.55)' : 'rgba(103,232,249,0.3)';
     ctx.lineWidth = 18; ctx.stroke();
-    ctx.strokeStyle = b.crossed ? '#1e40af' : '#111827';
+    ctx.strokeStyle = b.crossed ? '#0e7490' : '#111827';
     ctx.lineWidth = 10; ctx.stroke();
-    ctx.strokeStyle = b.gold ? '#fbbf24' : (b.crossed ? '#93c5fd' : '#78716c');
+    ctx.strokeStyle = b.gold ? '#f8fafc' : (b.crossed ? '#67e8f9' : '#0e7490');
     ctx.lineWidth = 2.4; ctx.stroke();
     // Thin life-bar accent under the path.
     const ratio = clamp01(b.life / b.maxLife);
-    ctx.fillStyle = b.gold ? '#fde68a' : (b.crossed ? '#93c5fd' : '#a8a29e');
+    ctx.fillStyle = b.gold ? '#f8fafc' : (b.crossed ? '#67e8f9' : '#0e7490');
     ctx.fillRect(b.x + 4, b.y + 12.5, Math.max(0, (b.w - 8) * ratio), 2);
     ctx.restore();
   }
@@ -1831,9 +1831,9 @@ function drawWalls(ctx, S) {
       const py = wl.y2 + (pts[i].y - wl.y2) * reveal;
       if (i === 0) ctx.moveTo(pts[i].x, py); else ctx.lineTo(pts[i].x, py);
     }
-    ctx.strokeStyle = wl.hitFlash > 0 ? '#ffffff' : (wl.gold ? '#fbbf24' : '#1e293b');
+    ctx.strokeStyle = wl.hitFlash > 0 ? '#ffffff' : (wl.gold ? '#f8fafc' : '#0e7490');
     ctx.lineWidth = 20; ctx.stroke();
-    ctx.strokeStyle = '#60a5fa';
+    ctx.strokeStyle = '#67e8f9';
     ctx.lineWidth = 2.2; ctx.stroke();
     // Inner brush rune.
     ctx.strokeStyle = 'rgba(147,197,253,0.45)';
@@ -1952,7 +1952,7 @@ function drawShieldBubble(ctx, S) {
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = p.shieldGold ? '#fde68a' : 'rgba(186,230,253,0.9)';
+    ctx.strokeStyle = p.shieldGold ? '#f8fafc' : 'rgba(196,181,253,0.9)';
     ctx.lineWidth = 3;
     ctx.stroke();
   } else {
@@ -1968,7 +1968,7 @@ function drawShieldBubble(ctx, S) {
     const a = t * 2.6 + (i * Math.PI * 2) / Math.max(1, p.shieldHits);
     const ox = p.x + Math.cos(a) * (r + 1);
     const oy = cy + Math.sin(a) * (r + 1);
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#a78bfa';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(ox, oy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1991,16 +1991,17 @@ function drawCasts(ctx, S) {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i <= upto; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.strokeStyle = cast.gold ? 'rgba(251,191,36,0.7)' : 'rgba(56,189,248,0.55)';
+    const inkLook = INKS[cast.info.ink || INK_BY_KIND[cast.kind] || 'magic'] || INKS.magic;
+    ctx.strokeStyle = cast.gold ? 'rgba(248,250,252,0.75)' : hexToRgba(inkLook.glow, 0.55);
     ctx.lineWidth = 12 - k * 4;
     ctx.stroke();
-    ctx.strokeStyle = cast.gold ? '#fde68a' : '#0f172a';
+    ctx.strokeStyle = cast.gold ? '#e2e8f0' : inkLook.color;
     ctx.lineWidth = 5 - k * 2;
     ctx.stroke();
     // The filled shape appears only at the end of the settle.
     if (k > 0.65) {
       ctx.globalAlpha = (k - 0.65) / 0.35;
-      ctx.fillStyle = cast.gold ? 'rgba(251,191,36,0.22)' : 'rgba(56,189,248,0.18)';
+      ctx.fillStyle = cast.gold ? 'rgba(248,250,252,0.24)' : 'rgba(124,58,237,0.18)';
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -2017,8 +2018,8 @@ function drawRocks(ctx, S) {
     ctx.save();
     ctx.translate(r.x, r.y);
     ctx.rotate(r.spin * 0.35);
-    ctx.fillStyle = r.gold ? '#b45309' : '#292524';
-    ctx.strokeStyle = r.gold ? '#fde68a' : '#78716c';
+    ctx.fillStyle = r.gold ? '#312e81' : '#3b0764';
+    ctx.strokeStyle = r.gold ? '#f8fafc' : '#a78bfa';
     ctx.lineWidth = 3;
     ctx.beginPath();
     const sides = 8;
@@ -2083,19 +2084,28 @@ const POWER_META = Object.freeze({
 });
 
 function drawStroke(ctx, S) {
-  if (!S.stroke || S.stroke.points.length < 2) return;
-  const pts = S.stroke.points;
-  const preview = S.strokePreview;
-  const meta = preview ? POWER_META[preview.kind] : null;
-  const cost = meta && preview ? meta.cost(preview) : 0;
-  const affordable = !meta || S.ink >= cost;
-  const goldInk = Boolean(preview && preview.gold);
-  const baseColor = meta ? (affordable ? (goldInk ? '#b45309' : meta.color) : '#b91c1c') : '#1c1917';
-  const glowColor = meta ? (affordable ? (goldInk ? '#fbbf24' : meta.glow) : '#ef4444') : '#78716c';
+  let pts = null;
+  let preview = null;
+  if (S.stroke && S.stroke.points.length >= 2) {
+    pts = S.stroke.points;
+    preview = S.strokePreview;
+  } else if (S.pending && S.pending.points.length >= 2) {
+    pts = S.pending.points;
+    preview = S.pending.power;
+  }
+  if (!pts) return;
+  const inkId = preview && preview.ink ? preview.ink : S.inkSelected;
+  const ink = INKS[inkId] || INKS.magic;
+  const meta = preview && !preview.noTarget ? POWER_META[preview.kind] : null;
+  const cost = preview ? (preview.cost === undefined ? (meta ? meta.cost(preview) : 0) : preview.cost) : 0;
+  const affordable = cost === 0 || inkAmount(inkId) >= cost;
+  const ghost = !preview || preview.noTarget;
+  const baseColor = ghost ? '#f1f5f9' : (affordable ? ink.color : '#b91c1c');
+  const glowColor = ghost ? '#94a3b8' : (affordable ? ink.glow : '#ef4444');
 
   ctx.save();
   // Ghost world preview before the player lifts their finger/mouse!
-  if (preview) {
+  if (preview && preview.kind) {
     ctx.save();
     ctx.globalAlpha = affordable ? 0.52 : 0.35;
     if (preview.kind === 'bridge') {
@@ -2155,29 +2165,76 @@ function drawStroke(ctx, S) {
     ctx.strokeStyle = hexToRgba(glowColor, 0.28);
     ctx.lineWidth = w + 7;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    if (ghost) {
+      ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+      ctx.lineWidth = w + 3.4;
+      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+    }
     ctx.strokeStyle = baseColor;
     ctx.lineWidth = w;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
   }
 
+  // A quality drawing shimmers with white light instead of turning gold.
+  if (preview && preview.gold && !ghost) {
+    ctx.strokeStyle = '#f8fafc';
+    ctx.globalAlpha = 0.3 + 0.5 * ((Math.sin(S.time * 8) + 1) / 2);
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([14, 22]);
+    ctx.lineDashOffset = -S.time * 90;
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+
   // Start ink bead.
-  ctx.fillStyle = '#fbbf24';
+  ctx.fillStyle = glowColor;
   ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, 4.5, 0, Math.PI * 2); ctx.fill();
 
-  // Compact power name pill floating cleanly near the active brush tip.
+  // Element name and cost, next to the brush tip.
   const tip = pts[pts.length - 1];
-  if (meta) {
-    const txt = affordable ? `${goldInk ? 'ذهبي ' : ''}${meta.label} (${cost})` : `حبر قليل (${cost})`;
+  const name = preview
+    ? (preview.noTarget ? 'لا هدف' : (preview.label || (meta && meta.label) || 'غير مفهوم'))
+    : 'غير مفهوم';
+  const txt = ghost ? name : `${name} (${cost})`;
+  ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+  const tw = ctx.measureText(txt).width + 20;
+  const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
+  const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
+  ctx.fillStyle = ghost ? 'rgba(87,83,78,0.92)' : (affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)');
+  ctx.strokeStyle = glowColor; ctx.lineWidth = 1.6;
+  roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText(txt, tx + tw / 2, ty + 12.5);
+
+  if (S.pending) {
+    const box = PENDING_UI;
+    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, box.x, box.y, box.w, box.h, 9);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✕', box.x + box.w / 2, box.y + box.h / 2 + 1);
+
+    const hint = 'انقر على اللوحة للتأكيد • Esc أو ✕ للإلغاء';
     ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
-    const tw = ctx.measureText(txt).width + 20;
-    const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
-    const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
-    ctx.fillStyle = affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)';
-    ctx.strokeStyle = glowColor; ctx.lineWidth = 1.6;
-    roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.direction = 'rtl';
-    ctx.fillText(txt, tx + tw / 2, ty + 12.5);
+    const hw = ctx.measureText(hint).width + 24;
+    const hx = clamp(VIEW.width / 2 - hw / 2, 10, VIEW.width - hw - 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.strokeStyle = ink.glow;
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, hx, 158, hw, 26, 13);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(hint, hx + hw / 2, 171);
   }
   ctx.restore();
 }
@@ -2362,54 +2419,18 @@ const AI_MODE_CHIPS = Object.freeze({
   stop: { text: 'متوقّف', fill: 'rgba(180,83,9,0.92)', edge: '#fbbf24' },
 });
 
-function drawInkHud(ctx, S) {
-  const ink = S.ink / INK.max;
-  ctx.save();
-  ctx.fillStyle = 'rgba(17,17,19,0.88)';
-  ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
-  roundRectPath(ctx, 14, 76, 214, 28, 10); ctx.fill(); ctx.stroke();
-
-  // Explicitly lock LTR for label/bar/number geometry so Arabic RTL never reverses them.
-  ctx.direction = 'ltr';
-  ctx.font = 'bold 10.5px Tahoma, Arial, sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#e7e5e4';
-  ctx.fillText('الحبر', 24, 90.5);
-
-  drawBar(ctx, 64, 85.5, 118, 9, ink, '#6d28d9', '#c084fc', S.ink >= INK.costMax);
-  // Subtle affordability tick marks for the cheapest and the priciest draw.
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.fillRect(64 + 118 * (INK.costMin / 100), 85.5, 1.2, 9);
-  ctx.fillRect(64 + 118 * (INK.costMax / 100), 85.5, 1.2, 9);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ddd6fe';
-  ctx.fillText(String(Math.floor(S.ink)), 218, 90.5);
-
-  // Live Hero AI state badge!
-  const modeKey = S.command === 'stop' ? 'stop' : (S.hero.aiMode || S.command);
-  const chip = AI_MODE_CHIPS[modeKey] || AI_MODE_CHIPS.forward;
-  ctx.fillStyle = chip.fill; ctx.strokeStyle = chip.edge;
-  roundRectPath(ctx, 236, 76, 82, 28, 10); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-  ctx.direction = 'rtl'; ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
-  ctx.fillText(chip.text, 277, 90.5);
-  ctx.restore();
-}
-
 function drawComboBadge(ctx, S) {
   if (!S.combo || S.combo < 2) return;
   const pop = S.comboPop > 0 ? 1 + 0.25 * clamp01(S.comboPop / 0.2) : 1;
   const tierColor = S.combo >= 12 ? '#f43f5e' : S.combo >= 7 ? '#fbbf24' : S.combo >= 4 ? '#38bdf8' : '#e2e8f0';
   ctx.save();
-  ctx.translate(VIEW.width - 112, 96);
+  ctx.translate(VIEW.width / 2, 122);
   ctx.scale(pop, pop);
   ctx.fillStyle = 'rgba(15,23,42,0.88)';
   ctx.strokeStyle = tierColor; ctx.lineWidth = 2;
-  roundRectPath(ctx, -64, -18, 128, 36, 12); ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, -64, -15, 128, 30, 12); ctx.fill(); ctx.stroke();
   ctx.direction = 'ltr';
-  ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
+  ctx.font = 'bold 14px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = tierColor;
   ctx.fillText(`${S.combo}x COMBO`, 0, 1);
@@ -2421,55 +2442,62 @@ function drawHud(ctx, S) {
   const p = S.hero;
   const time = S.time;
 
-  drawInkHud(ctx, S);
   drawComboBadge(ctx, S);
 
-  // Player panel (left).
+  // Player panel, top centre: health, energy and the live hero intent.
+  const hudX = (W - 380) / 2;
   ctx.save();
   ctx.fillStyle = 'rgba(17,17,19,0.88)';
   ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
-  roundRectPath(ctx, 14, 12, 304, 58, 12); ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, hudX, 4, 380, 56, 12); ctx.fill(); ctx.stroke();
   const hpRatio = p.hp / HERO.maxHp;
   const low = hpRatio <= 0.3;
-  drawBar(ctx, 26, 21, 280, 14, hpRatio, low ? '#b91c1c' : '#1d4ed8', low ? '#ef4444' : '#60a5fa', low && Math.sin(time * 10) > 0);
+  drawBar(ctx, hudX + 12, 12, 272, 14, hpRatio, low ? '#b91c1c' : '#1d4ed8', low ? '#ef4444' : '#60a5fa', low && Math.sin(time * 10) > 0);
   ctx.direction = 'rtl';
   ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 3;
   const hpText = `الصحة ${Math.ceil(p.hp)}`;
-  ctx.strokeText(hpText, 36, 28.5); ctx.fillText(hpText, 36, 28.5);
-  // Shield hit indicator pips inside top-right corner of HP panel!
+  ctx.strokeText(hpText, hudX + 22, 19.5); ctx.fillText(hpText, hudX + 22, 19.5);
   if (p.shieldHits > 0) {
     for (let i = 0; i < p.shieldHits; i++) {
       ctx.fillStyle = '#38bdf8';
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(294 - i * 14, 28, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hudX + 268 - i * 14, 19, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   }
   const focusReady = p.focus >= HERO.specialCost;
-  drawBar(ctx, 26, 43, 280, 11, p.focus / HERO.maxFocus, '#b45309', '#fbbf24', focusReady && p.specialCooldown <= 0);
+  drawBar(ctx, hudX + 12, 34, 272, 11, p.focus / HERO.maxFocus, '#b45309', '#fbbf24', focusReady && p.specialCooldown <= 0);
   ctx.fillStyle = focusReady ? '#fef3c7' : '#d6d3d1';
   const focusText = `الطاقة ${Math.floor(p.focus)}`;
   ctx.font = 'bold 10px Tahoma, Arial, sans-serif';
-  ctx.strokeText(focusText, 36, 49); ctx.fillText(focusText, 36, 49);
+  ctx.strokeText(focusText, hudX + 22, 40); ctx.fillText(focusText, hudX + 22, 40);
+  // Live Hero AI state badge.
+  const modeKey = S.command === 'stop' ? 'stop' : (p.aiMode || S.command);
+  const chip = AI_MODE_CHIPS[modeKey] || AI_MODE_CHIPS.forward;
+  ctx.fillStyle = chip.fill; ctx.strokeStyle = chip.edge;
+  roundRectPath(ctx, hudX + 292, 12, 76, 32, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
+  ctx.fillText(chip.text, hudX + 330, 28.5);
   ctx.restore();
 
-  // Enemies + time panel (right).
+  // Enemies + time panel: same centre row as the mini map.
   ctx.save();
   ctx.fillStyle = 'rgba(17,17,19,0.88)';
   ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
-  roundRectPath(ctx, W - 14 - 196, 12, 196, 58, 12); ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, 522, 66, 196, 40, 10); ctx.fill(); ctx.stroke();
   ctx.direction = 'rtl';
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 13px Tahoma, Arial, sans-serif';
+  ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
   ctx.fillStyle = '#fecaca';
-  ctx.fillText(`الأعداء: ${S.enemiesAlive} / ${S.enemiesTotal}`, W - 28, 29);
+  ctx.fillText(`الأعداء: ${S.enemiesAlive} / ${S.enemiesTotal}`, 706, 78);
   ctx.fillStyle = '#e7e5e4';
-  ctx.fillText(`الزمن: ${formatTime(S.elapsed)}`, W - 28, 51);
+  ctx.fillText(`الزمن: ${formatTime(S.elapsed)}`, 706, 96);
   ctx.restore();
 
   // Mini map (centre) — now shows drawn bridges & walls too!
-  const mx = 330, my = 12, mw = 300, mh = 46;
+  const mx = 243, my = 66, mw = 270, mh = 40;
   ctx.save();
   ctx.fillStyle = 'rgba(17,17,19,0.88)';
   ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
@@ -2479,7 +2507,7 @@ function drawHud(ctx, S) {
   ctx.font = 'bold 10px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'right'; ctx.textBaseline = 'top';
   ctx.fillText('خريطة المرحلة', mx + mw - 12, my + 6);
-  const sx = mx + 12, sw = mw - 24, sy = my + 31;
+  const sx = mx + 12, sw = mw - 24, sy = my + 27;
   const mapX = (wx) => sx + (wx / WORLD.width) * sw;
   ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + sw, sy); ctx.stroke();

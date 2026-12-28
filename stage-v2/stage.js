@@ -76,6 +76,10 @@ const S = {
   stains: [],
   moversPos: [],
   ink: INK.max,
+  inks: null,
+  inkSelected: 'magic',
+  inkBarSide: 'left',
+  breath: 4,
   command: 'forward', // 'forward' | 'back' | 'stop'
   bridges: [],
   walls: [],
@@ -83,6 +87,8 @@ const S = {
   bolts: [],
   stroke: null,
   strokePreview: null,
+  pending: null,
+  pointerStart: null,
   combo: 0,
   maxCombo: 0,
   comboTimer: 0,
@@ -93,6 +99,58 @@ const S = {
   overlayOpen: null,
   deadOverlayShown: false,
 };
+
+// ---------- ink pools (task 07) ----------
+// S.ink always reads and writes the selected ink, so old call sites keep one
+// number while every ink has its own counter.
+Object.defineProperty(S, 'ink', {
+  configurable: true,
+  get() { return S.inks ? S.inks[S.inkSelected] : 0; },
+  set(value) {
+    if (!S.inks || S.inks[S.inkSelected] === undefined) return;
+    S.inks[S.inkSelected] = clamp(Number(value) || 0, 0, INK.max);
+  },
+});
+
+function makeInkPool() {
+  const pool = {};
+  for (const id of INK_ORDER) pool[id] = INK.max;
+  return pool;
+}
+
+function resetInks() {
+  S.inks = makeInkPool();
+  S.inkSelected = 'magic';
+}
+
+function inkAmount(id) {
+  return S.inks && S.inks[id] !== undefined ? S.inks[id] : 0;
+}
+
+function addInk(id, amount) {
+  if (!S.inks || S.inks[id] === undefined) return 0;
+  S.inks[id] = clamp(S.inks[id] + amount, 0, INK.max);
+  return S.inks[id];
+}
+
+// An ink fills at 40% of the current rate. Below the cheapest element cost it
+// fills at the full current rate, so the player is never stuck near empty.
+function inkFillRate(amount) {
+  return amount < INK.costMin ? INK.regen : INK.regen * INK_FILL.share;
+}
+
+function inkIsUnlocked(id) {
+  return Boolean(INKS[id]) && !INKS[id].locked;
+}
+
+function selectInk(id) {
+  if (!inkIsUnlocked(id) || S.inkSelected === id) return S.inkSelected;
+  S.inkSelected = id;
+  // A pending drawing belongs to the ink it was drawn with.
+  if (S.pending && typeof cancelPending === 'function') cancelPending();
+  if (typeof updateInkUi === 'function') updateInkUi();
+  return S.inkSelected;
+}
 
 // Cosmetic randomness goes through fxRng so gameplay stays seed-stable.
 function fxRand() {
@@ -124,6 +182,14 @@ function handleMetaKey(code) {
     resetLevel();
     return;
   }
+  if (code === 'Escape' && S.pending) {
+    cancelPending();
+    return;
+  }
+  if (code === 'Escape' && devMenuEl && devMenuEl.hidden === false) {
+    closeDevMenu();
+    return;
+  }
   if (code === 'KeyP' || code === 'Escape') {
     if (S.status === 'playing') pauseGame();
     else if (S.status === 'paused') resumeGame();
@@ -131,6 +197,13 @@ function handleMetaKey(code) {
   }
   if (code === 'KeyM') {
     toggleAudioMute();
+    return;
+  }
+  const inkKey = /^Digit([1-4])$/.exec(code);
+  if (inkKey) {
+    const id = INK_ORDER[Number(inkKey[1]) - 1];
+    if (inkIsUnlocked(id)) { selectInk(id); updateInkUi(); }
+    else S.toast = { text: `${INKS[id].name} مقفل الآن`, t: 0 };
     return;
   }
   if (code === 'ArrowRight' || code === 'KeyD') { setCommand('forward'); return; }
@@ -148,6 +221,7 @@ function pauseGame() {
 function resumeGame() {
   if (S.status !== 'paused') return;
   hideOverlay();
+  if (devMenuEl) devMenuEl.hidden = true;
   S.status = 'playing';
 }
 
@@ -275,6 +349,68 @@ if (btnBack) btnBack.addEventListener('click', () => { if (typeof AudioFx !== 'u
 if (btnStop) btnStop.addEventListener('click', () => { if (typeof AudioFx !== 'undefined') AudioFx.unlock(); setCommand('stop'); });
 if (btnMute) btnMute.addEventListener('click', toggleAudioMute);
 
+// ---------- ink buttons, keys 1-4 and the empty dev menu ----------
+const inkBarEl = document.getElementById('inkbar');
+const btnInkSide = document.getElementById('btn-ink-side');
+const btnDev = document.getElementById('btn-dev');
+const devMenuEl = document.getElementById('devmenu');
+const devCloseEl = document.getElementById('dev-close');
+const devListEl = document.getElementById('dev-list');
+const INK_BUTTONS = {};
+for (const id of INK_ORDER) {
+  INK_BUTTONS[id] = {
+    button: document.getElementById('ink-' + id),
+    count: document.getElementById('ink-count-' + id),
+  };
+}
+
+function updateInkUi() {
+  if (inkBarEl) inkBarEl.setAttribute('data-side', S.inkBarSide);
+  for (const id of INK_ORDER) {
+    const slot = INK_BUTTONS[id];
+    if (!slot) continue;
+    const value = Math.floor(inkAmount(id));
+    if (slot.count && slot.count.textContent !== String(value)) slot.count.textContent = String(value);
+    if (slot.button) {
+      slot.button.setAttribute('aria-pressed', String(S.inkSelected === id));
+      slot.button.setAttribute('aria-disabled', String(!inkIsUnlocked(id)));
+    }
+  }
+}
+
+for (const id of INK_ORDER) {
+  const slot = INK_BUTTONS[id];
+  if (!slot || !slot.button) continue;
+  slot.button.addEventListener('click', () => {
+    if (!inkIsUnlocked(id)) { S.toast = { text: `${INKS[id].name} مقفل الآن`, t: 0 }; return; }
+    selectInk(id);
+    updateInkUi();
+  });
+}
+
+if (btnInkSide) {
+  btnInkSide.addEventListener('click', () => {
+    S.inkBarSide = S.inkBarSide === 'right' ? 'left' : 'right';
+    updateInkUi();
+  });
+}
+
+// The black dev button stops the game and opens an empty dev menu.
+function openDevMenu() {
+  S.status = 'paused';
+  S.overlayOpen = null;
+  if (overlayEl) overlayEl.hidden = true;
+  if (devMenuEl) devMenuEl.hidden = false;
+}
+
+function closeDevMenu() {
+  if (devMenuEl) devMenuEl.hidden = true;
+  if (S.status === 'paused') { S.status = 'playing'; S.overlayOpen = null; }
+}
+
+if (btnDev) btnDev.addEventListener('click', openDevMenu);
+if (devCloseEl) devCloseEl.addEventListener('click', closeDevMenu);
+
 // ---------- combo & ground ink stains ----------
 function registerCombo(amount = 1) {
   S.combo += amount;
@@ -284,7 +420,7 @@ function registerCombo(amount = 1) {
 }
 
 function addInkBonus(amount, x, y, text) {
-  S.ink = Math.min(INK.max, S.ink + amount);
+  addInk('magic', amount);
   if (text) spawnDamageText(x, y, text, '#c4b5fd', 0.65, 12.5);
 }
 
@@ -328,62 +464,115 @@ function addStrokePoint(pt) {
     });
   }
   sfx('brush', dist / 12);
-  S.strokePreview = classifyStroke(stroke.points);
+  S.strokePreview = classifyStroke(stroke.points, null, S.inkSelected);
+}
+
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now() : Date.now();
+}
+
+function isPendingCancel(pt) {
+  return Boolean(pt) && pt.x >= PENDING_UI.x && pt.x <= PENDING_UI.x + PENDING_UI.w &&
+    pt.y >= PENDING_UI.y && pt.y <= PENDING_UI.y + PENDING_UI.h;
+}
+
+function cancelPending() {
+  S.pending = null;
+  S.pointerStart = null;
+  S.stroke = null;
+  S.strokePreview = null;
 }
 
 canvas.addEventListener('pointerdown', (event) => {
   if (S.status !== 'playing' || event.button > 0) return;
   if (typeof AudioFx !== 'undefined') AudioFx.unlock();
   event.preventDefault();
+  const pt = canvasPoint(event);
+  if (S.pending) {
+    if (isPendingCancel(pt)) { cancelPending(); return; }
+    // A tap confirms the pending drawing; a drag replaces it below.
+    S.pointerStart = { x: pt.x, y: pt.y, t: nowMs() };
+    return;
+  }
   if (typeof canvas.setPointerCapture === 'function') {
     try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
   }
-  const pt = canvasPoint(event);
+  S.pointerStart = null;
   S.stroke = { points: [pt] };
   S.strokePreview = null;
 });
 
 canvas.addEventListener('pointermove', (event) => {
+  if (!S.stroke && S.pending && S.pointerStart) {
+    const pt = canvasPoint(event);
+    if (Math.hypot(pt.x - S.pointerStart.x, pt.y - S.pointerStart.y) >= PENDING_UI.move) {
+      const start = S.pointerStart;
+      S.pending = null;
+      S.pointerStart = null;
+      if (typeof canvas.setPointerCapture === 'function') {
+        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+      }
+      S.stroke = { points: [{ x: start.x, y: start.y, t: S.time }] };
+      S.strokePreview = null;
+      addStrokePoint(pt);
+    }
+    return;
+  }
   if (!S.stroke) return;
   event.preventDefault();
   addStrokePoint(canvasPoint(event));
 });
 
+// Releasing the finger keeps the drawing pending with its type already fixed.
 function endStroke() {
   const stroke = S.stroke;
   S.stroke = null;
   S.strokePreview = null;
+  S.pointerStart = null;
   if (!stroke || S.status !== 'playing') return;
-  const power = classifyStroke(stroke.points);
-  if (!power) {
-    if (stroke.points.length > 2) S.toast = { text: 'ارسم خطًا أفقيًا أو عموديًا أو مائلًا أو دائرة أو خربشة', t: 0 };
-    return;
-  }
-  castPower(power.kind, power);
+  if (stroke.points.length < 2) return;
+  const power = classifyStroke(stroke.points, buildStrokeContext(stroke.points), S.inkSelected);
+  S.pending = {
+    points: stroke.points,
+    power,
+    kind: power ? power.kind : null,
+    cost: power ? power.cost : 0,
+    age: 0,
+  };
 }
 
-canvas.addEventListener('pointerup', endStroke);
-canvas.addEventListener('pointercancel', () => { S.stroke = null; S.strokePreview = null; });
+function confirmPending() {
+  if (!S.pending) return false;
+  const pending = S.pending;
+  if (!pending.power || pending.power.noTarget) {
+    S.pending = null;
+    S.toast = {
+      text: pending.power && pending.power.noTarget ? 'لا هدف — أعد الرسم' : 'غير مفهوم — أعد الرسم',
+      t: 0,
+    };
+    return false;
+  }
+  const accepted = castPower(pending.power.kind, pending.power);
+  if (accepted) S.pending = null;
+  return accepted;
+}
+
+canvas.addEventListener('pointerup', (event) => {
+  const start = S.pointerStart;
+  S.pointerStart = null;
+  if (S.stroke) { endStroke(); return; }
+  if (!S.pending || !start) return;
+  const pt = canvasPoint(event);
+  const moved = Math.hypot(pt.x - start.x, pt.y - start.y);
+  if (moved < PENDING_UI.move && nowMs() - start.t < PENDING_UI.time) confirmPending();
+});
+canvas.addEventListener('pointercancel', () => {
+  S.stroke = null;
+  S.strokePreview = null;
+  S.pointerStart = null;
+});
 canvas.addEventListener('pointerleave', () => { if (S.stroke && S.stroke.points.length > 1) endStroke(); });
-
-function strokeArea(points) {
-  let area = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i], b = points[(i + 1) % points.length];
-    area += a.x * b.y - b.x * a.y;
-  }
-  return Math.abs(area) * 0.5;
-}
-
-function pointInPolygon(x, y, points) {
-  let inside = false;
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const a = points[i], b = points[j];
-    const cross = (a.y > y) !== (b.y > y) && x < ((b.x - a.x) * (y - a.y)) / ((b.y - a.y) || 1e-6) + a.x;
-    if (cross) inside = !inside;
-  }
-  return inside;
-}
 
 function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1;
@@ -391,111 +580,6 @@ function pointToSegmentDist(px, py, x1, y1, x2, y2) {
   if (l2 === 0) return Math.hypot(px - x1, py - y1);
   const t = clamp01(((px - x1) * dx + (py - y1) * dy) / l2);
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-}
-
-function strokeMetrics(points) {
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, length = 0;
-  for (let i = 0; i < points.length; i++) {
-    const pt = points[i];
-    if (pt.x < minX) minX = pt.x;
-    if (pt.x > maxX) maxX = pt.x;
-    if (pt.y < minY) minY = pt.y;
-    if (pt.y > maxY) maxY = pt.y;
-    if (i > 0) length += Math.hypot(pt.x - points[i - 1].x, pt.y - points[i - 1].y);
-  }
-  const first = points[0], last = points[points.length - 1];
-  const direct = Math.hypot(last.x - first.x, last.y - first.y);
-  const width = maxX - minX, height = maxY - minY;
-  const dur = first.t !== undefined && last.t !== undefined ? last.t - first.t : 0;
-  return {
-    minX, maxX, minY, maxY, length, direct,
-    straightness: length > 0 ? direct / length : 0,
-    width, height,
-    area: strokeArea(points),
-    closedGap: direct,
-    speed: dur > 1e-4 ? length / dur : Infinity,
-    slope: Math.atan2(height, Math.max(1, width)) * 180 / Math.PI,
-    cx: (minX + maxX) / 2, cy: (minY + maxY) / 2,
-    first, last,
-  };
-}
-
-// True when the drawn line passes near a live enemy or an enemy projectile.
-function strokeCrossesTarget(points) {
-  const near = (x, y) => {
-    for (let i = 1; i < points.length; i++) {
-      if (pointToSegmentDist(x, y, points[i - 1].x, points[i - 1].y, points[i].x, points[i].y) <= DRAW.cutReach) return true;
-    }
-    return false;
-  };
-  for (const e of S.enemies) {
-    if (e.gone || e.state === 'dead') continue;
-    if (near(e.x - S.camX, e.y - ENEMY_TYPES[e.type].height * 0.55)) return e;
-  }
-  for (const pr of S.projectiles) {
-    if (!pr.dead && !pr.fromHero && near(pr.x - S.camX, pr.y)) return pr;
-  }
-  for (const rope of S.ropes) {
-    if (!rope || rope.falling || rope.landed) continue;
-    const bottom = rope.y - rope.r;
-    for (let y = rope.ropeTop; y <= bottom + 2; y += 14) {
-      if (near(rope.x - S.camX, y)) return rope;
-    }
-    if (near(rope.x - S.camX, bottom)) return rope;
-  }
-  return null;
-}
-
-// Clean classifier for the drawn shapes (task 15). Order matters: closed
-// shapes first, then a fast cut, then the solid path, the wall and the scribble.
-function classifyStroke(points) {
-  if (!points || points.length < 3) return null;
-  const m = strokeMetrics(points);
-  if (m.length < DRAW.minLength) return null;
-  if (m.cy < DRAW.hudBand) return null;
-  const base = { points, x: m.cx, y: m.cy, length: m.length, area: m.area, perimeter: m.length };
-
-  // 1) Closed shape around the hero -> shield with the drawn perimeter.
-  // 2) Closed shape anywhere else -> a rock with the same perimeter.
-  const closed = m.width > DRAW.minWidth && m.height > DRAW.minHeight && m.area >= DRAW.minArea &&
-    m.closedGap <= Math.max(DRAW.closeGap, m.length * DRAW.closeRatio) && m.straightness < 0.72;
-  if (closed) {
-    const heroX = S.hero.x - S.camX, heroY = S.hero.y - 46;
-    const aroundHero = pointInPolygon(heroX, heroY, points) ||
-      Math.hypot(m.cx - heroX, m.cy - heroY) < DRAW.shieldNear;
-    return { ...base, kind: aroundHero ? 'shield' : 'rock', gold: m.closedGap <= m.length * DRAW.tightClose };
-  }
-
-  // 3) Fast straight line across an enemy or a projectile -> cut.
-  if (m.straightness >= DRAW.cutStraight && m.speed >= DRAW.cutSpeed && m.direct >= DRAW.smoothMin) {
-    if (strokeCrossesTarget(points)) {
-      return {
-        ...base, kind: 'slash',
-        x1: m.first.x, y1: m.first.y, x2: m.last.x, y2: m.last.y,
-        gold: m.straightness >= DRAW.smoothness,
-      };
-    }
-  }
-
-  // 4) Straight line -> surface, wall or nothing, by the shared line rules.
-  // 5) Scribble -> chain shock. A straight line never becomes a strike.
-  const line = classifyLine(m);
-  if (line === 'bridge') {
-    return {
-      ...base, kind: 'bridge',
-      x: m.minX, y: m.minY, x0: m.minX, x1: m.maxX, w: m.width,
-      gold: m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin,
-    };
-  }
-  if (line === 'wall') {
-    return {
-      ...base, kind: 'wall',
-      x: m.cx, y1: m.minY, y2: m.maxY, h: m.height, w: 20,
-      gold: m.straightness >= DRAW.smoothness && m.direct >= DRAW.smoothMin,
-    };
-  }
-  if (line === 'strike') return { ...base, kind: 'strike', gold: m.straightness >= 0.97 };
-  return null;
 }
 
 // Ink cost from the drawn size: line length or closed-shape area, clamped.
@@ -530,23 +614,30 @@ function castPower(kind, info) {
       area: info.area || (kind === 'rock' || kind === 'shield' ? 6000 : 0),
     };
   }
+  if (info.noTarget) {
+    S.toast = { text: 'لا هدف — لا حبر ولا قوة', t: 0 };
+    return false;
+  }
   const cost = strokeInkCost(kind, info);
-  if (S.ink < cost) {
-    S.toast = { text: 'حبرك لا يكفي — انتظر قليلًا أو اضرب الأعداء', t: 0 };
+  const inkId = info.ink || INK_BY_KIND[kind] || 'magic';
+  if (inkAmount(inkId) < cost) {
+    const inkName = INKS[inkId] ? INKS[inkId].name : 'حبر';
+    S.toast = { text: `${inkName} لا يكفي — انتظر قليلًا أو اضرب الأعداء`, t: 0 };
     spawnDamageText(p.x, p.y - 104, 'الحبر قليل', '#fca5a5', 0.65, 13);
     sfx('lowInk');
     return false;
   }
-  S.ink -= cost;
+  addInk(inkId, -cost);
   S.inkSpent = (S.inkSpent || 0) + cost;
   // The ink runs along the line first; the shape becomes real after settle.
   S.casts.push({ kind, info, gold: Boolean(info.gold), cost, age: 0, settle: DRAW.settle });
   const label = CAST_LABEL[kind] || 'حبر!';
-  S.toast = { text: info.gold ? `حبر ذهبي! ${label}` : label, t: 0 };
+  S.toast = { text: info.gold ? `رسم متقن! ${label}` : label, t: 0 };
   if (info.gold) {
+    // Quality shows as a white shimmer, never as a gold colour (task 07).
     sfx('gold');
-    spawnBurst(info.x + S.camX, info.y, '#fbbf24', 14, 240);
-    spawnRing(info.x + S.camX, info.y, '#fde68a', 10, 64);
+    spawnBurst(info.x + S.camX, info.y, '#f8fafc', 14, 240);
+    spawnRing(info.x + S.camX, info.y, '#e2e8f0', 10, 64);
   }
   return true;
 }
@@ -567,8 +658,8 @@ function activateCast(cast) {
       age: 0, crossed: false, gold: cast.gold,
     });
     const cx = (x0 + x1) / 2;
-    spawnRing(cx, top, cast.gold ? '#fbbf24' : '#38bdf8', 14, 72);
-    spawnBurst(cx, top, cast.gold ? '#fde68a' : '#475569', 12, 170);
+    spawnRing(cx, top, cast.gold ? '#f8fafc' : '#67e8f9', 14, 72);
+    spawnBurst(cx, top, cast.gold ? '#e2e8f0' : '#0e7490', 12, 170);
     addShake(2.2);
     sfx('bridge');
   } else if (kind === 'wall') {
@@ -585,7 +676,7 @@ function activateCast(cast) {
       hits: INK.wallHits, life: INK.wallLife * boost, maxLife: INK.wallLife * boost,
       age: 0, hitFlash: 0, gold: cast.gold,
     });
-    spawnRing(midX, (minY + maxY) / 2, cast.gold ? '#fbbf24' : '#60a5fa', 16, 78);
+    spawnRing(midX, (minY + maxY) / 2, cast.gold ? '#f8fafc' : '#67e8f9', 16, 78);
     spawnBurst(midX, (minY + maxY) / 2, '#334155', 10, 160);
     addShake(2.4);
     sfx('wall');
@@ -595,8 +686,8 @@ function activateCast(cast) {
     p.shieldHits = INK.shieldHits;
     p.shieldShape = info.points.map((pt) => ({ dx: pt.x - cx, dy: pt.y - cy }));
     p.shieldGold = cast.gold;
-    spawnRing(p.x, p.y - 46, cast.gold ? '#fbbf24' : '#38bdf8', 18, 92);
-    spawnBurst(p.x, p.y - 46, '#bae6fd', 12, 180);
+    spawnRing(p.x, p.y - 46, cast.gold ? '#f8fafc' : '#a78bfa', 18, 92);
+    spawnBurst(p.x, p.y - 46, '#ddd6fe', 12, 180);
     sfx('shield');
   } else if (kind === 'slash') {
     const x1 = (info.x1 !== undefined ? info.x1 : info.x - 70) + S.camX;
@@ -653,7 +744,7 @@ function activateCast(cast) {
       x: info.x + S.camX, y: Math.max(40, info.y - 170), vy: 0, r,
       damage: Math.round(baseDamage * boost), gold: cast.gold, spin: 0, hitSet: [], dead: false,
     });
-    spawnRing(info.x + S.camX, info.y, cast.gold ? '#fbbf24' : '#78716c', 12, 60);
+    spawnRing(info.x + S.camX, info.y, cast.gold ? '#f8fafc' : '#a78bfa', 12, 60);
     addShake(2);
     sfx('rock');
   } else {
@@ -707,7 +798,7 @@ function activateCast(cast) {
       spawnStain(wx, WORLD.floorY, 'rgba(76,29,149,0.55)', 24);
     }
     spawnBurst(wx, info.y, '#a78bfa', 16, 280);
-    spawnRing(wx, info.y, cast.gold ? '#fbbf24' : '#c4b5fd', 14, 98);
+    spawnRing(wx, info.y, cast.gold ? '#f8fafc' : '#c4b5fd', 14, 98);
     addShake(hitList.length > 0 ? 6 : 3.5);
     sfx('strike');
   }
@@ -768,9 +859,9 @@ function updateRocks(dt) {
       onRockLanded(r);
       addShake(FEEL.shake.heavy);
       S.hitStop = Math.max(S.hitStop, FEEL.hitStop.heavy);
-      spawnBurst(r.x, r.y, r.gold ? '#fbbf24' : '#44403c', 16, 260);
+      spawnBurst(r.x, r.y, r.gold ? '#f8fafc' : '#3b0764', 16, 260);
       spawnBurst(r.x, r.y, '#1c1917', 8, 180);
-      spawnRing(r.x, WORLD.floorY, r.gold ? '#fde68a' : '#a8a29e', 12, 84);
+      spawnRing(r.x, WORLD.floorY, r.gold ? '#e2e8f0' : '#a78bfa', 12, 84);
       spawnStain(r.x, WORLD.floorY, 'rgba(28,25,23,0.5)', 28);
     } else if (r.y > WORLD.killY) {
       r.dead = true;
@@ -780,7 +871,11 @@ function updateRocks(dt) {
 }
 
 function updateDraws(dt) {
-  S.ink = Math.min(INK.max, S.ink + INK.regen * dt);
+  // Each ink fills on its own counter; locked inks stay empty.
+  for (const id of INK_ORDER) {
+    if (!inkIsUnlocked(id)) continue;
+    addInk(id, inkFillRate(inkAmount(id)) * dt);
+  }
   // The ink runs along the line, then the shape becomes real.
   for (const cast of S.casts) cast.age += dt;
   const ready = S.casts.filter((c) => c.age >= c.settle);
@@ -1233,7 +1328,8 @@ function resetLevel() {
   S.zoneBlend = 1;
   S.banner = null;
   S.toast = null;
-  S.ink = INK.max;
+  resetInks();
+  updateInkUi();
   S.command = 'forward';
   S.bridges = [];
   S.walls = [];
@@ -1248,6 +1344,9 @@ function resetLevel() {
   S.inkSpent = 0;
   S.stroke = null;
   S.strokePreview = null;
+  S.pending = null;
+  S.pointerStart = null;
+  S.breath = SLOW.breath;
   S.combo = 0;
   S.maxCombo = 0;
   S.comboTimer = 0;
@@ -1486,7 +1585,7 @@ function updatePickups(dt) {
         sfx('pickup');
       } else if (pk.type === 'ink' && (p.focus < HERO.maxFocus || S.ink < INK.max)) {
         p.focus = Math.min(HERO.maxFocus, p.focus + 28);
-        S.ink = Math.min(INK.max, S.ink + INK.pickupInk);
+        for (const id of INK_ORDER) if (inkIsUnlocked(id)) addInk(id, INK.pickupInk);
         pk.taken = true;
         spawnDamageText(p.x, p.y - 98, `+${INK.pickupInk} حبر`, '#d8b4fe');
         spawnRing(pk.x, pk.y, '#a78bfa', 10, 56);
@@ -1507,7 +1606,7 @@ function updateCheckpoints(dt) {
       S.respawn = { x: cp.x, y: WORLD.floorY };
       S.checkpoint = cp.id;
       S.toast = { text: 'نقطة حفظ! +15 حبر', t: 0 };
-      S.ink = Math.min(INK.max, S.ink + 15);
+      addInk('magic', 15);
       spawnRing(cp.x, 400, '#3b82f6', 14, 96);
       spawnStar(cp.x, 380, '#fbbf24', 10);
       spawnStar(cp.x - 16, 392, '#60a5fa', 7);
@@ -2536,10 +2635,25 @@ function updatePlaying(dt) {
   updateParticles(dt);
 }
 
+function slowScale(breath) {
+  const used = SLOW.breath - breath;
+  if (used < SLOW.hold) return SLOW.min;
+  const t = Math.min(1, (used - SLOW.hold) / SLOW.ramp);
+  return SLOW.min + (1 - SLOW.min) * t;
+}
+
 function update(dt) {
-  // While the player draws, the world runs slower (feel only, no rule change).
-  const drawing = S.status === 'playing' && Boolean(S.stroke);
-  const simDt = drawing ? dt * DRAW.slow : dt;
+  // While a drawing is live or held, the world starts at 0.15x and climbs back
+  // to normal at the end of the four-second breath. Nothing else changes.
+  const holding = S.status === 'playing' && Boolean(S.stroke || S.pending);
+  let scale = 1;
+  if (holding && S.breath > 0) {
+    scale = slowScale(S.breath);
+    S.breath = Math.max(0, S.breath - dt);
+  } else if (!holding) {
+    S.breath = Math.min(SLOW.breath, S.breath + (SLOW.breath / SLOW.refill) * dt);
+  }
+  const simDt = dt * scale;
   S.drawDt = dt;
   S.time += simDt;
   S.tick += 1;
@@ -2611,6 +2725,7 @@ function frame(timestamp) {
   lastTimestamp = timestamp;
   update(dt);
   render();
+  updateInkUi();
 }
 
 let lastTimestamp = 0;
@@ -2638,6 +2753,7 @@ function stageStateString() {
   const parts = [
     `seed:${S.seed}`, `t:${rounded(S.time)}`, `tick:${S.tick}`, S.status,
     `hero:${rounded(p.x)},${rounded(p.y)},${rounded(p.vx)},${rounded(p.vy)},${rounded(p.hp)},${rounded(S.ink)},${p.state},${p.facing},${p.focus}`,
+    `ink:${INK_ORDER.map((id) => `${id}=${rounded(inkAmount(id))}`).join(',')}:${S.inkSelected}`,
     `e:${S.enemiesAlive}/${S.enemiesTotal}`, `k:${S.kills}`, `d:${S.deaths}`, `z:${S.zoneIndex}`, `g:${S.gateOpen ? 1 : 0}`,
   ];
   for (const e of S.enemies) {
@@ -2707,8 +2823,15 @@ window.__stage = {
         damageTaken: p.damageTaken, maxCombo: S.maxCombo, powerHits: S.powerHits,
         inkSpent: S.inkSpent || 0, time: S.elapsed, rank: computeRank(),
       },
+      pending: S.pending ? {
+        kind: S.pending.kind,
+        label: S.pending.power ? S.pending.power.label : 'غير مفهوم',
+        ink: S.pending.power ? S.pending.power.ink : S.inkSelected,
+        cost: S.pending.cost,
+        noTarget: Boolean(S.pending.power && S.pending.power.noTarget),
+      } : null,
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
-      ink: S.ink, command: S.command,
+      ink: S.ink, inks: { ...S.inks }, inkSelected: S.inkSelected, command: S.command,
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,
       combo: S.combo, maxCombo: S.maxCombo, powerHits: S.powerHits,
       shield: p.shieldT, rng: S.rng ? S.rng.getState() : 0, fxRng: S.fxRng ? S.fxRng.getState() : 0,
@@ -2733,16 +2856,22 @@ window.__stage = {
       clean.push({ x: pt.x, y: pt.y });
     }
     if (clean.length < 3) return { power: null, accepted: false, reason: 'too_short' };
+    const ink = options.ink || S.inkSelected;
     S.stroke = { points: [] };
     for (const pt of clean) addStrokePoint(pt);
     const stroke = S.stroke;
     S.stroke = null;
     S.strokePreview = null;
-    const power = classifyStroke(stroke.points);
-    if (!power) return { power: null, accepted: false, reason: 'unrecognized' };
+    const power = classifyStroke(stroke.points, buildStrokeContext(stroke.points), ink);
+    if (!power) return { power: null, ink, accepted: false, reason: 'unrecognized' };
+    if (power.noTarget) return { power: power.kind, ink: power.ink, cost: 0, accepted: false, reason: 'no_target' };
+    const affordable = inkAmount(power.ink) >= power.cost;
     let accepted = false;
     if (options.commit !== false) accepted = castPower(power.kind, power) === true;
-    return { power: power.kind, accepted, reason: accepted || options.commit === false ? null : 'no_ink' };
+    return {
+      power: power.kind, ink: power.ink, cost: power.cost, accepted,
+      reason: accepted || options.commit === false ? null : (affordable ? 'no_target' : 'no_ink'),
+    };
   },
   reset(seed) {
     createRngs(seed === undefined ? S.seed : seed);
@@ -2774,7 +2903,14 @@ window.__stage = {
     if (kind === 'slash') return castPower('slash', { x: worldX - S.camX, y: sy, x1: worldX - S.camX - 75, y1: sy + 55, x2: worldX - S.camX + 75, y2: sy - 55 });
     return castPower(kind, { x: worldX - S.camX, y: sy, w: 150 });
   },
-  setInk(value) { S.ink = clamp(Number(value) || 0, 0, INK.max); return S.ink; },
+  // Debug helper: fill every ink to the same value.
+  setInk(value) {
+    const amount = clamp(Number(value) || 0, 0, INK.max);
+    for (const id of INK_ORDER) S.inks[id] = amount;
+    return S.ink;
+  },
+  selectInk(id) { return selectInk(id); },
+  inks() { return { ...S.inks }; },
   killAll() { for (const e of S.enemies) if (e.state !== 'dead' && !e.gone) killEnemy(e, 1); },
   openGate() { if (!S.gateOpen) openGate(); },
 };

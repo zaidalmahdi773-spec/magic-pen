@@ -142,7 +142,8 @@ function freeze(G, camX) {
   freeze(G, 1800);
   const away = G.stroke(pts(line(2600 - 1800 - 60, 250, 2600 - 1800 + 60, 250)));
   G.step(80, DT);
-  check(away.accepted && G.run('S.ropes[0].falling || S.ropes[0].landed') === false, 'a cut away from the rope does not drop the weight');
+  check(!away.accepted && away.reason === 'no_target', 'a cut with nothing in the way is a gray no-target ghost');
+  check(G.run('S.ropes[0].falling || S.ropes[0].landed') === false, 'a cut away from the rope does not drop the weight');
 
   freeze(G, 1800);
   G.run('S.hero.x = S.camX + 328; S.ink = 100;');

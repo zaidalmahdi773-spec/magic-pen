@@ -32,56 +32,61 @@ function zigzag() {
   return points;
 }
 
-function classify(G, points) {
-  return G.run('classifyStroke(' + JSON.stringify(pts(points)) + ')');
+// The live stage always passes its ink; the tests name it too.
+const INK_OF_KIND = { bridge: 'env', wall: 'env', shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic' };
+
+function classify(G, points, ink) {
+  const arg = ink ? `, null, ${JSON.stringify(ink)}` : '';
+  return G.run('classifyStroke(' + JSON.stringify(pts(points)) + arg + ')');
 }
 
 function inkCost(G, kind, points) {
-  return G.run(`strokeInkCost(${JSON.stringify(kind)}, classifyStroke(${JSON.stringify(pts(points))}))`);
+  const ink = JSON.stringify(INK_OF_KIND[kind] || 'magic');
+  return G.run(`strokeInkCost(${JSON.stringify(kind)}, classifyStroke(${JSON.stringify(pts(points))}, null, ${ink}))`);
 }
 
 // ---------- 1. one closed test per shape ----------
 {
   const G = fresh();
-  const flat = classify(G, line(200, 300, 480, 304));
+  const flat = classify(G, line(200, 300, 480, 304), 'env');
   check(flat && flat.kind === 'bridge', `flat line -> solid surface (got ${flat && flat.kind})`);
-  const wall = classify(G, line(300, 180, 300, 360));
+  const wall = classify(G, line(300, 180, 300, 360), 'env');
   check(wall && wall.kind === 'wall', `near-vertical line -> wall (got ${wall && wall.kind})`);
-  const far = classify(G, circle(500, 280, 45));
+  const far = classify(G, circle(500, 280, 45), 'magic');
   check(far && far.kind === 'rock', `closed shape away from the hero -> rock (got ${far && far.kind})`);
-  const near = classify(G, circle(84, 416, 50));
+  const near = classify(G, circle(84, 416, 50), 'magic');
   check(near && near.kind === 'shield', `closed shape around the hero -> shield (got ${near && near.kind})`);
 
   // A fast line across a live enemy becomes a cut, not a surface.
   G.run('S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies[0].x = 320; S.enemies[0].y = 462; S.enemies[0].state = "idle"');
-  const cut = classify(G, line(250, 420, 380, 420));
-  check(cut && cut.kind === 'slash', `fast line across an enemy -> cut (got ${cut && cut.kind})`);
-  const zig = classify(G, zigzag());
+  const cut = classify(G, line(250, 420, 380, 420), 'magic');
+  check(cut && cut.kind === 'slash', `straight line across an enemy -> cut (got ${cut && cut.kind})`);
+  const zig = classify(G, zigzag(), 'magic');
   check(zig && zig.kind === 'strike', `scribble -> shock (got ${zig && zig.kind})`);
 
   // Rejections stay as before.
   check(classify(G, [[300, 300]]) === null, 'single point rejected');
-  check(classify(G, line(300, 300, 320, 300)) === null, 'short line rejected');
-  check(classify(G, line(200, 80, 480, 84)) === null, 'stroke in the HUD band rejected');
-  check(classify(G, line(300, 280, 480, 300)).kind === 'bridge', 'gentle slope 8 degrees is still a surface');
+  check(classify(G, line(300, 300, 320, 300), 'env') === null, 'short line rejected');
+  check(classify(G, line(200, 80, 480, 84), 'env') === null, 'stroke in the HUD band rejected');
+  check(classify(G, line(300, 280, 480, 300), 'env').kind === 'bridge', 'gentle slope 8 degrees is still a surface');
 }
 
 // ---------- 2. gold ink ----------
 {
   const G = fresh();
-  const smooth = classify(G, line(200, 300, 480, 300, 41));
+  const smooth = classify(G, line(200, 300, 480, 300, 41), 'env');
   check(smooth && smooth.kind === 'bridge' && smooth.gold, 'smooth straight line is gold');
   const wobbly = line(200, 300, 480, 300, 11).map(([x, y], i) => [x, y + (i % 2 ? 10 : -10)]);
-  const loose = classify(G, wobbly);
+  const loose = classify(G, wobbly, 'env');
   check(loose && loose.kind === 'bridge' && !loose.gold, 'a wobbly line is not gold');
-  const tight = classify(G, circle(500, 280, 45, 81));
+  const tight = classify(G, circle(500, 280, 45, 81), 'magic');
   check(tight && tight.kind === 'rock' && tight.gold, 'tight closed circle is gold');
   G.run('S.hero.x = 84; S.hero.y = 462; S.camX = 0');
-  check(classify(G, circle(84, 416, 45, 81)).kind === 'shield', 'same tight circle near the hero is a shield');
+  check(classify(G, circle(84, 416, 45, 81), 'magic').kind === 'shield', 'same tight circle near the hero is a shield');
 
   // Gold adds 50% life to a surface.
   G.run('S.ink = 100; S.hero.x = 200; S.camX = 0');
-  G.stroke(pts(line(300, 350, 500, 350, 41)));
+  G.stroke(pts(line(300, 350, 500, 350, 41)), { ink: 'env' });
   G.step(14, 1 / 60);
   const goldBridge = G.state().powers.bridges[0];
   check(goldBridge && Math.abs(goldBridge.maxLife - 16.5) < 1e-6, `gold surface lives 50% longer (got ${goldBridge && goldBridge.maxLife})`);
@@ -92,7 +97,7 @@ function inkCost(G, kind, points) {
   const G = fresh();
   G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0');
   const plain = line(300, 350, 500, 350, 11).map(([x, y], i) => [x, y + (i % 2 ? 10 : -10)]);
-  const result = G.stroke(pts(plain));
+  const result = G.stroke(pts(plain), { ink: 'env' });
   check(result.power === 'bridge' && result.accepted, 'surface cast accepted');
   check(G.state().bridges === 0 && G.state().powers.casts.length === 1, 'nothing solid right after release (pending cast only)');
   G.step(6, 1 / 60); // 0.1s
@@ -108,7 +113,7 @@ function inkCost(G, kind, points) {
   const G = fresh();
   G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0');
   // A ramp: 300,380 -> 520,320 (slope about 15 degrees).
-  G.stroke(pts(line(300, 380, 520, 320, 31)));
+  G.stroke(pts(line(300, 380, 520, 320, 31)), { ink: 'env' });
   G.step(20, 1 / 60);
   check(G.state().bridges === 1, 'ramp is solid');
   const x = 420;
@@ -129,7 +134,7 @@ function inkCost(G, kind, points) {
   const G = fresh();
   G.run('S.ink = 100; S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
   const shape = circle(600, 300, 50, 41);
-  const info = classify(G, shape);
+  const info = classify(G, shape, 'magic');
   check(info.kind === 'rock', 'far circle is a rock');
   const areaT = Math.min(1, Math.max(0, (info.area - 900) / (9000 - 900)));
   const expected = Math.round((15 + (45 - 15) * areaT) * (info.gold ? 1.5 : 1));
@@ -144,7 +149,7 @@ function inkCost(G, kind, points) {
   check(rock && rock.damage >= 15 && rock.damage <= 68, `rock damage in 15..45 (gold up to 68): ${rock && rock.damage}`);
   check(rock && rock.damage === expected, `rock damage follows the shoelace area (${rock && rock.damage} vs ${expected})`);
   // A big shape gives more damage than a small one.
-  const small = classify(G, circle(600, 300, 20, 41));
+  const small = classify(G, circle(600, 300, 20, 41), 'magic');
   check(small === null || small.kind !== 'rock', 'a circle under the minimum area is not a rock');
 }
 
@@ -162,8 +167,8 @@ function inkCost(G, kind, points) {
 // ---------- 7. ink cost from size, clamped ----------
 {
   const G = fresh();
-  const short = classify(G, line(300, 300, 380, 300));
-  const long = classify(G, line(150, 300, 700, 300, 61));
+  const short = classify(G, line(300, 300, 380, 300), 'env');
+  const long = classify(G, line(150, 300, 700, 300, 61), 'env');
   check(short && long && short.kind === 'bridge' && long.kind === 'bridge', 'both lines are surfaces');
   if (short && long) {
     const shortCost = inkCost(G, 'bridge', line(300, 300, 380, 300));
@@ -171,16 +176,16 @@ function inkCost(G, kind, points) {
     check(longCost > shortCost, `longer line costs more (${shortCost} -> ${longCost})`);
     check(shortCost >= 10 && longCost <= 40, `cost stays between 10 and 40 (${shortCost}, ${longCost})`);
   }
-  G.run('S.ink = 100');
+  G.run('S.inks.env = 100');
   const cost = inkCost(G, 'bridge', line(200, 300, 480, 300));
-  G.stroke(pts(line(200, 300, 480, 300)));
-  check(Math.abs(100 - G.state().ink - cost) < 1e-6, `surface ink follows the line length (${cost})`);
-  G.run('S.ink = 5');
-  const rejected = G.stroke(pts(line(200, 340, 480, 340)));
+  G.stroke(pts(line(200, 300, 480, 300)), { ink: 'env' });
+  check(Math.abs(100 - G.state().inks.env - cost) < 1e-6, `surface ink comes from the env ink (${cost})`);
+  G.run('S.inks.env = 5');
+  const rejected = G.stroke(pts(line(200, 340, 480, 340)), { ink: 'env' });
   check(!rejected.accepted && rejected.reason === 'no_ink', 'not enough ink rejects the draw');
 }
 
-// ---------- 8. drawing slows the game to 0.25 ----------
+// ---------- 8. drawing slows the game to 0.15 ----------
 {
   const G = fresh();
   G.run('S.hero.x = 200; S.camX = 0');
@@ -188,7 +193,8 @@ function inkCost(G, kind, points) {
   G.run('S.stroke = { points: [{ x: 300, y: 300, t: S.time }, { x: 400, y: 300, t: S.time }] }');
   G.step(10, 1 / 60);
   const delta = G.state().time - t0;
-  check(Math.abs(delta - 10 * (1 / 60) * 0.25) < 1e-6, `time runs at 0.25 while drawing (delta ${delta.toFixed(4)})`);
+  check(Math.abs(delta - 10 * (1 / 60) * 0.15) < 1e-6, `time runs at 0.15 while drawing (delta ${delta.toFixed(4)})`);
+  check(Math.abs(G.run('S.breath') - (4 - 10 / 60)) < 1e-6, 'drawing drains the four-second breath');
 }
 
 // ---------- 9. determinism and rendering ----------
@@ -208,6 +214,81 @@ function inkCost(G, kind, points) {
   let json = null;
   try { json = JSON.stringify(state); } catch (error) { json = null; }
   check(typeof json === 'string' && json.length > 100, 'state is JSON-safe');
+}
+
+// ---------- 10. four separate inks (task 07) ----------
+{
+  const G = fresh();
+  const inks = G.state().inks;
+  check(Object.keys(inks).join(',') === 'magic,env,tool,command', `four inks exist (${Object.keys(inks).join(',')})`);
+  check(inks.magic === 100 && inks.env === 100 && inks.tool === 100 && inks.command === 100, 'each ink starts at its own 100 capacity');
+  check(G.run('INKS.tool.locked === true && INKS.command.locked === true'), 'tool and command start locked');
+  check(G.run('selectInk("tool")') === 'magic', 'a locked ink cannot be selected');
+  check(G.run('selectInk("env")') === 'env' && G.state().inkSelected === 'env', 'an unlocked ink can be selected');
+
+  const rate = G.run('INK.regen');
+  G.run('S.inks.magic = 50; S.inks.env = 50; S.inks.tool = 50; S.inks.command = 50;');
+  G.step(60, 1 / 60);
+  const mid = G.state().inks;
+  check(Math.abs(mid.magic - (50 + rate * 0.4)) < 0.2, `magic fills at 40% of the rate (${mid.magic.toFixed(2)})`);
+  check(Math.abs(mid.env - (50 + rate * 0.4)) < 0.2, `env fills at 40% of the rate (${mid.env.toFixed(2)})`);
+  check(mid.tool === 50 && mid.command === 50, 'locked inks do not fill');
+
+  G.run('S.inks.magic = 4; S.inks.env = 50;');
+  G.step(15, 1 / 60);
+  const low = G.state().inks;
+  check(Math.abs(low.magic - (4 + rate * 0.25)) < 0.02, `an ink below the cheapest cost fills at the full rate (${low.magic.toFixed(2)})`);
+  check(low.magic > 4 + rate * 0.4 * 0.25, 'the low-ink fill is faster than the 40% fill');
+
+  // A magic drawing spends magic only, and the env ink keeps filling.
+  G.run('S.inks.magic = 60; S.inks.env = 60; S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
+  G.stroke(pts(line(300, 350, 500, 350, 21)), { ink: 'env' });
+  const spent = G.state().inks;
+  check(spent.env < 60 && spent.magic >= 60, 'an env drawing comes from the env ink');
+  G.run('S.inks.magic = 100; S.inks.env = 100;');
+  const before = G.state().inks.magic;
+  G.run('S.hero.x = 200; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
+  G.stroke(pts(circle(500, 280, 45, 41)), { ink: 'magic' });
+  check(G.state().inks.magic < before && G.state().inks.env === 100, 'a magic drawing leaves the env ink alone');
+}
+
+// ---------- 11. ink buttons, keys, dev menu and the centred HUD ----------
+{
+  const G = fresh();
+  const click = (id) => G.elements[id].click();
+  check(G.elements['inkbar'].attributes['data-side'] === 'left', 'the ink column starts on the left');
+  check(G.elements['ink-magic'].attributes['aria-pressed'] === 'true', 'the magic ink is selected at boot');
+  check(G.elements['ink-tool'].attributes['aria-disabled'] === 'true', 'the locked tool ink is marked disabled');
+  click('ink-env');
+  check(G.state().inkSelected === 'env', 'a click on an ink button selects that ink');
+  click('ink-tool');
+  check(G.state().inkSelected === 'env', 'a click on a locked ink changes nothing');
+  click('btn-ink-side');
+  check(G.run('S.inkBarSide') === 'right' && G.elements['inkbar'].attributes['data-side'] === 'right', 'the side button moves the column to the right');
+  click('btn-ink-side');
+  check(G.run('S.inkBarSide') === 'left', 'the side button moves it back');
+
+  G.run('handleMetaKey("Digit1")');
+  check(G.state().inkSelected === 'magic', 'key 1 selects the magic ink');
+  G.run('handleMetaKey("Digit2")');
+  check(G.state().inkSelected === 'env', 'key 2 selects the env ink');
+  G.run('handleMetaKey("Digit3")');
+  check(G.state().inkSelected === 'env', 'key 3 cannot pick a locked ink');
+
+  // Pressing a button never starts a drawing.
+  G.step(1, 1 / 60);
+  click('ink-magic');
+  check(G.run('S.stroke === null'), 'an ink button does not start a stroke');
+
+  check(G.elements['ink-count-magic'].textContent === String(Math.floor(G.state().inks.magic)), 'the button shows its own counter');
+
+  // The black dev button stops the game and opens an empty menu.
+  click('btn-dev');
+  check(G.state().status === 'paused', 'the dev button stops the game');
+  check(G.elements['devmenu'].hidden === false, 'the dev button opens the dev menu');
+  check(G.elements['dev-list'].textContent === '', 'the dev menu is empty');
+  click('dev-close');
+  check(G.state().status === 'playing' && G.elements['devmenu'].hidden === true, 'the dev menu closes and the game resumes');
 }
 
 asserter.summary();

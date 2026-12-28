@@ -276,6 +276,123 @@
       color: #71717a;
     }
 
+    /* Ink buttons: a 56px column at the top-left (moves to the right on ask). */
+    .inkbar {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .inkbar[data-side="right"] {
+      left: auto;
+      right: 8px;
+    }
+
+    .inkbar .ink {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 56px;
+      height: 56px;
+      padding: 0;
+      border: 2px solid #0f172a;
+      border-radius: 14px;
+      background: var(--ink, #334155);
+      color: #ffffff;
+      font: 700 0.78rem/1 Tahoma, Arial, sans-serif;
+      text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .inkbar .ink .ink-count {
+      position: absolute;
+      inset-inline: 3px;
+      bottom: 3px;
+      border-radius: 7px;
+      background: rgb(9 9 11 / 72%);
+      font: 700 0.68rem/1.45 Consolas, Tahoma, sans-serif;
+      direction: ltr;
+    }
+
+    .inkbar .ink[aria-pressed="true"] {
+      outline: 3px solid #ffffff;
+      outline-offset: 1px;
+    }
+
+    .inkbar .ink[aria-disabled="true"] {
+      opacity: 0.45;
+      filter: grayscale(1);
+      cursor: not-allowed;
+    }
+
+    .inkbar .ink-side,
+    .inkbar .dev {
+      width: 56px;
+      height: 30px;
+      border: 1px solid #52525b;
+      border-radius: 9px;
+      background: #18181b;
+      color: #e7e5e4;
+      font: 700 0.8rem/1 Tahoma, Arial, sans-serif;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .inkbar .dev {
+      background: #000000;
+      border-color: #3f3f46;
+      color: #fafafa;
+    }
+
+    .devmenu {
+      position: absolute;
+      top: 8px;
+      left: 72px;
+      z-index: 30;
+      width: 220px;
+      padding: 10px;
+      border: 1px solid #3f3f46;
+      border-radius: 12px;
+      background: rgb(9 9 11 / 96%);
+      color: #e7e5e4;
+      font-size: 0.85rem;
+    }
+
+    .devmenu[hidden] {
+      display: none;
+    }
+
+    .devmenu header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .devmenu header button {
+      width: 28px;
+      height: 28px;
+      border: 1px solid #52525b;
+      border-radius: 8px;
+      background: #18181b;
+      color: #e7e5e4;
+      cursor: pointer;
+    }
+
+    .devmenu ul {
+      margin: 8px 0 0;
+      padding: 0;
+      min-height: 32px;
+      list-style: none;
+      color: #a1a1aa;
+    }
+
     /* Rotate-device prompt: hidden by default (desktop untouched). */
     .rotate-notice {
       display: none;
@@ -479,7 +596,21 @@
     </header>
 
     <div class="frame">
-      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. ارسم على الشاشة: شكل مغلق حول البطل = درع بمحيطه، شكل مغلق في مكان آخر = صخرة تسقط، خط سريع عبر عدو = قطع، خط منخفض الميل = سطح صلب على المسار، خط شبه عمودي = جدار، خربشة = صعقة."></canvas>
+      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. اختر حبرًا من 1 إلى 4 ثم ارسم: شكل مغلق حول البطل = درع، شكل مغلق في مكان آخر = صخرة تسقط، خط مستقيم يمر عبر عدو = قطع، خط منخفض الميل = سطح صلب، خط شبه عمودي = جدار، خربشة = صعقة. بعد رفع الإصبع انقر للتأكيد، أو ألغِ بـ Esc أو زر ✕."></canvas>
+
+      <div class="inkbar" id="inkbar" data-side="left" role="group" aria-label="أحبار الرسم">
+        <button type="button" class="ink" id="ink-magic" aria-pressed="true" style="--ink:#7c3aed" title="حبر السحر (1)">سحر<span class="ink-count" id="ink-count-magic">100</span></button>
+        <button type="button" class="ink" id="ink-env" aria-pressed="false" style="--ink:#0e7490" title="حبر البيئة (2)">بيئة<span class="ink-count" id="ink-count-env">100</span></button>
+        <button type="button" class="ink" id="ink-tool" aria-pressed="false" aria-disabled="true" style="--ink:#b45309" title="حبر الأدوات — مقفل">أدوات<span class="ink-count" id="ink-count-tool">100</span></button>
+        <button type="button" class="ink" id="ink-command" aria-pressed="false" aria-disabled="true" style="--ink:#15803d" title="حبر الأمر — مقفل">أمر<span class="ink-count" id="ink-count-command">100</span></button>
+        <button type="button" class="ink-side" id="btn-ink-side" title="انقل أزرار الأحبار إلى اليمين">⇄</button>
+        <button type="button" class="dev" id="btn-dev" title="قائمة التطوير (توقف اللعب)">☰</button>
+      </div>
+
+      <div class="devmenu" id="devmenu" hidden>
+        <header><strong>قائمة التطوير</strong><button type="button" id="dev-close" aria-label="أغلق قائمة التطوير">✕</button></header>
+        <ul id="dev-list"></ul>
+      </div>
 
       <div class="overlay" id="overlay" hidden>
         <section class="panel" role="status" aria-live="polite">
@@ -499,19 +630,19 @@
     </section>
 
     <section class="controls" aria-label="رسم القدرات">
-      <span class="item"><span class="dot" style="background:#94a3b8"></span>خط منخفض = سطح صلب</span>
-      <span class="item"><span class="dot" style="background:#60a5fa"></span>خط شبه عمودي = جدار</span>
-      <span class="item"><span class="dot" style="background:#38bdf8"></span>شكل مغلق حولك = درع</span>
-      <span class="item"><span class="dot" style="background:#292524"></span>شكل مغلق بعيد = صخرة</span>
-      <span class="item"><span class="dot" style="background:#0ea5e9"></span>خط سريع على عدو = قطع</span>
-      <span class="item"><span class="dot" style="background:#a78bfa"></span>خربشة = صعقة</span>
-      <span class="item"><span class="dot" style="background:#fbbf24"></span>خط أملس أو دائرة محكمة = حبر ذهبي</span>
-      <span class="item"><kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
+      <span class="item"><span class="dot" style="background:#7c3aed"></span>حبر السحر: درع أو صخرة أو قطع أو صعقة</span>
+      <span class="item"><span class="dot" style="background:#0e7490"></span>حبر البيئة: سطح صلب أو جدار</span>
+      <span class="item"><span class="dot" style="background:#b45309"></span>حبر الأدوات — مقفل</span>
+      <span class="item"><span class="dot" style="background:#15803d"></span>حبر الأمر — مقفل</span>
+      <span class="item"><span class="dot" style="background:#f8fafc;border:1px solid #0f172a"></span>خط أملس أو دائرة محكمة = وميض جودة</span>
+      <span class="item"><span class="dot" style="background:#a8a29e"></span>رسمة غير مفهومة = رمادية بلا حبر</span>
+      <span class="item"><kbd>1</kbd>-<kbd>4</kbd> حبر <span class="sep">•</span> <kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
     </section>
   </main>
 
   <script src="../rng.js"></script>
   <script src="shapes.js"></script>
+  <script src="gestures.js"></script>
   <script src="levels/level1.js"></script>
   <script src="levels/level2.js"></script>
   <script src="data.js"></script>

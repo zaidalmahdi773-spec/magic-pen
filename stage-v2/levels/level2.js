@@ -24,6 +24,12 @@ LEVELS.push(Object.freeze({
     { x: 320, y: 430, type: 'black' },
     { x: 2320, y: 430, type: 'black' },
   ]),
+  // Sketchbook pages (task 09).
+  pages: Object.freeze([
+    { id: 'wall', gesture: 'wall', x: 1250, y: 430 },
+    { id: 'heal', gesture: 'heal', x: 2250, y: 430 },
+    { id: 'power', gesture: 'power', x: 3050, y: 430 },
+  ]),
   enemySpawns: Object.freeze([
     // Zone 1 — قاعة الماء
     { type: 'crawler', x: 520, y: 462, min: 445, max: 700 },

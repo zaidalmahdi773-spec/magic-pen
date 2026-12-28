@@ -69,6 +69,9 @@ const S = {
   enemies: [],
   crates: [],
   pickups: [],
+  // Sketchbook pages on the level and the live tracing session (task 09).
+  pages: [],
+  trace: null,
   checkpoints: [],
   projectiles: [],
   waves: [],
@@ -196,6 +199,10 @@ function handleMetaKey(code) {
   }
   if (code === 'Escape' && devMenuEl && devMenuEl.hidden === false) {
     closeDevMenu();
+    return;
+  }
+  if (code === 'Escape' && sketchbookEl && sketchbookEl.hidden === false) {
+    closeSketchbook();
     return;
   }
   if (code === 'KeyP' || code === 'Escape') {
@@ -361,6 +368,11 @@ if (btnMute) btnMute.addEventListener('click', toggleAudioMute);
 // localStorage may be missing or blocked (file://, headless vm, private mode).
 // Every read and write stays inside try/catch, and the bank never feeds the sim.
 function readBank() {
+  // The bank now lives in progress.js. Keep the memory copy in S for old code.
+  if (typeof progressBank === 'function') {
+    S.bank = progressBank();
+    return S.bank;
+  }
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(SELF.bankKey) : null;
     const value = raw === null || raw === '' ? 0 : Number(raw);
@@ -372,6 +384,10 @@ function readBank() {
 }
 
 function saveBank() {
+  if (typeof progressSetBank === 'function') {
+    S.bank = progressSetBank(S.bank);
+    return;
+  }
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(SELF.bankKey, String(S.bank));
   } catch (e) { /* storage may be blocked */ }
@@ -402,6 +418,10 @@ function updateInkUi() {
     if (slot.button) {
       slot.button.setAttribute('aria-pressed', String(S.inkSelected === id));
       slot.button.setAttribute('aria-disabled', String(!inkIsUnlocked(id)));
+      // An ink button appears at its first drawing, or when it holds a learned one.
+      const visible = typeof progressInkVisible !== 'function' ||
+        progressInkVisible(id) || S.inkSelected === id;
+      slot.button.hidden = !visible;
     }
   }
 }
@@ -452,6 +472,130 @@ function closeDevMenu() {
 
 if (btnPause) btnPause.addEventListener('click', openDevMenu);
 if (devCloseEl) devCloseEl.addEventListener('click', closeDevMenu);
+
+// ---------- progress, sketchbook and pages (task 09) ----------
+function drawingLabel(id) {
+  return typeof DRAWINGS !== 'undefined' && DRAWINGS[id] ? DRAWINGS[id].label : id;
+}
+
+// Achievements pay into the progress bank; S keeps a copy for the HUD.
+function announceAchievements(list) {
+  if (!Array.isArray(list) || list.length === 0) return;
+  const last = list[list.length - 1];
+  S.toast = { text: `إنجاز: ${last.label}`, t: 0 };
+  S.bank = typeof progressBank === 'function' ? progressBank() : S.bank;
+}
+
+// A drawing that is not learned yet stays a grey ghost: no cost and no cast.
+function gateUnlearned(info) {
+  if (!info || info.noTarget || info.noNeed) return info;
+  if (typeof progressMarkInk === 'function' && info.ink) progressMarkInk(info.ink);
+  if (typeof progressMarkSeen === 'function') progressMarkSeen(info.kind);
+  if (typeof progressIsLearned !== 'function' || progressIsLearned(info.kind)) return info;
+  return { ...info, cost: 0, label: 'لم تتعلمها بعد', unlearned: true };
+}
+
+const devBookEl = document.getElementById('dev-book');
+const sketchbookEl = document.getElementById('sketchbook');
+const sketchCloseEl = document.getElementById('sketch-close');
+const sketchListEl = document.getElementById('sketch-list');
+
+function sketchbookRows() {
+  if (typeof DRAWINGS === 'undefined' || typeof DRAWING_ORDER === 'undefined') return [];
+  return DRAWING_ORDER.map((id) => {
+    const def = DRAWINGS[id];
+    const state = typeof progressDrawingState === 'function' ? progressDrawingState(id) : 'learned';
+    const stateLabel = state === 'learned' ? 'متعلمة' : state === 'seen' ? 'رأيتها ولم تتعلمها' : 'مجهولة';
+    const inkName = INKS[def.ink] ? INKS[def.ink].label : def.ink;
+    return {
+      id, label: def.label, state, stateLabel, ink: def.ink, inkName,
+      effect: def.effect, motion: def.motion,
+    };
+  });
+}
+
+function renderSketchbook() {
+  const rows = sketchbookRows();
+  const text = rows.map((row) =>
+    `${row.label} — ${row.stateLabel} — حبر ${row.inkName} — ${row.motion} — ${row.effect}`).join('\n');
+  if (!sketchListEl) return rows;
+  sketchListEl.setAttribute('data-states', JSON.stringify(rows));
+  if (typeof sketchListEl.appendChild !== 'function' || typeof document.createElement !== 'function') {
+    sketchListEl.textContent = text;
+    return rows;
+  }
+  sketchListEl.textContent = '';
+  for (const row of rows) {
+    const item = document.createElement('li');
+    item.setAttribute('data-state', row.state);
+    item.setAttribute('data-drawing', row.id);
+    item.textContent = `${row.label} — ${row.stateLabel} — حبر ${row.inkName} — حركة: ${row.motion} — أثر: ${row.effect}`;
+    sketchListEl.appendChild(item);
+  }
+  return rows;
+}
+
+function openSketchbook() {
+  S.status = 'paused';
+  S.overlayOpen = null;
+  if (overlayEl) overlayEl.hidden = true;
+  if (devMenuEl) devMenuEl.hidden = true;
+  renderSketchbook();
+  if (sketchbookEl) sketchbookEl.hidden = false;
+}
+
+function closeSketchbook() {
+  if (sketchbookEl) sketchbookEl.hidden = true;
+}
+
+if (devBookEl) devBookEl.addEventListener('click', openSketchbook);
+if (sketchCloseEl) sketchCloseEl.addEventListener('click', closeSketchbook);
+
+// ---------- page tracing: a page stops the game and asks for 3 traces ----------
+function startTrace(page) {
+  S.trace = { id: page.id, gesture: page.gesture, reps: 0, need: 3, misses: 0 };
+  S.status = 'tracing';
+  S.stroke = null;
+  S.strokePreview = null;
+  S.pending = null;
+  S.pointerStart = null;
+  hideOverlay();
+  S.toast = { text: `صفحة ${drawingLabel(page.gesture)} — تتبع الشكل ٣ مرات`, t: 0 };
+  spawnRing(page.x, page.y, '#fbbf24', 16, 90);
+  spawnBurst(page.x, page.y, '#fbbf24', 16, 220);
+  sfx('pickup');
+}
+
+function traceStroke(points) {
+  const trace = S.trace;
+  if (!trace || !points || points.length < 3) return false;
+  const info = classifyStroke(points, buildStrokeContext(points), null);
+  if (!info || info.kind !== trace.gesture || info.noTarget) {
+    trace.misses += 1;
+    S.toast = { text: 'ليس هذا الشكل — أعد المحاولة', t: 0 };
+    sfx('lowInk');
+    return false;
+  }
+  trace.reps += 1;
+  spawnRing(S.hero.x, S.hero.y - 46, '#fbbf24', 12, 70);
+  if (trace.reps < trace.need) {
+    S.toast = { text: `أحسنت — ${trace.reps} من ${trace.need}`, t: 0 };
+    sfx('gold');
+    return true;
+  }
+  if (typeof progressLearnPage === 'function') progressLearnPage(trace.id);
+  const learnedCount = typeof progressSnapshot === 'function' ? progressSnapshot().learned.length : 0;
+  const unlocked = typeof progressEvent === 'function' ? progressEvent('page', { id: trace.id, learned: learnedCount }) : [];
+  S.trace = null;
+  S.status = 'playing';
+  S.toast = { text: `تعلمت: ${drawingLabel(trace.id)}`, t: 0 };
+  spawnBurst(S.hero.x, S.hero.y - 46, '#fbbf24', 22, 300);
+  spawnRing(S.hero.x, S.hero.y - 46, '#fbbf24', 18, 120);
+  sfx('win');
+  announceAchievements(unlocked);
+  updateInkUi();
+  return true;
+}
 
 // ---------- combo & ground ink stains ----------
 function registerCombo(amount = 1) {
@@ -506,7 +650,7 @@ function addStrokePoint(pt) {
     });
   }
   sfx('brush', dist / 12);
-  S.strokePreview = classifyStroke(stroke.points, null, S.inkSelected);
+  S.strokePreview = gateUnlearned(classifyStroke(stroke.points, null, S.inkSelected));
 }
 
 function nowMs() {
@@ -527,7 +671,7 @@ function cancelPending() {
 }
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (S.status !== 'playing' || event.button > 0) return;
+  if ((S.status !== 'playing' && S.status !== 'tracing') || event.button > 0) return;
   if (typeof AudioFx !== 'undefined') AudioFx.unlock();
   event.preventDefault();
   const pt = canvasPoint(event);
@@ -572,9 +716,13 @@ function endStroke() {
   S.stroke = null;
   S.strokePreview = null;
   S.pointerStart = null;
-  if (!stroke || S.status !== 'playing') return;
+  if (!stroke) return;
+  if (S.status === 'tracing') { traceStroke(stroke.points); return; }
+  if (S.status !== 'playing') return;
   if (stroke.points.length < 2) return;
-  const power = classifyStroke(stroke.points, buildStrokeContext(stroke.points), S.inkSelected);
+  const power = gateUnlearned(classifyStroke(stroke.points, buildStrokeContext(stroke.points), S.inkSelected));
+  // The first drawing of an ink makes its button appear.
+  updateInkUi();
   S.pending = {
     points: stroke.points,
     power,
@@ -587,6 +735,11 @@ function endStroke() {
 function confirmPending() {
   if (!S.pending) return false;
   const pending = S.pending;
+  if (pending.power && pending.power.unlearned) {
+    S.pending = null;
+    S.toast = { text: 'لم تتعلمها بعد — ابحث عن صفحتها في المرحلة', t: 0 };
+    return false;
+  }
   if (pending.power && pending.power.noNeed) {
     S.pending = null;
     S.toast = { text: 'لا حاجة — الصحة كاملة', t: 0 };
@@ -662,6 +815,10 @@ function castPower(kind, info) {
       area: info.area || (kind === 'rock' || kind === 'shield' ? 6000 : 0),
     };
   }
+  if (info.unlearned) {
+    S.toast = { text: 'لم تتعلمها بعد — ابحث عن صفحتها في المرحلة', t: 0 };
+    return false;
+  }
   if (info.noNeed) {
     S.toast = { text: 'لا حاجة — الصحة كاملة', t: 0 };
     return false;
@@ -685,6 +842,7 @@ function castPower(kind, info) {
   S.inkSpent = (S.inkSpent || 0) + cost;
   // The ink runs along the line first; the shape becomes real after settle.
   S.casts.push({ kind, info, gold: Boolean(info.gold), cost, age: 0, settle: DRAW.settle });
+  if (typeof progressEvent === 'function') announceAchievements(progressEvent('draw', { kind, gold: Boolean(info.gold) }));
   const label = CAST_LABEL[kind] || 'حبر!';
   S.toast = { text: info.gold ? `رسم متقن! ${label}` : label, t: 0 };
   if (info.gold) {
@@ -1385,6 +1543,11 @@ function resetLevel() {
   S.checkpoints = CHECKPOINTS.map((x, i) => ({ id: i + 1, x, active: false, flash: 0 }));
   S.pickups = [];
   for (const pk of PICKUP_SPAWNS) spawnPickup(pk.x, pk.y, pk.type, true);
+  // A page is only in the world while its drawing is still unknown.
+  S.pages = PAGES
+    .filter((pg) => typeof progressHasPage !== 'function' || !progressHasPage(pg.gesture))
+    .map((pg) => ({ id: pg.id, gesture: pg.gesture, x: pg.x, y: pg.y, taken: false, t: 0 }));
+  S.trace = null;
   S.projectiles = [];
   S.waves = [];
   S.particles = [];
@@ -1685,6 +1848,19 @@ function updatePickups(dt) {
     }
   }
   S.pickups = S.pickups.filter((pk) => !pk.taken);
+
+  // Sketchbook pages: touching one stops the game and starts the tracing.
+  if (S.status === 'playing' && !S.trace) {
+    for (const pg of S.pages) {
+      if (pg.taken) continue;
+      const dx = p.x - pg.x, dy = (p.y - 42) - pg.y;
+      if (dx * dx + dy * dy < HERO.pickupRadius * HERO.pickupRadius) {
+        pg.taken = true;
+        startTrace(pg);
+        break;
+      }
+    }
+  }
 }
 
 function updateCheckpoints(dt) {
@@ -2023,6 +2199,8 @@ function killEnemy(e, dir) {
   // Persistent ground ink splatter!
   if (isOverGround(e.x)) spawnStain(e.x, WORLD.floorY, hexToRgba(type.color, 0.55), e.type === 'brute' ? 44 : 22);
   addInkBonus(e.type === 'brute' ? 25 : INK.killBonus, cx, cy - 26, e.type === 'brute' ? '+25 حبر!' : `+${INK.killBonus} حبر`);
+  // Achievements listen to every kill (task 09).
+  if (typeof progressEvent === 'function') announceAchievements(progressEvent('kill', { kills: S.kills }));
   // Every kill feeds the black ink (task 08).
   addInk('self', SELF_INK.killGain);
   spawnDamageText(cx + 20, cy - 26, `+${SELF_INK.killGain} أسود`, '#cbd5e1', 0.65, 11.5);
@@ -2704,6 +2882,7 @@ function checkGoal() {
     // The black ink left at the end of the stage goes into the saved bank.
     S.bank += Math.floor(inkAmount('self'));
     saveBank();
+    if (typeof progressEvent === 'function') announceAchievements(progressEvent('win', { stars: computeStars() }));
     spawnRing(p.x, p.y - 44, '#fbbf24', 22, 170);
     spawnBurst(p.x, p.y - 44, '#fbbf24', 32, 390);
     spawnStar(p.x, p.y - 80, '#fbbf24', 13);
@@ -2766,6 +2945,8 @@ function update(dt) {
   S.tick += 1;
   updateAmbient(dt);
   if (S.status === 'paused') return;
+  // A page tracing holds the world still until the shape is traced 3 times.
+  if (S.status === 'tracing') return;
   updateDraws(simDt);
   if (S.status === 'dead') { updateDeadHero(simDt); updateCamera(simDt); return; }
   if (S.status === 'won') { updateParticles(simDt); return; }
@@ -2807,6 +2988,11 @@ function render() {
   for (const pk of S.pickups) {
     if (pk.x < S.camX - 40 || pk.x > S.camX + VIEW.width + 40) continue;
     drawPickup(ctx, pk, S.time);
+  }
+  for (const pg of S.pages) {
+    if (pg.taken) continue;
+    if (pg.x < S.camX - 40 || pg.x > S.camX + VIEW.width + 40) continue;
+    drawPage(ctx, pg, S.time);
   }
   for (const e of S.enemies) {
     if (e.x < S.camX - 140 || e.x > S.camX + VIEW.width + 140) continue;
@@ -2941,6 +3127,9 @@ window.__stage = {
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
       ink: S.ink, inks: { ...S.inks }, inkSelected: S.inkSelected, command: S.command,
       buffs: { power: S.buffs.power, flow: S.buffs.flow }, bank: S.bank, selfAtCheckpoint: S.selfAtCheckpoint,
+      progress: typeof progressSnapshot === 'function' ? progressSnapshot() : null,
+      trace: S.trace ? { id: S.trace.id, gesture: S.trace.gesture, reps: S.trace.reps, need: S.trace.need, misses: S.trace.misses } : null,
+      pages: S.pages.filter((pg) => !pg.taken).length,
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,
       combo: S.combo, maxCombo: S.maxCombo, powerHits: S.powerHits,
       shield: p.shieldT, rng: S.rng ? S.rng.getState() : 0, fxRng: S.fxRng ? S.fxRng.getState() : 0,
@@ -2957,6 +3146,13 @@ window.__stage = {
   digest() {
     return stageDigest();
   },
+  trace(points) {
+    if (!Array.isArray(points)) return false;
+    const clean = points
+      .filter((pt) => pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y)))
+      .map((pt) => ({ x: Number(pt.x), y: Number(pt.y) }));
+    return traceStroke(clean);
+  },
   stroke(points, options = {}) {
     if (!Array.isArray(points) || points.length === 0) return { power: null, accepted: false, reason: 'empty' };
     const clean = [];
@@ -2971,10 +3167,12 @@ window.__stage = {
     const stroke = S.stroke;
     S.stroke = null;
     S.strokePreview = null;
-    const power = classifyStroke(stroke.points, buildStrokeContext(stroke.points), ink);
+    const power = gateUnlearned(classifyStroke(stroke.points, buildStrokeContext(stroke.points), ink));
+    updateInkUi();
     if (!power) return { power: null, ink, accepted: false, reason: 'unrecognized' };
     if (power.noTarget) return { power: power.kind, ink: power.ink, cost: 0, accepted: false, reason: 'no_target' };
     if (power.noNeed) return { power: power.kind, ink: power.ink, cost: 0, accepted: false, reason: 'no_need' };
+    if (power.unlearned) return { power: power.kind, ink: power.ink, cost: 0, accepted: false, reason: 'unlearned' };
     const affordable = inkAmount(power.ink) >= power.cost;
     let accepted = false;
     if (options.commit !== false) accepted = castPower(power.kind, power) === true;

@@ -10,7 +10,11 @@ const asserter = makeAsserter('stage-v2');
 const check = (condition, message) => asserter.ok(condition, message);
 
 function fresh(seed = 1) {
-  return loadStage({ seed, dir: 'stage-v2' });
+  const G = loadStage({ seed, dir: 'stage-v2' });
+  // Most tests need every drawing learned; the sketchbook tests start fresh.
+  G.run('if (typeof progressUnlockAll === "function") progressUnlockAll()');
+  G.reset(seed);
+  return G;
 }
 
 const pts = (points) => points.map((p) => ({ x: p[0], y: p[1] }));
@@ -419,7 +423,8 @@ const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24),
 {
   const G = blackStage();
   check(G.state().bank === 0, 'the saved bank starts at 0 without storage');
-  G.run('S.hero.x = GOAL_X - 5; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.gateOpen = true; S.inks.self = 55');
+  // Keep achievement rewards out of this check: it is about the leftover ink.
+  G.run('PROGRESS.achievements = ACHIEVEMENTS.map((a) => a.id); S.hero.x = GOAL_X - 5; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.gateOpen = true; S.inks.self = 55');
   G.step(1, 1 / 60);
   const won = G.state();
   check(won.status === 'won', `the stage ends at the goal (${won.status})`);

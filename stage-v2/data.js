@@ -101,6 +101,8 @@ const WATER = LEVEL.water || [];
 const PLATES = LEVEL.plates || [];
 const DOORS = LEVEL.doors || [];
 const ROPES = LEVEL.ropes || [];
+// Sketchbook pages: { id, gesture, x, y } in the level file (task 09).
+const PAGES = LEVEL.pages || [];
 
 // Four inks (task 07): magic, env, tool and command. Each ink has its own
 // counter and a capacity of 100. tool and command are locked for now.

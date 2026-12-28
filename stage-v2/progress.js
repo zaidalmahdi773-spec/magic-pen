@@ -1,0 +1,286 @@
+'use strict';
+
+// Progress (task 09): learned drawings, page secrets, achievements, bank and
+// upgrades. This file lives outside the simulation: stage.js calls it, and it
+// never reads or writes S. Every storage call is inside try/catch.
+
+const PROGRESS_KEY = 'magicpen.stageV2.progress.v1';
+
+// The two drawings the player starts with. Everything else waits for a page.
+const STARTER_DRAWINGS = Object.freeze(['bridge', 'slash']);
+
+// The sketchbook catalog. `motion` is shown in the book and drawn as the guide
+// during a page tracing. `gesture` is the classifier id for the same drawing.
+const DRAWINGS = Object.freeze({
+  bridge: {
+    id: 'bridge', gesture: 'bridge', label: 'سطح صلب', ink: 'env',
+    effect: 'سطح حبر تسير عليه 11 ثانية',
+    motion: 'خط أفقي منخفض', path: [[0.12, 0.72], [0.88, 0.72]],
+  },
+  slash: {
+    id: 'slash', gesture: 'slash', label: 'قطع', ink: 'magic',
+    effect: 'قطع يضرر كل ما على الخط',
+    motion: 'خط مستقيم سريع', path: [[0.18, 0.78], [0.82, 0.22]],
+  },
+  rock: {
+    id: 'rock', gesture: 'rock', label: 'صخرة', ink: 'magic',
+    effect: 'صخرة تسقط من مكان مغلق بعيد عن البطل',
+    motion: 'دائرة في مكان آخر', path: [[0.5, 0.2], [0.75, 0.35], [0.8, 0.62], [0.5, 0.8], [0.2, 0.62], [0.25, 0.35], [0.5, 0.2]],
+  },
+  shield: {
+    id: 'shield', gesture: 'shield', label: 'درع', ink: 'magic',
+    effect: 'درع بمحيط الرسمة نفسها',
+    motion: 'دائرة حول البطل', path: [[0.5, 0.2], [0.75, 0.35], [0.8, 0.62], [0.5, 0.8], [0.2, 0.62], [0.25, 0.35], [0.5, 0.2]],
+  },
+  strike: {
+    id: 'strike', gesture: 'strike', label: 'صعقة', ink: 'magic',
+    effect: 'صعقة متسلسلة على الأعداء القريبين',
+    motion: 'خربشة متعرجة', path: [[0.2, 0.65], [0.38, 0.35], [0.5, 0.6], [0.62, 0.35], [0.8, 0.65]],
+  },
+  wall: {
+    id: 'wall', gesture: 'wall', label: 'جدار', ink: 'env',
+    effect: 'جدار يصد القذائف والأعداء',
+    motion: 'خط شبه عمودي', path: [[0.5, 0.78], [0.5, 0.22]],
+  },
+  heal: {
+    id: 'heal', gesture: 'heal', label: 'علاج', ink: 'self',
+    effect: 'صحة +25% بتكلفة 40',
+    motion: 'دائرة حول البطل', path: [[0.5, 0.2], [0.75, 0.35], [0.8, 0.62], [0.5, 0.8], [0.2, 0.62], [0.25, 0.35], [0.5, 0.2]],
+  },
+  power: {
+    id: 'power', gesture: 'power', label: 'قوة', ink: 'self',
+    effect: 'ضرر الضربات ×1.3 لمدة 30 ثانية',
+    motion: 'خط فيه زاوية واحدة يبدأ على البطل', path: [[0.35, 0.8], [0.35, 0.25], [0.75, 0.75]],
+  },
+  flow: {
+    id: 'flow', gesture: 'flow', label: 'انسياب', ink: 'self',
+    effect: 'تعبئة حبر السحر ×1.5 لمدة 20 ثانية',
+    motion: 'خربشة تبدأ على البطل', path: [[0.3, 0.3], [0.55, 0.4], [0.35, 0.55], [0.6, 0.65], [0.4, 0.8]],
+  },
+});
+
+const DRAWING_ORDER = Object.freeze(Object.keys(DRAWINGS));
+
+// Achievement rules: data only. `condition(payload, progress)` must be pure.
+const ACHIEVEMENTS = Object.freeze([
+  {
+    id: 'first-blood', event: 'kill', label: 'أول ضربة',
+    condition(payload) { return (payload.kills || 0) >= 1; },
+    reward: { bank: 10 },
+  },
+  {
+    id: 'bookworm', event: 'page', label: 'قارئ الدفتر',
+    condition(payload) { return (payload.learned || 0) > STARTER_DRAWINGS.length; },
+    reward: { bank: 5 },
+  },
+  {
+    id: 'clean-line', event: 'draw', label: 'رسم متقن',
+    condition(payload) { return Boolean(payload.gold); },
+    reward: { bank: 3 },
+  },
+  {
+    id: 'finisher', event: 'win', label: 'إنهاء المرحلة',
+    condition() { return true; },
+    reward: { bank: 25 },
+  },
+]);
+
+const ACHIEVEMENT_BY_ID = Object.freeze(ACHIEVEMENTS.reduce((map, rule) => {
+  map[rule.id] = rule;
+  return map;
+}, {}));
+
+function emptyProgress() {
+  return {
+    learned: STARTER_DRAWINGS.slice(),
+    seen: [],
+    secrets: [],
+    achievements: [],
+    bank: 0,
+    upgrades: {},
+    inksSeen: [],
+    pages: [],
+  };
+}
+
+function normalizeProgress(data) {
+  const base = emptyProgress();
+  if (!data || typeof data !== 'object') return base;
+  const uniqueFrom = (list, allowed) => {
+    const out = [];
+    for (const id of Array.isArray(list) ? list : []) {
+      if (allowed && !allowed.includes(id)) continue;
+      if (!out.includes(id)) out.push(id);
+    }
+    return out;
+  };
+  base.learned = uniqueFrom([...base.learned, ...(Array.isArray(data.learned) ? data.learned : [])], DRAWING_ORDER);
+  base.seen = uniqueFrom(data.seen, DRAWING_ORDER);
+  base.secrets = uniqueFrom(data.secrets, DRAWING_ORDER);
+  base.pages = uniqueFrom(data.pages, DRAWING_ORDER);
+  base.inksSeen = uniqueFrom(data.inksSeen);
+  base.achievements = uniqueFrom(data.achievements, Object.keys(ACHIEVEMENT_BY_ID));
+  base.bank = Number.isFinite(Number(data.bank)) && Number(data.bank) >= 0 ? Math.floor(Number(data.bank)) : 0;
+  if (data.upgrades && typeof data.upgrades === 'object') {
+    for (const key of Object.keys(data.upgrades)) {
+      if (Number.isFinite(Number(data.upgrades[key]))) base.upgrades[key] = Math.floor(Number(data.upgrades[key]));
+    }
+  }
+  return base;
+}
+
+function loadProgress() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PROGRESS_KEY) : null;
+    if (!raw) return emptyProgress();
+    return normalizeProgress(JSON.parse(raw));
+  } catch (e) {
+    return emptyProgress();
+  }
+}
+
+let PROGRESS = loadProgress();
+
+function saveProgress() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(PROGRESS));
+    }
+  } catch (e) { /* storage may be blocked: keep the memory copy */ }
+  return PROGRESS;
+}
+
+function progressIsLearned(id) {
+  return PROGRESS.learned.includes(id);
+}
+
+function progressLearnDrawing(id) {
+  if (!DRAWINGS[id] || progressIsLearned(id)) return false;
+  PROGRESS.learned.push(id);
+  saveProgress();
+  return true;
+}
+
+function progressMarkSeen(id) {
+  if (!DRAWINGS[id] || PROGRESS.seen.includes(id)) return;
+  PROGRESS.seen.push(id);
+  saveProgress();
+}
+
+function progressDrawingState(id) {
+  if (progressIsLearned(id)) return 'learned';
+  return PROGRESS.seen.includes(id) ? 'seen' : 'unknown';
+}
+
+function progressMarkInk(id) {
+  if (!id || PROGRESS.inksSeen.includes(id)) return;
+  PROGRESS.inksSeen.push(id);
+  saveProgress();
+}
+
+function progressInkSeen(id) {
+  return PROGRESS.inksSeen.includes(id);
+}
+
+function progressInkVisible(id) {
+  if (progressInkSeen(id)) return true;
+  return DRAWING_ORDER.some((key) => DRAWINGS[key].ink === id && progressIsLearned(key));
+}
+
+function progressHasPage(id) {
+  return PROGRESS.pages.includes(id);
+}
+
+// Learning a page: records the secret, learns the drawing and keeps the ledger.
+function progressLearnPage(id) {
+  if (!DRAWINGS[id]) return false;
+  if (!PROGRESS.pages.includes(id)) PROGRESS.pages.push(id);
+  if (!PROGRESS.secrets.includes(id)) PROGRESS.secrets.push(id);
+  if (!progressIsLearned(id)) PROGRESS.learned.push(id);
+  saveProgress();
+  return true;
+}
+
+function progressBank() {
+  return PROGRESS.bank;
+}
+
+function progressSetBank(value) {
+  PROGRESS.bank = Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : 0;
+  saveProgress();
+  return PROGRESS.bank;
+}
+
+function progressAddBank(value) {
+  const amount = Number.isFinite(Number(value)) ? Math.floor(Number(value)) : 0;
+  PROGRESS.bank = Math.max(0, PROGRESS.bank + amount);
+  saveProgress();
+  return PROGRESS.bank;
+}
+
+function progressUpgrade(id) {
+  return PROGRESS.upgrades[id] || 0;
+}
+
+function progressSetUpgrade(id, value) {
+  PROGRESS.upgrades[id] = Math.max(0, Math.floor(Number(value) || 0));
+  saveProgress();
+  return PROGRESS.upgrades[id];
+}
+
+// Listen to one game event. Every matching rule fires at most once, and its
+// reward is applied once. Returns the rules that just unlocked.
+function progressEvent(event, payload) {
+  const fresh = [];
+  const data = payload && typeof payload === 'object' ? payload : {};
+  for (const rule of ACHIEVEMENTS) {
+    if (rule.event !== event || PROGRESS.achievements.includes(rule.id)) continue;
+    let ok = false;
+    try {
+      ok = Boolean(rule.condition(data, PROGRESS));
+    } catch (e) {
+      ok = false;
+    }
+    if (!ok) continue;
+    PROGRESS.achievements.push(rule.id);
+    if (rule.reward) {
+      if (Number.isFinite(Number(rule.reward.bank))) PROGRESS.bank = Math.max(0, PROGRESS.bank + Math.floor(Number(rule.reward.bank)));
+      if (rule.reward.learn) progressLearnDrawing(rule.reward.learn);
+    }
+    fresh.push(rule);
+  }
+  if (fresh.length) saveProgress();
+  return fresh;
+}
+
+// ?unlock=all: learn every drawing, find every page and show every ink.
+function progressUnlockAll() {
+  for (const id of DRAWING_ORDER) {
+    if (!PROGRESS.learned.includes(id)) PROGRESS.learned.push(id);
+    if (!PROGRESS.seen.includes(id)) PROGRESS.seen.push(id);
+    if (!PROGRESS.pages.includes(id)) PROGRESS.pages.push(id);
+    if (!PROGRESS.secrets.includes(id)) PROGRESS.secrets.push(id);
+    const ink = DRAWINGS[id].ink;
+    if (!PROGRESS.inksSeen.includes(ink)) PROGRESS.inksSeen.push(ink);
+  }
+  saveProgress();
+  return PROGRESS;
+}
+
+function progressSnapshot() {
+  return {
+    learned: PROGRESS.learned.slice(),
+    seen: PROGRESS.seen.slice(),
+    secrets: PROGRESS.secrets.slice(),
+    pages: PROGRESS.pages.slice(),
+    achievements: PROGRESS.achievements.slice(),
+    bank: PROGRESS.bank,
+    upgrades: { ...PROGRESS.upgrades },
+    inksSeen: PROGRESS.inksSeen.slice(),
+    drawings: DRAWING_ORDER.map((id) => ({ id, state: progressDrawingState(id) })),
+  };
+}
+
+if (typeof location !== 'undefined' && /[?&]unlock=all(?:&|$)/.test(String(location.search || ''))) {
+  progressUnlockAll();
+}

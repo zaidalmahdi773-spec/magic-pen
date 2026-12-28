@@ -28,12 +28,20 @@ function zigzag(cx, cy) {
   return points;
 }
 
+// Task 04 tests exercise every drawing, so progress starts fully learned here.
+// The learning flow itself is covered by tests/progress.test.js.
+function unlocked(G) {
+  G.run('if (typeof progressUnlockAll === "function") progressUnlockAll()');
+  G.reset(1);
+  return G;
+}
+
 function level1() {
-  return loadStage({ dir: 'stage-v2', search: '?seed=1' });
+  return unlocked(loadStage({ dir: 'stage-v2', search: '?seed=1' }));
 }
 
 function level2(seed = 1) {
-  return loadStage({ dir: 'stage-v2', search: `?seed=${seed}&level=2` });
+  return unlocked(loadStage({ dir: 'stage-v2', search: `?seed=${seed}&level=2` }));
 }
 
 // Freeze the camera at camX by placing the hero at its exact camera target.
@@ -48,7 +56,7 @@ function freeze(G, camX) {
 {
   const G1 = level1();
   const G2 = level2();
-  const G9 = loadStage({ dir: 'stage-v2', search: '?seed=1&level=9' });
+  const G9 = unlocked(loadStage({ dir: 'stage-v2', search: '?seed=1&level=9' }));
   check(G1.run('LEVEL_ID') === 1, 'default level is 1');
   check(G2.run('LEVEL_ID') === 2, '?level=2 selects level 2');
   check(G9.run('LEVEL_ID') === 1, 'unknown ?level=9 falls back to level 1');

@@ -72,6 +72,12 @@ LEVELS.push(Object.freeze({
     { x: 4482, y: 326, type: 'heart' },
     { x: 4692, y: 302, type: 'ink' },
   ]),
+  // Sketchbook pages (task 09): the drawing they teach and its pickup spot.
+  pages: Object.freeze([
+    { id: 'rock', gesture: 'rock', x: 1240, y: 430 },
+    { id: 'shield', gesture: 'shield', x: 2740, y: 430 },
+    { id: 'strike', gesture: 'strike', x: 3690, y: 430 },
+  ]),
   // Enemy spawns: x, y (feet/top surface), patrol [min, max], optional hover anchor for flyers.
   enemySpawns: Object.freeze([
     // Zone 1 — بداية الدرب

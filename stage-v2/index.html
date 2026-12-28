@@ -393,6 +393,46 @@
       color: #a1a1aa;
     }
 
+    .devmenu #dev-book {
+      width: 100%;
+      margin-top: 8px;
+      padding: 7px 10px;
+      border: 1px solid #52525b;
+      border-radius: 9px;
+      background: #18181b;
+      color: #e7e5e4;
+      font: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* Sketchbook (task 09): one page per drawing with its three states. */
+    .sketchbook {
+      width: 420px;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+
+    .sketchbook li {
+      display: grid;
+      gap: 2px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid #3f3f46;
+      border-radius: 10px;
+      background: #18181b;
+      color: #e7e5e4;
+      font-size: 0.82rem;
+    }
+
+    .sketchbook li[data-state="learned"] { border-color: #4ade80; }
+    .sketchbook li[data-state="seen"] { border-color: #fbbf24; }
+    .sketchbook li[data-state="unknown"] { opacity: 0.65; }
+
+    .sketchbook .state {
+      font-weight: 700;
+    }
+
     /* Rotate-device prompt: hidden by default (desktop untouched). */
     .rotate-notice {
       display: none;
@@ -610,6 +650,12 @@
       <div class="devmenu" id="devmenu" hidden>
         <header><strong>قائمة التطوير</strong><button type="button" id="dev-close" aria-label="أغلق قائمة التطوير">✕</button></header>
         <ul id="dev-list"></ul>
+        <button type="button" id="dev-book">دفتر الرسومات</button>
+      </div>
+
+      <div class="devmenu sketchbook" id="sketchbook" hidden>
+        <header><strong>دفتر الرسومات</strong><button type="button" id="sketch-close" aria-label="أغلق الدفتر">✕</button></header>
+        <ul id="sketch-list"></ul>
       </div>
 
       <div class="overlay" id="overlay" hidden>
@@ -648,6 +694,7 @@
   <script src="levels/level1.js"></script>
   <script src="levels/level2.js"></script>
   <script src="data.js"></script>
+  <script src="progress.js"></script>
   <script src="audio.js"></script>
   <script src="ink-rig.js"></script>
   <script src="art.js"></script>

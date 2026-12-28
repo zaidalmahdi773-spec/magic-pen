@@ -2474,6 +2474,29 @@ function drawComboBadge(ctx, S) {
   ctx.restore();
 }
 
+// A sketchbook page: a small parchment with a golden seal.
+function drawPage(ctx, pg, time) {
+  const y = pg.y + Math.sin(time * 3 + pg.x * 0.05) * 4;
+  ctx.save();
+  ctx.translate(pg.x, y);
+  ctx.rotate(Math.sin(time * 2 + pg.x * 0.01) * 0.06);
+  ctx.shadowColor = 'rgba(251,191,36,0.55)'; ctx.shadowBlur = 14;
+  ctx.fillStyle = '#fbf9f2'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-13, -17, 26, 34, 4) : ctx.rect(-13, -17, 26, 34);
+  ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(120,113,108,0.75)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(-8, -9); ctx.lineTo(8, -9);
+  ctx.moveTo(-8, -3); ctx.lineTo(8, -3);
+  ctx.moveTo(-8, 3); ctx.lineTo(8, 3);
+  ctx.moveTo(-8, 9); ctx.lineTo(4, 9);
+  ctx.stroke();
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath(); ctx.arc(9, 11, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 function drawHud(ctx, S) {
   const W = VIEW.width;
   const p = S.hero;
@@ -2627,6 +2650,32 @@ function drawHud(ctx, S) {
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  // A page tracing: hold the world and show the guide shape and the count.
+  if (S.trace) {
+    const data = typeof DRAWINGS !== 'undefined' && DRAWINGS[S.trace.id] ? DRAWINGS[S.trace.id] : null;
+    const boxW = 380, boxH = 210;
+    const bx = (W - boxW) / 2, by = 176;
+    ctx.save();
+    ctx.fillStyle = 'rgba(17,17,19,0.94)';
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2;
+    roundRectPath(ctx, bx, by, boxW, boxH, 16); ctx.fill(); ctx.stroke();
+    ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fde68a'; ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
+    ctx.fillText(`تتبع: ${data ? data.label : S.trace.gesture}`, W / 2, by + 24);
+    ctx.fillStyle = '#e7e5e4'; ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+    ctx.fillText(`${S.trace.reps} من ${S.trace.need} — ارسم الشكل بخط واحد`, W / 2, by + 46);
+    const gx = bx + 40, gy = by + 62, gw = boxW - 80, gh = boxH - 84;
+    ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    const path = data && data.path ? data.path : [[0.2, 0.7], [0.8, 0.3]];
+    path.forEach(([px, py], i) => {
+      const x = gx + px * gw, y = gy + py * gh;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
   }
 
   // Toast chip.

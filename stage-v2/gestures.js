@@ -256,7 +256,7 @@ function classifyStroke(points, context, ink) {
     if (extra.noTarget) {
       return { ...base, ...extra, kind: gesture.id, ink: gesture.ink, label: 'لا هدف', cost: 0 };
     }
-    const info = { ...base, ...extra, kind: gesture.id, ink: gesture.ink };
+    const info = { ...base, ...extra, kind: gesture.id, ink: gesture.ink, label: gesture.label };
     info.cost = gesture.cost(m, info);
     return info;
   }

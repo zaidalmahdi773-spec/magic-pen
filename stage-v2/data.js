@@ -151,6 +151,13 @@ const DRAW = Object.freeze({
 });
 
 
+// Pending confirmation: a tap (under 12px and 300ms) casts the drawing, the
+// X box or Esc cancels it, and a new drawing replaces it.
+const PENDING_UI = Object.freeze({
+  x: VIEW.width - 48, y: 16, w: 34, h: 34,
+  move: 12, time: 300,
+});
+
 // Feel layer: visual-only pacing. hitStop slows the simulation briefly, so the
 // golden fingerprints move only when these numbers change on purpose.
 const FEEL = Object.freeze({

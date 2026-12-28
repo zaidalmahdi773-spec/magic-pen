@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadStage } = require('./helpers/stage-harness.js');
+const { CANVAS_RECT } = require('./helpers/harness.js');
 const { makeAsserter } = require('./helpers/assert.js');
 
 const asserter = makeAsserter('gestures');
@@ -148,6 +149,127 @@ check(result.ghosts.every((g) => g && g.kind === 'slash' && g.noTarget && g.cost
   for (let i = 0; i < 17; i++) flat.push({ x: 200 + i * 8, y: 250 });
   const ghost = G2.stroke(flat, { ink: 'magic' });
   check(ghost.reason === 'no_target' && ghost.cost === 0, 'a no-target slash is rejected and free');
+}
+
+// ---------- pending drawing: ghost, tap to confirm, X or Esc to cancel ----------
+function pointer(G, type, x, y) {
+  G.canvas.dispatch(type, {
+    pointerId: 1,
+    button: 0,
+    clientX: CANVAS_RECT.left + (x / 960) * CANVAS_RECT.width,
+    clientY: CANVAS_RECT.top + (y / 540) * CANVAS_RECT.height,
+    preventDefault() {},
+  });
+}
+
+function drawAt(G, points) {
+  pointer(G, 'pointerdown', points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) pointer(G, 'pointermove', points[i].x, points[i].y);
+  const last = points[points.length - 1];
+  pointer(G, 'pointerup', last.x, last.y);
+}
+
+function linePoints(x1, y1, x2, y2, count = 21) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    out.push({ x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
+  }
+  return out;
+}
+
+function circlePoints(cx, cy, r, count = 25) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const a = (i / (count - 1)) * Math.PI * 2;
+    out.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+  }
+  return out;
+}
+
+{
+  const P = loadStage({ seed: 1, dir: 'stage-v2' });
+  P.reset(1);
+  P.run('S.inks.env = 100; S.enemies.forEach((e) => { e.x = 3000; }); selectInk("env")');
+
+  // The ghost is live while drawing: name and cost are already known.
+  pointer(P, 'pointerdown', 300, 300);
+  pointer(P, 'pointermove', 360, 300);
+  pointer(P, 'pointermove', 420, 300);
+  const live = P.run('S.strokePreview && { kind: S.strokePreview.kind, cost: S.strokePreview.cost, label: S.strokePreview.label }');
+  check(live && live.kind === 'bridge' && live.cost >= 10 && live.label === 'سطح صلب', 'the live ghost shows the element name and cost');
+  pointer(P, 'pointerup', 420, 300);
+
+  let state = P.state();
+  check(state.pending && state.pending.kind === 'bridge', 'release stores a pending bridge');
+  check(state.bridges === 0 && state.inks.env === 100, 'release does not cast and spends no ink');
+  pointer(P, 'pointerdown', 500, 200);
+  pointer(P, 'pointerup', 501, 201);
+  state = P.state();
+  check(state.pending === null, 'a short tap clears the pending drawing');
+  check(state.inks.env < 100 && state.powers.casts.length === 1, 'the tap spends the env ink and starts the cast');
+  P.step(14, 1 / 60);
+  check(P.state().bridges === 1, 'the confirmed bridge becomes solid after settle');
+}
+
+{
+  const P = loadStage({ seed: 1, dir: 'stage-v2' });
+  P.run('S.inks.env = 100; selectInk("env")');
+  drawAt(P, linePoints(300, 300, 420, 300));
+  const x = P.run('PENDING_UI.x + 10');
+  const y = P.run('PENDING_UI.y + 10');
+  pointer(P, 'pointerdown', x, y);
+  pointer(P, 'pointerup', x, y);
+  let state = P.state();
+  check(state.pending === null, 'the X box cancels the drawing');
+  check(state.inks.env === 100 && state.powers.casts.length === 0, 'cancelling with X spends no ink');
+
+  drawAt(P, linePoints(300, 300, 420, 300));
+  P.run('handleMetaKey("Escape")');
+  state = P.state();
+  check(state.pending === null && state.status === 'playing', 'Escape cancels the drawing without pausing');
+  check(state.inks.env === 100, 'Escape spends no ink');
+}
+
+{
+  const P = loadStage({ seed: 1, dir: 'stage-v2' });
+  P.run('S.inks.env = 100; selectInk("env")');
+  drawAt(P, linePoints(300, 300, 420, 300));
+  check(P.state().pending.kind === 'bridge', 'first drawing is pending');
+  drawAt(P, linePoints(600, 260, 600, 380));
+  let state = P.state();
+  check(state.pending && state.pending.kind === 'wall', 'a new drawing replaces the pending one');
+  check(state.bridges === 0 && state.inks.env === 100, 'replacing the pending drawing spends no ink');
+
+  // Changing the ink drops the pending drawing.
+  P.elements['ink-magic'].click();
+  state = P.state();
+  check(state.pending === null && state.inkSelected === 'magic', 'changing the ink cancels the pending drawing');
+}
+
+{
+  const P = loadStage({ seed: 1, dir: 'stage-v2' });
+  P.run('S.enemies[0].x = 500; S.enemies[0].y = 462; S.enemies[0].state = "idle"; S.camX = 0; S.inks.magic = 100');
+  drawAt(P, linePoints(400, 420, 580, 420));
+  check(P.state().pending && P.state().pending.kind === 'slash', 'a line across the enemy is a pending slash');
+  P.run('S.enemies[0].x = 3000');
+  pointer(P, 'pointerdown', 200, 200);
+  pointer(P, 'pointerup', 200, 200);
+  P.step(14, 1 / 60);
+  check(P.state().powers.slashes.length === 1, 'the fixed slash type survives an enemy moving after release');
+}
+
+{
+  const P = loadStage({ seed: 1, dir: 'stage-v2' });
+  P.run('S.inks.magic = 100; S.enemies.forEach((e) => { e.x = 3000; })');
+  drawAt(P, linePoints(200, 250, 340, 250));
+  let state = P.state();
+  check(state.pending && state.pending.noTarget && state.pending.cost === 0, 'a slash with no target is a gray ghost with no cost');
+  check(state.pending && state.pending.label === 'لا هدف', 'the gray ghost says "لا هدف"');
+  pointer(P, 'pointerdown', 500, 200);
+  pointer(P, 'pointerup', 500, 200);
+  state = P.state();
+  check(state.pending === null && state.inks.magic === 100 && state.powers.casts.length === 0, 'tapping a no-target ghost casts nothing and spends nothing');
 }
 
 asserter.summary();

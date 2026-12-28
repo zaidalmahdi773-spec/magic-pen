@@ -2083,19 +2083,28 @@ const POWER_META = Object.freeze({
 });
 
 function drawStroke(ctx, S) {
-  if (!S.stroke || S.stroke.points.length < 2) return;
-  const pts = S.stroke.points;
-  const preview = S.strokePreview;
-  const meta = preview ? POWER_META[preview.kind] : null;
-  const cost = meta && preview ? meta.cost(preview) : 0;
-  const affordable = !meta || S.ink >= cost;
-  const goldInk = Boolean(preview && preview.gold);
-  const baseColor = meta ? (affordable ? (goldInk ? '#b45309' : meta.color) : '#b91c1c') : '#1c1917';
-  const glowColor = meta ? (affordable ? (goldInk ? '#fbbf24' : meta.glow) : '#ef4444') : '#78716c';
+  let pts = null;
+  let preview = null;
+  if (S.stroke && S.stroke.points.length >= 2) {
+    pts = S.stroke.points;
+    preview = S.strokePreview;
+  } else if (S.pending && S.pending.points.length >= 2) {
+    pts = S.pending.points;
+    preview = S.pending.power;
+  }
+  if (!pts) return;
+  const inkId = preview && preview.ink ? preview.ink : S.inkSelected;
+  const ink = INKS[inkId] || INKS.magic;
+  const meta = preview && !preview.noTarget ? POWER_META[preview.kind] : null;
+  const cost = preview ? (preview.cost === undefined ? (meta ? meta.cost(preview) : 0) : preview.cost) : 0;
+  const affordable = cost === 0 || inkAmount(inkId) >= cost;
+  const ghost = !preview || preview.noTarget;
+  const baseColor = ghost ? '#6b7280' : (affordable ? ink.color : '#b91c1c');
+  const glowColor = ghost ? '#9ca3af' : (affordable ? ink.glow : '#ef4444');
 
   ctx.save();
   // Ghost world preview before the player lifts their finger/mouse!
-  if (preview) {
+  if (preview && preview.kind) {
     ctx.save();
     ctx.globalAlpha = affordable ? 0.52 : 0.35;
     if (preview.kind === 'bridge') {
@@ -2161,23 +2170,50 @@ function drawStroke(ctx, S) {
   }
 
   // Start ink bead.
-  ctx.fillStyle = '#fbbf24';
+  ctx.fillStyle = glowColor;
   ctx.beginPath(); ctx.arc(pts[0].x, pts[0].y, 4.5, 0, Math.PI * 2); ctx.fill();
 
-  // Compact power name pill floating cleanly near the active brush tip.
+  // Element name and cost, next to the brush tip.
   const tip = pts[pts.length - 1];
-  if (meta) {
-    const txt = affordable ? `${goldInk ? 'ذهبي ' : ''}${meta.label} (${cost})` : `حبر قليل (${cost})`;
+  const name = preview
+    ? (preview.noTarget ? 'لا هدف' : (preview.label || (meta && meta.label) || 'غير مفهوم'))
+    : 'غير مفهوم';
+  const txt = ghost ? name : `${name} (${cost})`;
+  ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
+  const tw = ctx.measureText(txt).width + 20;
+  const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
+  const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
+  ctx.fillStyle = ghost ? 'rgba(87,83,78,0.92)' : (affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)');
+  ctx.strokeStyle = glowColor; ctx.lineWidth = 1.6;
+  roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText(txt, tx + tw / 2, ty + 12.5);
+
+  if (S.pending) {
+    const box = PENDING_UI;
+    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, box.x, box.y, box.w, box.h, 9);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px Tahoma, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✕', box.x + box.w / 2, box.y + box.h / 2 + 1);
+
+    const hint = 'انقر على اللوحة للتأكيد • Esc أو ✕ للإلغاء';
     ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
-    const tw = ctx.measureText(txt).width + 20;
-    const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
-    const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
-    ctx.fillStyle = affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)';
-    ctx.strokeStyle = glowColor; ctx.lineWidth = 1.6;
-    roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.direction = 'rtl';
-    ctx.fillText(txt, tx + tw / 2, ty + 12.5);
+    const hw = ctx.measureText(hint).width + 24;
+    const hx = clamp(VIEW.width / 2 - hw / 2, 10, VIEW.width - hw - 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.strokeStyle = ink.glow;
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, hx, 158, hw, 26, 13);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(hint, hx + hw / 2, 171);
   }
   ctx.restore();
 }

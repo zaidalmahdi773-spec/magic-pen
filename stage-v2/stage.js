@@ -86,6 +86,8 @@ const S = {
   bolts: [],
   stroke: null,
   strokePreview: null,
+  pending: null,
+  pointerStart: null,
   combo: 0,
   maxCombo: 0,
   comboTimer: 0,
@@ -143,6 +145,8 @@ function inkIsUnlocked(id) {
 function selectInk(id) {
   if (!inkIsUnlocked(id) || S.inkSelected === id) return S.inkSelected;
   S.inkSelected = id;
+  // A pending drawing belongs to the ink it was drawn with.
+  if (S.pending && typeof cancelPending === 'function') cancelPending();
   if (typeof updateInkUi === 'function') updateInkUi();
   return S.inkSelected;
 }
@@ -175,6 +179,14 @@ function handleMetaKey(code) {
   if (code === 'KeyR') {
     hideOverlay();
     resetLevel();
+    return;
+  }
+  if (code === 'Escape' && S.pending) {
+    cancelPending();
+    return;
+  }
+  if (code === 'Escape' && devMenuEl && devMenuEl.hidden === false) {
+    closeDevMenu();
     return;
   }
   if (code === 'KeyP' || code === 'Escape') {
@@ -454,39 +466,111 @@ function addStrokePoint(pt) {
   S.strokePreview = classifyStroke(stroke.points, null, S.inkSelected);
 }
 
+function nowMs() {
+  return typeof performance !== 'undefined' && performance && typeof performance.now === 'function'
+    ? performance.now() : Date.now();
+}
+
+function isPendingCancel(pt) {
+  return Boolean(pt) && pt.x >= PENDING_UI.x && pt.x <= PENDING_UI.x + PENDING_UI.w &&
+    pt.y >= PENDING_UI.y && pt.y <= PENDING_UI.y + PENDING_UI.h;
+}
+
+function cancelPending() {
+  S.pending = null;
+  S.pointerStart = null;
+  S.stroke = null;
+  S.strokePreview = null;
+}
+
 canvas.addEventListener('pointerdown', (event) => {
   if (S.status !== 'playing' || event.button > 0) return;
   if (typeof AudioFx !== 'undefined') AudioFx.unlock();
   event.preventDefault();
+  const pt = canvasPoint(event);
+  if (S.pending) {
+    if (isPendingCancel(pt)) { cancelPending(); return; }
+    // A tap confirms the pending drawing; a drag replaces it below.
+    S.pointerStart = { x: pt.x, y: pt.y, t: nowMs() };
+    return;
+  }
   if (typeof canvas.setPointerCapture === 'function') {
     try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
   }
-  const pt = canvasPoint(event);
+  S.pointerStart = null;
   S.stroke = { points: [pt] };
   S.strokePreview = null;
 });
 
 canvas.addEventListener('pointermove', (event) => {
+  if (!S.stroke && S.pending && S.pointerStart) {
+    const pt = canvasPoint(event);
+    if (Math.hypot(pt.x - S.pointerStart.x, pt.y - S.pointerStart.y) >= PENDING_UI.move) {
+      const start = S.pointerStart;
+      S.pending = null;
+      S.pointerStart = null;
+      if (typeof canvas.setPointerCapture === 'function') {
+        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
+      }
+      S.stroke = { points: [{ x: start.x, y: start.y, t: S.time }] };
+      S.strokePreview = null;
+      addStrokePoint(pt);
+    }
+    return;
+  }
   if (!S.stroke) return;
   event.preventDefault();
   addStrokePoint(canvasPoint(event));
 });
 
+// Releasing the finger keeps the drawing pending with its type already fixed.
 function endStroke() {
   const stroke = S.stroke;
   S.stroke = null;
   S.strokePreview = null;
+  S.pointerStart = null;
   if (!stroke || S.status !== 'playing') return;
+  if (stroke.points.length < 2) return;
   const power = classifyStroke(stroke.points, buildStrokeContext(stroke.points), S.inkSelected);
-  if (!power) {
-    if (stroke.points.length > 2) S.toast = { text: 'ارسم خطًا أفقيًا أو عموديًا أو مائلًا أو دائرة أو خربشة', t: 0 };
-    return;
-  }
-  castPower(power.kind, power);
+  S.pending = {
+    points: stroke.points,
+    power,
+    kind: power ? power.kind : null,
+    cost: power ? power.cost : 0,
+    age: 0,
+  };
 }
 
-canvas.addEventListener('pointerup', endStroke);
-canvas.addEventListener('pointercancel', () => { S.stroke = null; S.strokePreview = null; });
+function confirmPending() {
+  if (!S.pending) return false;
+  const pending = S.pending;
+  if (!pending.power || pending.power.noTarget) {
+    S.pending = null;
+    S.toast = {
+      text: pending.power && pending.power.noTarget ? 'لا هدف — أعد الرسم' : 'غير مفهوم — أعد الرسم',
+      t: 0,
+    };
+    return false;
+  }
+  const accepted = castPower(pending.power.kind, pending.power);
+  if (accepted) S.pending = null;
+  return accepted;
+}
+
+canvas.addEventListener('pointerup', (event) => {
+  const start = S.pointerStart;
+  S.pointerStart = null;
+  if (S.stroke) { endStroke(); return; }
+  if (!S.pending || !start) return;
+  const pt = canvasPoint(event);
+  const moved = Math.hypot(pt.x - start.x, pt.y - start.y);
+  if (moved < PENDING_UI.move && nowMs() - start.t < PENDING_UI.time) confirmPending();
+});
+canvas.addEventListener('pointercancel', () => {
+  S.stroke = null;
+  S.strokePreview = null;
+  S.pointerStart = null;
+});
 canvas.addEventListener('pointerleave', () => { if (S.stroke && S.stroke.points.length > 1) endStroke(); });
 
 function pointToSegmentDist(px, py, x1, y1, x2, y2) {
@@ -1258,6 +1342,8 @@ function resetLevel() {
   S.inkSpent = 0;
   S.stroke = null;
   S.strokePreview = null;
+  S.pending = null;
+  S.pointerStart = null;
   S.combo = 0;
   S.maxCombo = 0;
   S.comboTimer = 0;
@@ -2719,6 +2805,13 @@ window.__stage = {
         damageTaken: p.damageTaken, maxCombo: S.maxCombo, powerHits: S.powerHits,
         inkSpent: S.inkSpent || 0, time: S.elapsed, rank: computeRank(),
       },
+      pending: S.pending ? {
+        kind: S.pending.kind,
+        label: S.pending.power ? S.pending.power.label : 'غير مفهوم',
+        ink: S.pending.power ? S.pending.power.ink : S.inkSelected,
+        cost: S.pending.cost,
+        noTarget: Boolean(S.pending.power && S.pending.power.noTarget),
+      } : null,
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
       ink: S.ink, inks: { ...S.inks }, inkSelected: S.inkSelected, command: S.command,
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,

@@ -251,4 +251,43 @@ function inkCost(G, kind, points) {
   check(G.state().inks.magic < before && G.state().inks.env === 100, 'a magic drawing leaves the env ink alone');
 }
 
+// ---------- 11. ink buttons, keys, dev menu and the centred HUD ----------
+{
+  const G = fresh();
+  const click = (id) => G.elements[id].click();
+  check(G.elements['inkbar'].attributes['data-side'] === 'left', 'the ink column starts on the left');
+  check(G.elements['ink-magic'].attributes['aria-pressed'] === 'true', 'the magic ink is selected at boot');
+  check(G.elements['ink-tool'].attributes['aria-disabled'] === 'true', 'the locked tool ink is marked disabled');
+  click('ink-env');
+  check(G.state().inkSelected === 'env', 'a click on an ink button selects that ink');
+  click('ink-tool');
+  check(G.state().inkSelected === 'env', 'a click on a locked ink changes nothing');
+  click('btn-ink-side');
+  check(G.run('S.inkBarSide') === 'right' && G.elements['inkbar'].attributes['data-side'] === 'right', 'the side button moves the column to the right');
+  click('btn-ink-side');
+  check(G.run('S.inkBarSide') === 'left', 'the side button moves it back');
+
+  G.run('handleMetaKey("Digit1")');
+  check(G.state().inkSelected === 'magic', 'key 1 selects the magic ink');
+  G.run('handleMetaKey("Digit2")');
+  check(G.state().inkSelected === 'env', 'key 2 selects the env ink');
+  G.run('handleMetaKey("Digit3")');
+  check(G.state().inkSelected === 'env', 'key 3 cannot pick a locked ink');
+
+  // Pressing a button never starts a drawing.
+  G.step(1, 1 / 60);
+  click('ink-magic');
+  check(G.run('S.stroke === null'), 'an ink button does not start a stroke');
+
+  check(G.elements['ink-count-magic'].textContent === String(Math.floor(G.state().inks.magic)), 'the button shows its own counter');
+
+  // The black dev button stops the game and opens an empty menu.
+  click('btn-dev');
+  check(G.state().status === 'paused', 'the dev button stops the game');
+  check(G.elements['devmenu'].hidden === false, 'the dev button opens the dev menu');
+  check(G.elements['dev-list'].textContent === '', 'the dev menu is empty');
+  click('dev-close');
+  check(G.state().status === 'playing' && G.elements['devmenu'].hidden === true, 'the dev menu closes and the game resumes');
+}
+
 asserter.summary();

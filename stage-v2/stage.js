@@ -76,6 +76,9 @@ const S = {
   stains: [],
   moversPos: [],
   ink: INK.max,
+  inks: null,
+  inkSelected: 'magic',
+  inkBarSide: 'left',
   command: 'forward', // 'forward' | 'back' | 'stop'
   bridges: [],
   walls: [],
@@ -183,6 +186,13 @@ function handleMetaKey(code) {
     toggleAudioMute();
     return;
   }
+  const inkKey = /^Digit([1-4])$/.exec(code);
+  if (inkKey) {
+    const id = INK_ORDER[Number(inkKey[1]) - 1];
+    if (inkIsUnlocked(id)) { selectInk(id); updateInkUi(); }
+    else S.toast = { text: `${INKS[id].name} مقفل الآن`, t: 0 };
+    return;
+  }
   if (code === 'ArrowRight' || code === 'KeyD') { setCommand('forward'); return; }
   if (code === 'ArrowLeft' || code === 'KeyA') { setCommand('back'); return; }
   if (code === 'ArrowDown' || code === 'KeyS') { setCommand('stop'); return; }
@@ -198,6 +208,7 @@ function pauseGame() {
 function resumeGame() {
   if (S.status !== 'paused') return;
   hideOverlay();
+  if (devMenuEl) devMenuEl.hidden = true;
   S.status = 'playing';
 }
 
@@ -324,6 +335,68 @@ if (btnForward) btnForward.addEventListener('click', () => { if (typeof AudioFx 
 if (btnBack) btnBack.addEventListener('click', () => { if (typeof AudioFx !== 'undefined') AudioFx.unlock(); setCommand('back'); });
 if (btnStop) btnStop.addEventListener('click', () => { if (typeof AudioFx !== 'undefined') AudioFx.unlock(); setCommand('stop'); });
 if (btnMute) btnMute.addEventListener('click', toggleAudioMute);
+
+// ---------- ink buttons, keys 1-4 and the empty dev menu ----------
+const inkBarEl = document.getElementById('inkbar');
+const btnInkSide = document.getElementById('btn-ink-side');
+const btnDev = document.getElementById('btn-dev');
+const devMenuEl = document.getElementById('devmenu');
+const devCloseEl = document.getElementById('dev-close');
+const devListEl = document.getElementById('dev-list');
+const INK_BUTTONS = {};
+for (const id of INK_ORDER) {
+  INK_BUTTONS[id] = {
+    button: document.getElementById('ink-' + id),
+    count: document.getElementById('ink-count-' + id),
+  };
+}
+
+function updateInkUi() {
+  if (inkBarEl) inkBarEl.setAttribute('data-side', S.inkBarSide);
+  for (const id of INK_ORDER) {
+    const slot = INK_BUTTONS[id];
+    if (!slot) continue;
+    const value = Math.floor(inkAmount(id));
+    if (slot.count && slot.count.textContent !== String(value)) slot.count.textContent = String(value);
+    if (slot.button) {
+      slot.button.setAttribute('aria-pressed', String(S.inkSelected === id));
+      slot.button.setAttribute('aria-disabled', String(!inkIsUnlocked(id)));
+    }
+  }
+}
+
+for (const id of INK_ORDER) {
+  const slot = INK_BUTTONS[id];
+  if (!slot || !slot.button) continue;
+  slot.button.addEventListener('click', () => {
+    if (!inkIsUnlocked(id)) { S.toast = { text: `${INKS[id].name} مقفل الآن`, t: 0 }; return; }
+    selectInk(id);
+    updateInkUi();
+  });
+}
+
+if (btnInkSide) {
+  btnInkSide.addEventListener('click', () => {
+    S.inkBarSide = S.inkBarSide === 'right' ? 'left' : 'right';
+    updateInkUi();
+  });
+}
+
+// The black dev button stops the game and opens an empty dev menu.
+function openDevMenu() {
+  S.status = 'paused';
+  S.overlayOpen = null;
+  if (overlayEl) overlayEl.hidden = true;
+  if (devMenuEl) devMenuEl.hidden = false;
+}
+
+function closeDevMenu() {
+  if (devMenuEl) devMenuEl.hidden = true;
+  if (S.status === 'paused') { S.status = 'playing'; S.overlayOpen = null; }
+}
+
+if (btnDev) btnDev.addEventListener('click', openDevMenu);
+if (devCloseEl) devCloseEl.addEventListener('click', closeDevMenu);
 
 // ---------- combo & ground ink stains ----------
 function registerCombo(amount = 1) {
@@ -1170,6 +1243,7 @@ function resetLevel() {
   S.banner = null;
   S.toast = null;
   resetInks();
+  updateInkUi();
   S.command = 'forward';
   S.bridges = [];
   S.walls = [];
@@ -2547,6 +2621,7 @@ function frame(timestamp) {
   lastTimestamp = timestamp;
   update(dt);
   render();
+  updateInkUi();
 }
 
 let lastTimestamp = 0;

@@ -2362,54 +2362,18 @@ const AI_MODE_CHIPS = Object.freeze({
   stop: { text: 'متوقّف', fill: 'rgba(180,83,9,0.92)', edge: '#fbbf24' },
 });
 
-function drawInkHud(ctx, S) {
-  const ink = S.ink / INK.max;
-  ctx.save();
-  ctx.fillStyle = 'rgba(17,17,19,0.88)';
-  ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
-  roundRectPath(ctx, 14, 76, 214, 28, 10); ctx.fill(); ctx.stroke();
-
-  // Explicitly lock LTR for label/bar/number geometry so Arabic RTL never reverses them.
-  ctx.direction = 'ltr';
-  ctx.font = 'bold 10.5px Tahoma, Arial, sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#e7e5e4';
-  ctx.fillText('الحبر', 24, 90.5);
-
-  drawBar(ctx, 64, 85.5, 118, 9, ink, '#6d28d9', '#c084fc', S.ink >= INK.costMax);
-  // Subtle affordability tick marks for the cheapest and the priciest draw.
-  ctx.fillStyle = 'rgba(255,255,255,0.35)';
-  ctx.fillRect(64 + 118 * (INK.costMin / 100), 85.5, 1.2, 9);
-  ctx.fillRect(64 + 118 * (INK.costMax / 100), 85.5, 1.2, 9);
-
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#ddd6fe';
-  ctx.fillText(String(Math.floor(S.ink)), 218, 90.5);
-
-  // Live Hero AI state badge!
-  const modeKey = S.command === 'stop' ? 'stop' : (S.hero.aiMode || S.command);
-  const chip = AI_MODE_CHIPS[modeKey] || AI_MODE_CHIPS.forward;
-  ctx.fillStyle = chip.fill; ctx.strokeStyle = chip.edge;
-  roundRectPath(ctx, 236, 76, 82, 28, 10); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-  ctx.direction = 'rtl'; ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
-  ctx.fillText(chip.text, 277, 90.5);
-  ctx.restore();
-}
-
 function drawComboBadge(ctx, S) {
   if (!S.combo || S.combo < 2) return;
   const pop = S.comboPop > 0 ? 1 + 0.25 * clamp01(S.comboPop / 0.2) : 1;
   const tierColor = S.combo >= 12 ? '#f43f5e' : S.combo >= 7 ? '#fbbf24' : S.combo >= 4 ? '#38bdf8' : '#e2e8f0';
   ctx.save();
-  ctx.translate(VIEW.width - 112, 96);
+  ctx.translate(VIEW.width / 2, 122);
   ctx.scale(pop, pop);
   ctx.fillStyle = 'rgba(15,23,42,0.88)';
   ctx.strokeStyle = tierColor; ctx.lineWidth = 2;
-  roundRectPath(ctx, -64, -18, 128, 36, 12); ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, -64, -15, 128, 30, 12); ctx.fill(); ctx.stroke();
   ctx.direction = 'ltr';
-  ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
+  ctx.font = 'bold 14px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = tierColor;
   ctx.fillText(`${S.combo}x COMBO`, 0, 1);
@@ -2421,55 +2385,62 @@ function drawHud(ctx, S) {
   const p = S.hero;
   const time = S.time;
 
-  drawInkHud(ctx, S);
   drawComboBadge(ctx, S);
 
-  // Player panel (left).
+  // Player panel, top centre: health, energy and the live hero intent.
+  const hudX = (W - 380) / 2;
   ctx.save();
   ctx.fillStyle = 'rgba(17,17,19,0.88)';
   ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
-  roundRectPath(ctx, 14, 12, 304, 58, 12); ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, hudX, 4, 380, 56, 12); ctx.fill(); ctx.stroke();
   const hpRatio = p.hp / HERO.maxHp;
   const low = hpRatio <= 0.3;
-  drawBar(ctx, 26, 21, 280, 14, hpRatio, low ? '#b91c1c' : '#1d4ed8', low ? '#ef4444' : '#60a5fa', low && Math.sin(time * 10) > 0);
+  drawBar(ctx, hudX + 12, 12, 272, 14, hpRatio, low ? '#b91c1c' : '#1d4ed8', low ? '#ef4444' : '#60a5fa', low && Math.sin(time * 10) > 0);
   ctx.direction = 'rtl';
   ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 3;
   const hpText = `الصحة ${Math.ceil(p.hp)}`;
-  ctx.strokeText(hpText, 36, 28.5); ctx.fillText(hpText, 36, 28.5);
-  // Shield hit indicator pips inside top-right corner of HP panel!
+  ctx.strokeText(hpText, hudX + 22, 19.5); ctx.fillText(hpText, hudX + 22, 19.5);
   if (p.shieldHits > 0) {
     for (let i = 0; i < p.shieldHits; i++) {
       ctx.fillStyle = '#38bdf8';
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.arc(294 - i * 14, 28, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hudX + 268 - i * 14, 19, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     }
   }
   const focusReady = p.focus >= HERO.specialCost;
-  drawBar(ctx, 26, 43, 280, 11, p.focus / HERO.maxFocus, '#b45309', '#fbbf24', focusReady && p.specialCooldown <= 0);
+  drawBar(ctx, hudX + 12, 34, 272, 11, p.focus / HERO.maxFocus, '#b45309', '#fbbf24', focusReady && p.specialCooldown <= 0);
   ctx.fillStyle = focusReady ? '#fef3c7' : '#d6d3d1';
   const focusText = `الطاقة ${Math.floor(p.focus)}`;
   ctx.font = 'bold 10px Tahoma, Arial, sans-serif';
-  ctx.strokeText(focusText, 36, 49); ctx.fillText(focusText, 36, 49);
+  ctx.strokeText(focusText, hudX + 22, 40); ctx.fillText(focusText, hudX + 22, 40);
+  // Live Hero AI state badge.
+  const modeKey = S.command === 'stop' ? 'stop' : (p.aiMode || S.command);
+  const chip = AI_MODE_CHIPS[modeKey] || AI_MODE_CHIPS.forward;
+  ctx.fillStyle = chip.fill; ctx.strokeStyle = chip.edge;
+  roundRectPath(ctx, hudX + 292, 12, 76, 32, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  ctx.font = 'bold 11px Tahoma, Arial, sans-serif';
+  ctx.fillText(chip.text, hudX + 330, 28.5);
   ctx.restore();
 
-  // Enemies + time panel (right).
+  // Enemies + time panel: same centre row as the mini map.
   ctx.save();
   ctx.fillStyle = 'rgba(17,17,19,0.88)';
   ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
-  roundRectPath(ctx, W - 14 - 196, 12, 196, 58, 12); ctx.fill(); ctx.stroke();
+  roundRectPath(ctx, 522, 66, 196, 40, 10); ctx.fill(); ctx.stroke();
   ctx.direction = 'rtl';
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 13px Tahoma, Arial, sans-serif';
+  ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
   ctx.fillStyle = '#fecaca';
-  ctx.fillText(`الأعداء: ${S.enemiesAlive} / ${S.enemiesTotal}`, W - 28, 29);
+  ctx.fillText(`الأعداء: ${S.enemiesAlive} / ${S.enemiesTotal}`, 706, 78);
   ctx.fillStyle = '#e7e5e4';
-  ctx.fillText(`الزمن: ${formatTime(S.elapsed)}`, W - 28, 51);
+  ctx.fillText(`الزمن: ${formatTime(S.elapsed)}`, 706, 96);
   ctx.restore();
 
   // Mini map (centre) — now shows drawn bridges & walls too!
-  const mx = 330, my = 12, mw = 300, mh = 46;
+  const mx = 243, my = 66, mw = 270, mh = 40;
   ctx.save();
   ctx.fillStyle = 'rgba(17,17,19,0.88)';
   ctx.strokeStyle = 'rgba(120,113,108,0.55)'; ctx.lineWidth = 1.5;
@@ -2479,7 +2450,7 @@ function drawHud(ctx, S) {
   ctx.font = 'bold 10px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'right'; ctx.textBaseline = 'top';
   ctx.fillText('خريطة المرحلة', mx + mw - 12, my + 6);
-  const sx = mx + 12, sw = mw - 24, sy = my + 31;
+  const sx = mx + 12, sw = mw - 24, sy = my + 27;
   const mapX = (wx) => sx + (wx / WORLD.width) * sw;
   ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + sw, sy); ctx.stroke();

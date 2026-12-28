@@ -137,7 +137,7 @@ const INK = Object.freeze({
 // Drawing model (task 15): shape classification, settle timing, gold ink and
 // the rock. All numbers for the drawing live here.
 const DRAW = Object.freeze({
-  minLength: 60, hudBand: 104,
+  minLength: 60, hudBand: 146,
   minWidth: 70, minHeight: 60, minArea: 700,
   closeGap: 16, closeRatio: 0.22, tightClose: 0.07,
   smoothness: 0.9, smoothMin: 90,

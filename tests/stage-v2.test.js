@@ -171,11 +171,11 @@ function inkCost(G, kind, points) {
     check(longCost > shortCost, `longer line costs more (${shortCost} -> ${longCost})`);
     check(shortCost >= 10 && longCost <= 40, `cost stays between 10 and 40 (${shortCost}, ${longCost})`);
   }
-  G.run('S.ink = 100');
+  G.run('S.inks.env = 100');
   const cost = inkCost(G, 'bridge', line(200, 300, 480, 300));
   G.stroke(pts(line(200, 300, 480, 300)));
-  check(Math.abs(100 - G.state().ink - cost) < 1e-6, `surface ink follows the line length (${cost})`);
-  G.run('S.ink = 5');
+  check(Math.abs(100 - G.state().inks.env - cost) < 1e-6, `surface ink comes from the env ink (${cost})`);
+  G.run('S.inks.env = 5');
   const rejected = G.stroke(pts(line(200, 340, 480, 340)));
   check(!rejected.accepted && rejected.reason === 'no_ink', 'not enough ink rejects the draw');
 }
@@ -208,6 +208,42 @@ function inkCost(G, kind, points) {
   let json = null;
   try { json = JSON.stringify(state); } catch (error) { json = null; }
   check(typeof json === 'string' && json.length > 100, 'state is JSON-safe');
+}
+
+// ---------- 10. four separate inks (task 07) ----------
+{
+  const G = fresh();
+  const inks = G.state().inks;
+  check(Object.keys(inks).join(',') === 'magic,env,tool,command', `four inks exist (${Object.keys(inks).join(',')})`);
+  check(inks.magic === 100 && inks.env === 100 && inks.tool === 100 && inks.command === 100, 'each ink starts at its own 100 capacity');
+  check(G.run('INKS.tool.locked === true && INKS.command.locked === true'), 'tool and command start locked');
+  check(G.run('selectInk("tool")') === 'magic', 'a locked ink cannot be selected');
+  check(G.run('selectInk("env")') === 'env' && G.state().inkSelected === 'env', 'an unlocked ink can be selected');
+
+  const rate = G.run('INK.regen');
+  G.run('S.inks.magic = 50; S.inks.env = 50; S.inks.tool = 50; S.inks.command = 50;');
+  G.step(60, 1 / 60);
+  const mid = G.state().inks;
+  check(Math.abs(mid.magic - (50 + rate * 0.4)) < 0.2, `magic fills at 40% of the rate (${mid.magic.toFixed(2)})`);
+  check(Math.abs(mid.env - (50 + rate * 0.4)) < 0.2, `env fills at 40% of the rate (${mid.env.toFixed(2)})`);
+  check(mid.tool === 50 && mid.command === 50, 'locked inks do not fill');
+
+  G.run('S.inks.magic = 4; S.inks.env = 50;');
+  G.step(15, 1 / 60);
+  const low = G.state().inks;
+  check(Math.abs(low.magic - (4 + rate * 0.25)) < 0.02, `an ink below the cheapest cost fills at the full rate (${low.magic.toFixed(2)})`);
+  check(low.magic > 4 + rate * 0.4 * 0.25, 'the low-ink fill is faster than the 40% fill');
+
+  // A magic drawing spends magic only, and the env ink keeps filling.
+  G.run('S.inks.magic = 60; S.inks.env = 60; S.hero.x = 200; S.hero.y = 462; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
+  G.stroke(pts(line(300, 350, 500, 350, 21)));
+  const spent = G.state().inks;
+  check(spent.env < 60 && spent.magic >= 60, 'an env drawing comes from the env ink');
+  G.run('S.inks.magic = 100; S.inks.env = 100;');
+  const before = G.state().inks.magic;
+  G.run('S.hero.x = 200; S.camX = 0; S.enemies.forEach((e) => { e.x = 3000; })');
+  G.stroke(pts(circle(500, 280, 45, 41)));
+  check(G.state().inks.magic < before && G.state().inks.env === 100, 'a magic drawing leaves the env ink alone');
 }
 
 asserter.summary();

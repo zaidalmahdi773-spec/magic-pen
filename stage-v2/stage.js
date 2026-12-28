@@ -94,6 +94,56 @@ const S = {
   deadOverlayShown: false,
 };
 
+// ---------- ink pools (task 07) ----------
+// S.ink always reads and writes the selected ink, so old call sites keep one
+// number while every ink has its own counter.
+Object.defineProperty(S, 'ink', {
+  configurable: true,
+  get() { return S.inks ? S.inks[S.inkSelected] : 0; },
+  set(value) {
+    if (!S.inks || S.inks[S.inkSelected] === undefined) return;
+    S.inks[S.inkSelected] = clamp(Number(value) || 0, 0, INK.max);
+  },
+});
+
+function makeInkPool() {
+  const pool = {};
+  for (const id of INK_ORDER) pool[id] = INK.max;
+  return pool;
+}
+
+function resetInks() {
+  S.inks = makeInkPool();
+  S.inkSelected = 'magic';
+}
+
+function inkAmount(id) {
+  return S.inks && S.inks[id] !== undefined ? S.inks[id] : 0;
+}
+
+function addInk(id, amount) {
+  if (!S.inks || S.inks[id] === undefined) return 0;
+  S.inks[id] = clamp(S.inks[id] + amount, 0, INK.max);
+  return S.inks[id];
+}
+
+// An ink fills at 40% of the current rate. Below the cheapest element cost it
+// fills at the full current rate, so the player is never stuck near empty.
+function inkFillRate(amount) {
+  return amount < INK.costMin ? INK.regen : INK.regen * INK_FILL.share;
+}
+
+function inkIsUnlocked(id) {
+  return Boolean(INKS[id]) && !INKS[id].locked;
+}
+
+function selectInk(id) {
+  if (!inkIsUnlocked(id) || S.inkSelected === id) return S.inkSelected;
+  S.inkSelected = id;
+  if (typeof updateInkUi === 'function') updateInkUi();
+  return S.inkSelected;
+}
+
 // Cosmetic randomness goes through fxRng so gameplay stays seed-stable.
 function fxRand() {
   return S.fxRng ? S.fxRng.next() : 0.5;
@@ -284,7 +334,7 @@ function registerCombo(amount = 1) {
 }
 
 function addInkBonus(amount, x, y, text) {
-  S.ink = Math.min(INK.max, S.ink + amount);
+  addInk('magic', amount);
   if (text) spawnDamageText(x, y, text, '#c4b5fd', 0.65, 12.5);
 }
 
@@ -531,13 +581,15 @@ function castPower(kind, info) {
     };
   }
   const cost = strokeInkCost(kind, info);
-  if (S.ink < cost) {
-    S.toast = { text: 'حبرك لا يكفي — انتظر قليلًا أو اضرب الأعداء', t: 0 };
+  const inkId = INK_BY_KIND[kind] || 'magic';
+  if (inkAmount(inkId) < cost) {
+    const inkName = INKS[inkId] ? INKS[inkId].name : 'حبر';
+    S.toast = { text: `${inkName} لا يكفي — انتظر قليلًا أو اضرب الأعداء`, t: 0 };
     spawnDamageText(p.x, p.y - 104, 'الحبر قليل', '#fca5a5', 0.65, 13);
     sfx('lowInk');
     return false;
   }
-  S.ink -= cost;
+  addInk(inkId, -cost);
   S.inkSpent = (S.inkSpent || 0) + cost;
   // The ink runs along the line first; the shape becomes real after settle.
   S.casts.push({ kind, info, gold: Boolean(info.gold), cost, age: 0, settle: DRAW.settle });
@@ -780,7 +832,11 @@ function updateRocks(dt) {
 }
 
 function updateDraws(dt) {
-  S.ink = Math.min(INK.max, S.ink + INK.regen * dt);
+  // Each ink fills on its own counter; locked inks stay empty.
+  for (const id of INK_ORDER) {
+    if (!inkIsUnlocked(id)) continue;
+    addInk(id, inkFillRate(inkAmount(id)) * dt);
+  }
   // The ink runs along the line, then the shape becomes real.
   for (const cast of S.casts) cast.age += dt;
   const ready = S.casts.filter((c) => c.age >= c.settle);
@@ -1233,7 +1289,7 @@ function resetLevel() {
   S.zoneBlend = 1;
   S.banner = null;
   S.toast = null;
-  S.ink = INK.max;
+  resetInks();
   S.command = 'forward';
   S.bridges = [];
   S.walls = [];
@@ -1486,7 +1542,7 @@ function updatePickups(dt) {
         sfx('pickup');
       } else if (pk.type === 'ink' && (p.focus < HERO.maxFocus || S.ink < INK.max)) {
         p.focus = Math.min(HERO.maxFocus, p.focus + 28);
-        S.ink = Math.min(INK.max, S.ink + INK.pickupInk);
+        for (const id of INK_ORDER) if (inkIsUnlocked(id)) addInk(id, INK.pickupInk);
         pk.taken = true;
         spawnDamageText(p.x, p.y - 98, `+${INK.pickupInk} حبر`, '#d8b4fe');
         spawnRing(pk.x, pk.y, '#a78bfa', 10, 56);
@@ -1507,7 +1563,7 @@ function updateCheckpoints(dt) {
       S.respawn = { x: cp.x, y: WORLD.floorY };
       S.checkpoint = cp.id;
       S.toast = { text: 'نقطة حفظ! +15 حبر', t: 0 };
-      S.ink = Math.min(INK.max, S.ink + 15);
+      addInk('magic', 15);
       spawnRing(cp.x, 400, '#3b82f6', 14, 96);
       spawnStar(cp.x, 380, '#fbbf24', 10);
       spawnStar(cp.x - 16, 392, '#60a5fa', 7);
@@ -2638,6 +2694,7 @@ function stageStateString() {
   const parts = [
     `seed:${S.seed}`, `t:${rounded(S.time)}`, `tick:${S.tick}`, S.status,
     `hero:${rounded(p.x)},${rounded(p.y)},${rounded(p.vx)},${rounded(p.vy)},${rounded(p.hp)},${rounded(S.ink)},${p.state},${p.facing},${p.focus}`,
+    `ink:${INK_ORDER.map((id) => `${id}=${rounded(inkAmount(id))}`).join(',')}:${S.inkSelected}`,
     `e:${S.enemiesAlive}/${S.enemiesTotal}`, `k:${S.kills}`, `d:${S.deaths}`, `z:${S.zoneIndex}`, `g:${S.gateOpen ? 1 : 0}`,
   ];
   for (const e of S.enemies) {
@@ -2708,7 +2765,7 @@ window.__stage = {
         inkSpent: S.inkSpent || 0, time: S.elapsed, rank: computeRank(),
       },
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
-      ink: S.ink, command: S.command,
+      ink: S.ink, inks: { ...S.inks }, inkSelected: S.inkSelected, command: S.command,
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,
       combo: S.combo, maxCombo: S.maxCombo, powerHits: S.powerHits,
       shield: p.shieldT, rng: S.rng ? S.rng.getState() : 0, fxRng: S.fxRng ? S.fxRng.getState() : 0,
@@ -2774,7 +2831,14 @@ window.__stage = {
     if (kind === 'slash') return castPower('slash', { x: worldX - S.camX, y: sy, x1: worldX - S.camX - 75, y1: sy + 55, x2: worldX - S.camX + 75, y2: sy - 55 });
     return castPower(kind, { x: worldX - S.camX, y: sy, w: 150 });
   },
-  setInk(value) { S.ink = clamp(Number(value) || 0, 0, INK.max); return S.ink; },
+  // Debug helper: fill every ink to the same value.
+  setInk(value) {
+    const amount = clamp(Number(value) || 0, 0, INK.max);
+    for (const id of INK_ORDER) S.inks[id] = amount;
+    return S.ink;
+  },
+  selectInk(id) { return selectInk(id); },
+  inks() { return { ...S.inks }; },
   killAll() { for (const e of S.enemies) if (e.state !== 'dead' && !e.gone) killEnemy(e, 1); },
   openGate() { if (!S.gateOpen) openGate(); },
 };

@@ -102,6 +102,26 @@ const PLATES = LEVEL.plates || [];
 const DOORS = LEVEL.doors || [];
 const ROPES = LEVEL.ropes || [];
 
+// Four inks (task 07): magic, env, tool and command. Each ink has its own
+// counter and a capacity of 100. tool and command are locked for now.
+const INKS = Object.freeze({
+  magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', key: '1', locked: false },
+  env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
+  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: true },
+  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#15803d', glow: '#86efac', key: '4', locked: true },
+});
+const INK_ORDER = Object.freeze(['magic', 'env', 'tool', 'command']);
+
+// What each drawn element spends.
+const INK_BY_KIND = Object.freeze({
+  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
+  bridge: 'env', wall: 'env',
+});
+
+// Fill tuning: an ink fills at 40% of the current rate, but while it is below
+// the cheapest element cost it fills at the full current rate.
+const INK_FILL = Object.freeze({ share: 0.4 });
+
 // Ink tuning. Cost is measured from the drawing: line length or shape area,
 // kept between costMin and costMax (task 15).
 const INK = Object.freeze({

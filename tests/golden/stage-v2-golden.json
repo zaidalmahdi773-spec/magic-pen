@@ -16,7 +16,7 @@
         "0": 0
       },
       "strokes": [],
-      "digest": "d3f02fdb6c91c1a6",
+      "digest": "6090cb8f6ceebd50",
       "fingerprint": "2ce121ce16f39f6e9d5bda85a6878882923e791f",
       "checkpoints": {
         "60": "1e50d609",
@@ -381,7 +381,7 @@
           "reason": null
         }
       ],
-      "digest": "061f2a43d1abd0cc",
+      "digest": "2db5ed592eab816c",
       "fingerprint": "00baf095e633542bab54ba4b88d86511866a1699",
       "checkpoints": {
         "60": "1e50d609",
@@ -696,7 +696,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "d3f02fdb6c91c1a6"
+          "digest": "6090cb8f6ceebd50"
         },
         "2": {
           "frames": 18000,
@@ -706,7 +706,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "717137e0973d3d59"
+          "digest": "5b64cb1a856618dd"
         },
         "3": {
           "frames": 18000,
@@ -716,7 +716,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "bfe4a3263139e4ad"
+          "digest": "205ca93a18c65637"
         },
         "4": {
           "frames": 18000,
@@ -726,7 +726,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "5769538aad249f2b"
+          "digest": "b3b059e8478ed2cf"
         },
         "5": {
           "frames": 18000,
@@ -736,7 +736,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "1c5ac12d6eaeda3c"
+          "digest": "5ce49ce14724d41e"
         },
         "6": {
           "frames": 18000,
@@ -746,7 +746,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "889856f2d6e5ebfb"
+          "digest": "c2d5aaa8c7796e27"
         },
         "7": {
           "frames": 18000,
@@ -756,7 +756,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "6f75cb0901c39364"
+          "digest": "ac59c49579580702"
         },
         "8": {
           "frames": 18000,
@@ -766,7 +766,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "2ca7b63b63320ee2"
+          "digest": "fe994c35740daf8e"
         },
         "9": {
           "frames": 18000,
@@ -776,7 +776,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "fe85f4a6434d67e3"
+          "digest": "aba59faa4535fca1"
         },
         "10": {
           "frames": 18000,
@@ -786,7 +786,7 @@
           "kills": 2,
           "deaths": 0,
           "maxCombo": 10,
-          "digest": "c5a5b9d74710aee6"
+          "digest": "0dba3d8bf609e984"
         }
       }
     }

@@ -103,6 +103,16 @@ function heroBrain(dt) {
     if (adx < maxHunt && hScore < huntScore) { huntScore = hScore; hunt = e; }
   }
 
+  // A command-ink attack order wins over the automatic target (task 13).
+  if (S.order && S.order.mode === 'attack') {
+    const marked = S.enemies.find((e) => e.id === S.order.targetId && e.state !== 'dead' && !e.gone);
+    if (!marked) S.order = null;
+    else {
+      hunt = marked;
+      if (Math.abs(marked.x - p.x) < AI.nearX) near = marked;
+    }
+  }
+
   // Look-target for expressive head/eye tracking!
   const lookTarget = near || hunt;
   if (lookTarget) {

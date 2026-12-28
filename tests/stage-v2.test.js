@@ -226,8 +226,8 @@ function inkCost(G, kind, points) {
   const inks = G.state().inks;
   check(Object.keys(inks).join(',') === 'magic,env,tool,command,self', `five inks exist (${Object.keys(inks).join(',')})`);
   check(inks.magic === 100 && inks.env === 100 && inks.tool === 100 && inks.command === 100, 'each ink starts at its own 100 capacity');
-  check(G.run('INKS.tool.locked === false && INKS.command.locked === true'), 'task 12 opens the tool ink and command stays locked');
-  check(G.run('selectInk("command")') === 'magic', 'a locked ink cannot be selected');
+  check(G.run('INKS.tool.locked === false && INKS.command.locked === false'), 'tasks 12 and 13 open the tool and command inks');
+  check(G.run('selectInk("nope")') === 'magic', 'an unknown ink cannot be selected');
   check(G.run('selectInk("env")') === 'env' && G.state().inkSelected === 'env', 'an unlocked ink can be selected');
 
   const rate = G.run('INK.regen');
@@ -237,7 +237,12 @@ function inkCost(G, kind, points) {
   check(Math.abs(mid.magic - (50 + rate * 0.4)) < 0.2, `magic fills at 40% of the rate (${mid.magic.toFixed(2)})`);
   check(Math.abs(mid.env - (50 + rate * 0.4)) < 0.2, `env fills at 40% of the rate (${mid.env.toFixed(2)})`);
   check(Math.abs(mid.tool - (50 + rate * 0.4)) < 0.2, `the tool ink fills like the other open inks (${mid.tool.toFixed(2)})`);
-  check(mid.command === 50, 'a locked ink does not fill');
+  check(Math.abs(mid.command - (50 + rate * 0.4)) < 0.2, `the command ink fills like the other open inks (${mid.command.toFixed(2)})`);
+  // No ink is locked now; lock one for a moment to keep the rule covered.
+  G.run('INKS.self.locked = true; S.inks.self = 50;');
+  G.step(30, 1 / 60);
+  check(G.state().inks.self === 50, 'a locked ink does not fill');
+  G.run('INKS.self.locked = false;');
 
   G.run('S.inks.magic = 4; S.inks.env = 50;');
   G.step(15, 1 / 60);
@@ -280,7 +285,7 @@ function inkCost(G, kind, points) {
   G.run('handleMetaKey("Digit3")');
   check(G.state().inkSelected === 'tool', 'key 3 picks the tool ink');
   G.run('handleMetaKey("Digit4")');
-  check(G.state().inkSelected === 'tool', 'key 4 cannot pick the locked command ink');
+  check(G.state().inkSelected === 'command', 'key 4 picks the command ink');
 
   // Pressing a button never starts a drawing.
   G.step(1, 1 / 60);

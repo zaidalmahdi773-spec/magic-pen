@@ -111,6 +111,8 @@ const S = {
   springs: [],
   fires: [],
   hookLine: null,
+  // Command ink (task 13): the live order and its mark.
+  order: null,
   pointerStart: null,
   combo: 0,
   maxCombo: 0,

@@ -73,6 +73,11 @@ const DRAWINGS = Object.freeze({
     effect: 'منصة تقذف البطل عاليًا عند لمسها',
     motion: 'خربشة فيها زاويتان', path: [[0.3, 0.72], [0.42, 0.55], [0.5, 0.74], [0.6, 0.55], [0.7, 0.72]],
   },
+  order: {
+    id: 'order', gesture: 'order', label: 'أمر', ink: 'command',
+    effect: 'علامة على عدو أو عنصر أو نقطة يقصدها البطل',
+    motion: 'خط من البطل إلى الهدف', path: [[0.2, 0.7], [0.45, 0.6], [0.7, 0.5], [0.85, 0.45]],
+  },
   fire: {
     id: 'fire', gesture: 'fire', label: 'نار', ink: 'tool',
     effect: 'بقعة نار تحرق من يمر بها',

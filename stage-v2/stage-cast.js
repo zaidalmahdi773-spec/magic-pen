@@ -326,6 +326,8 @@ function activateCast(cast) {
     spawnRing(p.x, p.y - 46, '#3b82f6', 14, 70);
     spawnBurst(p.x, p.y - 46, '#1e3a8a', 12, 170);
     sfx('shield');
+  } else if (kind === 'order') {
+    activateOrderCast(info, cast, p);
   } else if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowCoil' || kind === 'hook' || kind === 'spring' || kind === 'fire') {
     activateToolCast(kind, info, cast, p, boost);
   } else if (kind === 'slash') {
@@ -539,6 +541,7 @@ function updateDraws(dt) {
   updateArrows(dt);
   updateSprings(dt);
   updateFires(dt);
+  updateOrder(dt);
   const p = S.hero;
   if (S.hookLine) {
     if (p) { S.hookLine.x1 = p.x; S.hookLine.y1 = p.y - 46; }

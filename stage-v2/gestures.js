@@ -311,6 +311,18 @@ const GESTURES = Object.freeze([
     cost() { return SELF.flowCost; },
   },
   {
+    // Command ink (task 13): a straight line that starts on the hero.
+    id: 'order', ink: 'command', label: 'أمر', priority: 14,
+    match(m, context) {
+      if (m.straightness < COMMAND.straight || m.length < COMMAND.minLength) return null;
+      const hero = context.hero;
+      if (!hero) return null;
+      if (Math.hypot(m.first.x - hero.x, m.first.y - hero.y) > COMMAND.startReach) return null;
+      return { gold: false, x2: m.last.x, y2: m.last.y };
+    },
+    cost(m) { return gestureInkCost('order', m); },
+  },
+  {
     // Tool ink (task 12): fire first, then spring, hook and finally the bow arc.
     id: 'fire', ink: 'tool', label: 'نار', priority: 10,
     match(m, context) {

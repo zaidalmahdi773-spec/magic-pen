@@ -117,7 +117,8 @@ const INKS = Object.freeze({
   env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
   // Tool ink unlocked in task 12 with its four drawings.
   tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: false },
-  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#15803d', glow: '#86efac', key: '4', locked: true },
+  // Command ink (task 13): red, a line from the hero to a target.
+  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#b91c1c', glow: '#fca5a5', key: '4', locked: false },
   // Black ink: capacity 100, starts at 40 and never refills with time.
   self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', key: '5', locked: false, refill: false, start: 40 },
 });
@@ -142,6 +143,14 @@ const INK_BY_KIND = Object.freeze({
   bridge: 'env', wall: 'env',
   heal: 'self', power: 'self', flow: 'self',
   bow: 'tool', bowStorm: 'tool', bowCoil: 'tool', hook: 'tool', spring: 'tool', fire: 'tool',
+  order: 'command',
+});
+
+// Command ink (task 13). A line from the hero marks a target: an enemy first,
+// then an element, then a point the hero walks to. The three buttons stay.
+const COMMAND = Object.freeze({
+  minLength: 70, straight: 0.75, startReach: 74, reach: 46, arrive: 26,
+  life: 6, markRadius: 16,
 });
 
 // Tool ink drawings (task 12). All numbers live here.

@@ -4,8 +4,40 @@
 // fire zones and the hook line. Visual only; the renderer has already applied
 // the camera translation.
 
+// The red mark of a command order: a dashed line from the hero and a ring.
+function drawOrderMark(ctx, S) {
+  const order = S.order;
+  if (!order || !order.mark) return;
+  const hero = S.hero;
+  const m = order.mark;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(185,28,28,0.55)';
+  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (hero) ctx.moveTo(hero.x, hero.y - 46);
+  ctx.lineTo(m.x, m.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const pulse = 1 + 0.12 * Math.sin((S.time || 0) * 8);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(m.x, m.y, 16 * pulse, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(m.x, m.y - 22);
+  ctx.lineTo(m.x - 7, m.y - 34);
+  ctx.lineTo(m.x + 7, m.y - 34);
+  ctx.closePath();
+  ctx.fillStyle = '#ef4444';
+  ctx.fill();
+  ctx.restore();
+}
+
 function drawToolDrawings(ctx, S) {
   const t = S.time || 0;
+  drawOrderMark(ctx, S);
   for (const sp of S.springs || []) {
     ctx.save();
     ctx.translate(sp.x, sp.y);

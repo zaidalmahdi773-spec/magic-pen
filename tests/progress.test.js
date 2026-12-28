@@ -75,7 +75,7 @@ function line(x1, y1, x2, y2, n = 21) {
 {
   const G = fresh();
   G.run('S.enemies = []; S.projectiles.length = 0; S.hero.x = 1240; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.command = "stop"');
-  check(G.state().pages === 5, 'level 1 starts with five pages');
+  check(G.state().pages === 6, 'level 1 starts with six pages');
   G.step(1, 1 / 60);
   let state = G.state();
   check(state.status === 'tracing', `the page stops the game (${state.status})`);
@@ -100,7 +100,7 @@ function line(x1, y1, x2, y2, n = 21) {
   check(state.progress.secrets.includes('rock') && state.progress.pages.includes('rock'), 'the page is kept as a secret');
 
   G.reset(1);
-  check(G.state().pages === 4, 'a learned page no longer spawns in the world');
+  check(G.state().pages === 5, 'a learned page no longer spawns in the world');
 }
 
 // ---------- 4. the sketchbook from the pause menu ----------
@@ -114,7 +114,7 @@ function line(x1, y1, x2, y2, n = 21) {
   check(G.elements['sketchbook'].hidden === false, 'the sketchbook opens from the pause menu');
   check(G.elements['devmenu'].hidden === true, 'the dev menu gives way to the book');
   const rows = JSON.parse(G.elements['sketch-list'].getAttribute('data-states'));
-  check(rows.length === 13, `the book has a page per drawing (${rows.length})`);
+  check(rows.length === 14, `the book has a page per drawing (${rows.length})`);
   const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
   check(byId.bridge.state === 'learned' && byId.rock.state === 'seen' && byId.heal.state === 'unknown',
     'the book shows the three states');
@@ -146,7 +146,7 @@ function line(x1, y1, x2, y2, n = 21) {
 {
   const G = fresh('?seed=1&unlock=all');
   const progress = G.state().progress;
-  check(progress.learned.length === 13, `unlock=all learns every drawing (${progress.learned.length})`);
+  check(progress.learned.length === 14, `unlock=all learns every drawing (${progress.learned.length})`);
   check(G.state().pages === 0, 'unlock=all removes every page from the level');
   check(G.elements['ink-self'].hidden === false, 'unlock=all shows every ink button');
 

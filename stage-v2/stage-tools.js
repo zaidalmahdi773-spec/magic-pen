@@ -179,3 +179,79 @@ function updateFires(dt) {
   }
   S.fires = S.fires.filter((fire) => fire.life > 0);
 }
+
+// ---------- command ink (task 13) ----------
+// The line marks an enemy first, then an element, then a point to walk to.
+function activateOrderCast(info, cast, p) {
+  // The order points at the end of the line, not at its middle.
+  const tx = (info.x2 !== undefined ? info.x2 : info.x) + S.camX;
+  const ty = info.y2 !== undefined ? info.y2 : info.y;
+  const order = { mode: 'move', x: tx, y: ty, life: COMMAND.life, targetId: null, mark: null };
+  let best = null, bestD = COMMAND.reach;
+  for (const e of S.enemies) {
+    if (e.gone || e.state === 'dead') continue;
+    const type = ENEMY_TYPES[e.type];
+    const ey = e.y - type.height * 0.55;
+    const d = Math.hypot(e.x - tx, ey - ty);
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  if (best) {
+    const type = ENEMY_TYPES[best.type];
+    order.mode = 'attack';
+    order.targetId = best.id;
+    order.mark = { x: best.x, y: best.y - type.height * 0.95, kind: 'enemy' };
+    S.toast = { text: `أمر: هجوم على ${type.name}`, t: 0 };
+    spawnRing(best.x, best.y - type.height * 0.55, '#ef4444', 12, 60);
+    sfx('parry');
+  } else {
+    const door = S.doors.find((d) => Math.hypot(d.x - tx, WORLD.floorY - 60 - ty) < COMMAND.reach + 24);
+    const rope = S.ropes.find((r) => !r.falling && !r.landed && Math.abs(r.x - tx) < COMMAND.reach + 10 && ty > r.ropeTop);
+    const crate = S.crates.find((c) => !c.dead && Math.abs(c.x - tx) < COMMAND.reach && Math.abs(c.y - CRATE_SIZE / 2 - ty) < COMMAND.reach);
+    if (door && !door.open) {
+      door.open = true;
+      order.mark = { x: door.x, y: WORLD.floorY - 70, kind: 'door' };
+      S.toast = { text: 'أمر: فتح الباب', t: 0 };
+      sfx('gate');
+    } else if (rope) {
+      cutRope(rope);
+      order.mark = { x: rope.x, y: rope.y - rope.r, kind: 'rope' };
+      S.toast = { text: 'أمر: قطع الحبل', t: 0 };
+      sfx('slash');
+    } else if (crate) {
+      damageCrate(crate, crate.x >= p.x ? 1 : -1);
+      order.mark = { x: crate.x, y: crate.y - CRATE_SIZE, kind: 'crate' };
+      S.toast = { text: 'أمر: ضرب الصندوق', t: 0 };
+      sfx('crate');
+    } else {
+      order.mark = { x: tx, y: ty, kind: 'point' };
+      S.toast = { text: 'أمر: توجّه إلى العلامة', t: 0 };
+      sfx('checkpoint');
+    }
+  }
+  S.order = order;
+  addShake(1.6);
+}
+
+function updateOrder(dt) {
+  const order = S.order;
+  if (!order) return;
+  order.life -= dt;
+  if (order.life <= 0) { S.order = null; return; }
+  if (order.mode === 'attack') {
+    const target = S.enemies.find((e) => e.id === order.targetId && e.state !== 'dead' && !e.gone);
+    if (!target) { S.order = null; return; }
+    const type = ENEMY_TYPES[target.type];
+    order.mark.x = target.x;
+    order.mark.y = target.y - type.height * 0.95;
+  } else if (order.mode === 'move') {
+    const p = S.hero;
+    if (!p) return;
+    if (Math.abs(order.x - p.x) <= COMMAND.arrive) {
+      S.command = 'stop';
+      S.order = null;
+      updateCommandUi();
+      return;
+    }
+    S.command = order.x > p.x ? 'forward' : 'back';
+  }
+}

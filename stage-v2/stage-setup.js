@@ -5,7 +5,7 @@
 
 // ---------- level setup ----------
 function addShake(amount) {
-  S.shake = Math.min(16, Math.max(S.shake, amount));
+  S.shake = Math.min(AMBIENT.shakeMax, Math.max(S.shake, amount));
 }
 
 function makeScarfChain(x, y, count = 8) {

@@ -1,7 +1,7 @@
 'use strict';
 
 // Temporary simple artwork for the level mechanics (task 04). Visual only:
-// called from render() in stage.js after drawWorld. All coordinates are world
+// called from render() in stage-main.js after drawWorld. All coordinates are world
 // coordinates; the renderer already applies the camera translation.
 
 function drawWater(ctx, pool, time) {

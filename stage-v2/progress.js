@@ -1,7 +1,7 @@
 'use strict';
 
 // Progress (task 09): learned drawings, page secrets, achievements, bank and
-// upgrades. This file lives outside the simulation: stage.js calls it, and it
+// upgrades. This file lives outside the simulation: stage-*.js calls it, and it
 // never reads or writes S. Every storage call is inside try/catch.
 
 const PROGRESS_KEY = 'magicpen.stageV2.progress.v1';

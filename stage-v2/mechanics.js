@@ -1,7 +1,7 @@
 'use strict';
 
 // Interactive level mechanics (task 04): water shock, heavy plates & doors,
-// hanging weights and small helpers used by stage.js. Pure gameplay logic:
+// hanging weights and small helpers used by stage-*.js. Pure gameplay logic:
 // no DOM, no canvas. Level 1 has empty prop lists, so nothing changes there.
 
 const MECH = Object.freeze({

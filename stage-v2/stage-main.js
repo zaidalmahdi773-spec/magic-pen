@@ -16,30 +16,30 @@ function updateZone(dt, force) {
     S.banner = { text: ZONES[idx].name, t: 0 };
     if (ZONES[idx].hint) S.toast = { text: ZONES[idx].hint, t: 0 };
   }
-  if (S.zoneBlend < 1) S.zoneBlend = Math.min(1, S.zoneBlend + dt * 0.9);
+  if (S.zoneBlend < 1) S.zoneBlend = Math.min(1, S.zoneBlend + dt * CAMERA.zoneBlend);
 }
 
 function updateCamera(dt) {
   const p = S.hero;
-  const target = clamp(p.x + p.facing * 75 - VIEW.width * 0.42, 0, WORLD.width - VIEW.width);
-  const k = 1 - Math.exp(-dt * 6.2);
+  const target = clamp(p.x + p.facing * CAMERA.lead - VIEW.width * CAMERA.anchor, 0, WORLD.width - VIEW.width);
+  const k = 1 - Math.exp(-dt * CAMERA.follow);
   S.camX += (target - S.camX) * k;
   S.camX = clamp(S.camX, 0, WORLD.width - VIEW.width);
 }
 
 function updateAmbient(dt) {
-  S.shake = Math.max(0, S.shake - dt * 28);
-  S.shakeX = S.shake > 0.05 ? Math.sin(S.time * 173) * S.shake : 0;
-  S.shakeY = S.shake > 0.05 ? Math.cos(S.time * 211) * S.shake * 0.6 : 0;
-  S.hurtFlash = Math.max(0, S.hurtFlash - dt * 1.7);
-  S.impactFlash = Math.max(0, S.impactFlash - dt * 2.4);
+  S.shake = Math.max(0, S.shake - dt * AMBIENT.shakeDecay);
+  S.shakeX = S.shake > 0.05 ? Math.sin(S.time * AMBIENT.shakeFreqX) * S.shake : 0;
+  S.shakeY = S.shake > 0.05 ? Math.cos(S.time * AMBIENT.shakeFreqY) * S.shake * AMBIENT.shakeY : 0;
+  S.hurtFlash = Math.max(0, S.hurtFlash - dt * AMBIENT.hurtFlash);
+  S.impactFlash = Math.max(0, S.impactFlash - dt * AMBIENT.impactFlash);
   if (S.comboTimer > 0) {
     S.comboTimer -= dt;
     if (S.comboTimer <= 0) S.combo = 0;
   }
   if (S.comboPop > 0) S.comboPop = Math.max(0, S.comboPop - dt);
-  if (S.toast) { S.toast.t += dt; if (S.toast.t > 1.85) S.toast = null; }
-  if (S.banner) { S.banner.t += dt; if (S.banner.t > 2.6) S.banner = null; }
+  if (S.toast) { S.toast.t += dt; if (S.toast.t > AMBIENT.toastTime) S.toast = null; }
+  if (S.banner) { S.banner.t += dt; if (S.banner.t > AMBIENT.bannerTime) S.banner = null; }
 }
 
 function checkGoal() {
@@ -179,16 +179,27 @@ function render() {
   drawHud(ctx, S);
 }
 
+// The world takes fixed steps of SIM_STEP (1/60 s). A frame adds its real time
+// to an accumulator and runs as many whole steps as fit, then draws once. Slow
+// frames drop extra time instead of piling up steps (SIM_MAX_STEPS).
 function frame(timestamp) {
   requestAnimationFrame(frame);
-  const dt = lastTimestamp ? Math.min(0.033, Math.max(0, (timestamp - lastTimestamp) / 1000)) : 1 / 60;
+  const dt = lastTimestamp ? Math.min(0.25, Math.max(0, (timestamp - lastTimestamp) / 1000)) : SIM_STEP;
   lastTimestamp = timestamp;
-  update(dt);
+  simAccumulator += dt;
+  let steps = 0;
+  while (simAccumulator >= SIM_STEP && steps < SIM_MAX_STEPS) {
+    update(SIM_STEP);
+    simAccumulator -= SIM_STEP;
+    steps += 1;
+  }
+  if (steps === SIM_MAX_STEPS) simAccumulator = 0;
   render();
   updateInkUi();
 }
 
 let lastTimestamp = 0;
+let simAccumulator = 0;
 
 // FNV-1a over the rounded state string, twice, for a 16-hex digest.
 function fnv1a(text, seed) {

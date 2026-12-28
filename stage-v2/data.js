@@ -194,3 +194,52 @@ const FEEL = Object.freeze({
 });
 
 const CRATE_SIZE = 40;
+
+// ---------- engine loop (task 10) ----------
+// The world always advances in steps of exactly 1/60 s, whatever the frame
+// rate is. Rendering still happens once per frame.
+const SIM_STEP = 1 / 60;
+const SIM_MAX_STEPS = 5;
+
+// ---------- camera and ambience ----------
+const CAMERA = Object.freeze({
+  lead: 75, anchor: 0.42, follow: 6.2,
+  zoneBlend: 0.9,
+});
+
+const AMBIENT = Object.freeze({
+  shakeDecay: 28, shakeMax: 16, shakeFreqX: 173, shakeFreqY: 211, shakeY: 0.6,
+  hurtFlash: 1.7, impactFlash: 2.4,
+  toastTime: 1.85, bannerTime: 2.6,
+});
+
+// ---------- automatic hero brain (task 10) ----------
+// Ranges, ranges of danger, priority weights and jump holds for heroBrain().
+const AI = Object.freeze({
+  dodgeX: 135, dodgeY: 54,
+  meleeX: 92, meleeY: 110,
+  waveX: 150,
+  projX: 145, projY: 56, projDash: 95, projJump: 115, projHold: 0.28,
+  crowdX: 135, crowdY: 105, backKeep: 140,
+  prioFlyer: -90, prioThrower: -40, prioHurt: -35,
+  nearX: 340, nearY: 125, nearScoreY: 0.7,
+  huntScoreY: 1.15, huntBehindX: 120, huntBehind: 180, huntMax: 880, gateLook: 240,
+  lookX: 1.4, lookY: 1.2, lookIdleX: 0.6,
+  spinBrute: 120, spinCrowd: 2,
+  pickupClear: 150, pickupHp: 0.85, pickupNeed: 0.85, pickupReach: 220, pickupDy: 160,
+  windupX: 118, windupY: 90, attackX: 98, attackY: 88, attackKeep: 68,
+  aboveY: -42, aboveX: 160, climbX: 420,
+  airAttackX: 110, airAttackY: 75,
+  gapDashMin: 130, gapDashMax: 290, gapDashY: 55,
+  riseMin: 26, riseMax: 195, stepGap: 240,
+  stepGapW: 1.1, stepTargetW: 0.45, stepHeightW: 0.6,
+  stepAlign: 22, underRange: 78, stepJump: 155,
+  fallJumpVy: 10, fallJumpClear: 8, fallJumpX: 130, fallJumpHold: 0.3,
+  waitHint: 2.6,
+  dropY: 52, dropFloor: 60,
+  edgeLook: 18, spikeAhead: 30, spikeBehind: 10, spikeLow: 26,
+  crateY: 12, crateLook: 36, crateHit: 18,
+  rescueVy: 20, rescueFloor: 205, rescueRight: 26, rescueLeft: 20,
+  stuckVx: 12, stuckTime: 0.48,
+  jumpHold: 0.34, climbHold: 0.36, stuckHold: 0.34,
+});

@@ -1,6 +1,6 @@
 'use strict';
 
-// Load after art.js and before stage.js. Visual only.
+// Load after the art-*.js files and before stage-*.js. Visual only.
 // The hero and the human enemies use the ink-demo rig (ink-rig.js): keyframed
 // limbs, scarf and sword smear. This file no longer replaces their poses with
 // the old blended-pose skeleton. It keeps one brush renderer for the flyer,

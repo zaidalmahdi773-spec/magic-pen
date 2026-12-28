@@ -327,4 +327,24 @@ function freeze(G, camX) {
   check(shots >= 5, `the bot used at least five drawings (used ${shots})`);
 }
 
+// ---------- 9. level 1: every ink pit is crossable (task 10 review) ----------
+// Task 07 asked to confirm both levels stay finishable with the current ink
+// fill. Level 2 has the scripted bot above; here the hero must cross the four
+// pits of level 1 with its normal jump and the moving platforms.
+{
+  const G = level1();
+  G.run("S.enemies.forEach(e => { e.gone = true; }); S.enemiesAlive = 0;");
+  const ground = G.run('GROUND.map(g => ({ x1: g.x1, x2: g.x2 }))');
+  const pits = [];
+  for (let i = 1; i < ground.length; i++) pits.push({ x1: ground[i - 1].x2, x2: ground[i].x1 });
+  check(pits.length === 4, `level 1 has four ink pits (${pits.length})`);
+  for (const pit of pits) {
+    G.run(`__stage.teleport(${pit.x1 - 130}); S.command = 'forward';`);
+    G.step(5 * 60, DT);
+    const st = G.state();
+    check(st.hero.x > pit.x2 + 50, `the hero crosses the pit at ${pit.x1} (x ${Math.round(st.hero.x)})`);
+    check(st.deaths === 0, `crossing the pit at ${pit.x1} costs no death`);
+  }
+}
+
 asserter.summary();

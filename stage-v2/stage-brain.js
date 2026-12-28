@@ -22,8 +22,8 @@ function heroBrain(dt) {
     for (const pr of S.projectiles) {
       if (pr.dead || pr.fromHero) continue;
       const dx = pr.x - p.x;
-      const incoming = (pr.vx > 0 && dx < 0 && dx > -135) || (pr.vx < 0 && dx > 0 && dx < 135);
-      if (incoming && Math.abs(pr.y - (p.y - 44)) < 54 && p.dashCooldown <= 0 && freeState) {
+      const incoming = (pr.vx > 0 && dx < 0 && dx > -AI.dodgeX) || (pr.vx < 0 && dx > 0 && dx < AI.dodgeX);
+      if (incoming && Math.abs(pr.y - (p.y - 44)) < AI.dodgeY && p.dashCooldown <= 0 && freeState) {
         intent.dash = true;
         intent.dashDir = pr.vx >= 0 ? -1 : 1;
         setHeroIntent(p, 'dodge', 'dodge');
@@ -32,7 +32,7 @@ function heroBrain(dt) {
     }
     for (const e of S.enemies) {
       if (e.state === 'dead' || e.gone) continue;
-      if (Math.abs(e.x - p.x) <= 92 && Math.abs(e.y - p.y) < 110 && freeState) {
+      if (Math.abs(e.x - p.x) <= AI.meleeX && Math.abs(e.y - p.y) < AI.meleeY && freeState) {
         p.facing = e.x >= p.x ? 1 : -1;
         intent.attack = true;
       }
@@ -44,10 +44,10 @@ function heroBrain(dt) {
   for (const w of S.waves) {
     if (w.dead) continue;
     const dx = w.x - p.x;
-    const approaching = (w.dir > 0 && dx < 0 && dx > -150) || (w.dir < 0 && dx > 0 && dx < 150);
+    const approaching = (w.dir > 0 && dx < 0 && dx > -AI.waveX) || (w.dir < 0 && dx > 0 && dx < AI.waveX);
     if (approaching && p.onGround && Math.abs(p.y - WORLD.floorY) < 12) {
       intent.jump = true;
-      p.jumpHoldT = 0.34;
+      p.jumpHoldT = AI.jumpHold;
       setHeroIntent(p, 'dodge', 'dodge');
       return intent;
     }
@@ -55,19 +55,19 @@ function heroBrain(dt) {
   for (const pr of S.projectiles) {
     if (pr.dead || pr.fromHero) continue;
     const dx = pr.x - p.x;
-    const approaching = (pr.vx > 0 && dx < 0 && dx > -145) || (pr.vx < 0 && dx > 0 && dx < 145);
-    if (approaching && Math.abs(pr.y - (p.y - 44)) < 56) {
+    const approaching = (pr.vx > 0 && dx < 0 && dx > -AI.projX) || (pr.vx < 0 && dx > 0 && dx < AI.projX);
+    if (approaching && Math.abs(pr.y - (p.y - 44)) < AI.projY) {
       // If hero has shield, let it reflect OR dash through if shield expired!
       if (p.shieldHits <= 0) {
-        if (p.dashCooldown <= 0 && freeState && Math.abs(dx) < 95) {
+        if (p.dashCooldown <= 0 && freeState && Math.abs(dx) < AI.projDash) {
           intent.dash = true;
           intent.dashDir = pr.vx >= 0 ? 1 : -1; // Dash THROUGH projectile with i-frames!
           setHeroIntent(p, 'dodge', 'dodge');
           return intent;
         }
-        if (p.onGround && Math.abs(dx) < 115 && pr.y > p.y - 54) {
+        if (p.onGround && Math.abs(dx) < AI.projJump && pr.y > p.y - AI.dodgeY) {
           intent.jump = true;
-          p.jumpHoldT = 0.28;
+          p.jumpHoldT = AI.projHold;
           setHeroIntent(p, 'dodge', 'dodge');
         }
       }
@@ -85,21 +85,21 @@ function heroBrain(dt) {
     const dy = e.y - p.y;
     const adx = Math.abs(dx);
     const ady = Math.abs(dy);
-    if (adx < 135 && ady < 105) crowd++;
-    if (S.command === 'back' && dx > 140) continue;
+    if (adx < AI.crowdX && ady < AI.crowdY) crowd++;
+    if (S.command === 'back' && dx > AI.backKeep) continue;
 
     // Prioritize swooping flyers, ranged throwers, and hurt/stunned enemies!
     let prio = 0;
-    if (e.type === 'flyer' && (e.state === 'attack' || e.state === 'windup')) prio -= 90;
-    else if (e.type === 'thrower') prio -= 40;
-    else if (e.state === 'hurt') prio -= 35;
+    if (e.type === 'flyer' && (e.state === 'attack' || e.state === 'windup')) prio += AI.prioFlyer;
+    else if (e.type === 'thrower') prio += AI.prioThrower;
+    else if (e.state === 'hurt') prio += AI.prioHurt;
 
-    if (adx <= 340 && ady <= 125) {
-      const score = adx + ady * 0.7 + prio;
+    if (adx <= AI.nearX && ady <= AI.nearY) {
+      const score = adx + ady * AI.nearScoreY + prio;
       if (score < nearScore) { nearScore = score; near = e; }
     }
-    const hScore = adx + ady * 1.15 + prio + (S.command === 'forward' && dx < -120 ? 180 : 0);
-    const maxHunt = (!S.gateOpen && p.x > GATE.x - 240) ? WORLD.width : 880;
+    const hScore = adx + ady * AI.huntScoreY + prio + (S.command === 'forward' && dx < -AI.huntBehindX ? AI.huntBehind : 0);
+    const maxHunt = (!S.gateOpen && p.x > GATE.x - AI.gateLook) ? WORLD.width : AI.huntMax;
     if (adx < maxHunt && hScore < huntScore) { huntScore = hScore; hunt = e; }
   }
 
@@ -109,16 +109,16 @@ function heroBrain(dt) {
     const ldx = lookTarget.x - p.x;
     const ldy = (lookTarget.y - 45) - (p.y - 68);
     const llen = Math.hypot(ldx, ldy) || 1;
-    p.lookX = (ldx / llen) * p.facing * 1.4;
-    p.lookY = (ldy / llen) * 1.2;
+    p.lookX = (ldx / llen) * p.facing * AI.lookX;
+    p.lookY = (ldy / llen) * AI.lookY;
   } else {
-    p.lookX = 0.6; p.lookY = 0;
+    p.lookX = AI.lookIdleX; p.lookY = 0;
   }
 
   // Spin special when surrounded OR facing brute windup with full focus.
   if (p.focus >= HERO.specialCost && p.specialCooldown <= 0) {
-    const bruteDanger = near && near.type === 'brute' && near.state === 'windup' && Math.abs(near.x - p.x) < 120;
-    if (crowd >= 2 || bruteDanger) {
+    const bruteDanger = near && near.type === 'brute' && near.state === 'windup' && Math.abs(near.x - p.x) < AI.spinBrute;
+    if (crowd >= AI.spinCrowd || bruteDanger) {
       intent.spin = true;
       setHeroIntent(p, 'attack', 'attack');
     }
@@ -126,15 +126,15 @@ function heroBrain(dt) {
 
   // --- 3. Useful Pickup Seeking (when safe) ---
   let wantPickup = null;
-  if (!near || Math.abs(near.x - p.x) > 150) {
+  if (!near || Math.abs(near.x - p.x) > AI.pickupClear) {
     for (const pk of S.pickups) {
       if (pk.taken) continue;
-      const needHeart = pk.type === 'heart' && p.hp < HERO.maxHp * 0.85;
-      const needInk = (pk.type === 'ink' && (p.focus < HERO.maxFocus * 0.85 || S.ink < INK.max * 0.85)) ||
-        (pk.type === 'black' && inkAmount('self') < INK.max * 0.85);
+      const needHeart = pk.type === 'heart' && p.hp < HERO.maxHp * AI.pickupHp;
+      const needInk = (pk.type === 'ink' && (p.focus < HERO.maxFocus * AI.pickupNeed || S.ink < INK.max * AI.pickupNeed)) ||
+        (pk.type === 'black' && inkAmount('self') < INK.max * AI.pickupNeed);
       if (!needHeart && !needInk) continue;
       const d = Math.hypot(pk.x - p.x, pk.y - (p.y - 42));
-      if (d < 220 && Math.abs(pk.y - (p.y - 42)) < 160) {
+      if (d < AI.pickupReach && Math.abs(pk.y - (p.y - 42)) < AI.pickupDy) {
         wantPickup = pk;
         break;
       }
@@ -148,7 +148,7 @@ function heroBrain(dt) {
     const dy = near.y - p.y;
     p.facing = dx >= 0 ? 1 : -1;
 
-    const dodgingWindup = adx < 118 && Math.abs(dy) < 90 && (near.state === 'windup' || near.state === 'attack');
+    const dodgingWindup = adx < AI.windupX && Math.abs(dy) < AI.windupY && (near.state === 'windup' || near.state === 'attack');
     if (dodgingWindup && p.onGround && freeState) {
       if (p.dashCooldown <= 0 && near.type === 'brute') {
         intent.dash = true;
@@ -158,22 +158,22 @@ function heroBrain(dt) {
       }
       intent.moveDir = dx >= 0 ? -1 : 1;
       setHeroIntent(p, 'dodge', 'dodge');
-    } else if (adx <= 98 && Math.abs(dy) < 88) {
+    } else if (adx <= AI.attackX && Math.abs(dy) < AI.attackY) {
       intent.attack = true;
-      intent.moveDir = adx < 68 ? 0 : p.facing;
+      intent.moveDir = adx < AI.attackKeep ? 0 : p.facing;
       setHeroIntent(p, 'attack', 'attack');
-    } else if (dy < -42 && adx < 160) {
+    } else if (dy < AI.aboveY && adx < AI.aboveX) {
       // Enemy is just above us (flyer swooping or thrower on low ledge) -> jump slash!
       intent.moveDir = p.facing;
       if (p.onGround) {
         intent.jump = true;
-        p.jumpHoldT = 0.34;
+        p.jumpHoldT = AI.jumpHold;
         setHeroIntent(p, 'climb', 'climb');
-      } else if (adx < 110 && Math.abs(dy) < 75 && !p.airAttackUsed) {
+      } else if (adx < AI.airAttackX && Math.abs(dy) < AI.airAttackY && !p.airAttackUsed) {
         intent.attack = true;
         setHeroIntent(p, 'attack', 'attack');
       }
-    } else if (near.type === 'thrower' && adx > 130 && adx < 290 && p.dashCooldown <= 0 && freeState && Math.abs(dy) < 55) {
+    } else if (near.type === 'thrower' && adx > AI.gapDashMin && adx < AI.gapDashMax && p.dashCooldown <= 0 && freeState && Math.abs(dy) < AI.gapDashY) {
       // Aggressive gap-closing dash toward ranged wizard!
       intent.dash = true;
       intent.dashDir = p.facing;
@@ -188,7 +188,7 @@ function heroBrain(dt) {
     setHeroIntent(p, 'pickup', wantPickup.type === 'heart' ? 'heal' : 'pickup');
     if (wantPickup.y < p.y - 68 && Math.abs(wantPickup.x - p.x) < 120 && p.onGround) {
       intent.jump = true;
-      p.jumpHoldT = 0.34;
+      p.jumpHoldT = AI.jumpHold;
     }
   } else if (hunt) {
     const dx = hunt.x - p.x;
@@ -198,36 +198,36 @@ function heroBrain(dt) {
     p.facing = targetDir;
 
     // --- 5. REAL VERTICAL NAVIGATION (Fixes Zone 2 stuck bug!) ---
-    if (dy < -42 && adx < 420) {
+    if (dy < AI.aboveY && adx < AI.climbX) {
       const surfaces = getAllSurfaces();
       // Find best reachable step-up platform/mover/bridge!
       let bestSurf = null, bestDist = Infinity;
       for (const s of surfaces) {
         const rise = p.y - s.y;
-        if (rise < 26 || rise > 195) continue;
+        if (rise < AI.riseMin || rise > AI.riseMax) continue;
         // Prefer platforms that get us closer in height AND x to the target.
         const sx = clamp(p.x, s.x1 + 12, s.x2 - 12);
         const horizontalGap = Math.abs(sx - p.x);
-        if (horizontalGap > 240) continue;
+        if (horizontalGap > AI.stepGap) continue;
         const targetClose = Math.abs((s.x1 + s.x2) / 2 - hunt.x);
-        const score = horizontalGap * 1.1 + targetClose * 0.45 + Math.abs(s.y - hunt.y) * 0.6;
+        const score = horizontalGap * AI.stepGapW + targetClose * AI.stepTargetW + Math.abs(s.y - hunt.y) * AI.stepHeightW;
         if (score < bestDist) { bestDist = score; bestSurf = s; }
       }
       if (bestSurf) {
         const targetX = clamp(hunt.x, bestSurf.x1 + 16, bestSurf.x2 - 16);
         const gap = targetX - p.x;
         // Move directly under/beside the platform edge, then jump!
-        if (Math.abs(gap) > 22) {
+        if (Math.abs(gap) > AI.stepAlign) {
           intent.moveDir = gap >= 0 ? 1 : -1;
         }
-        const underRange = p.x >= bestSurf.x1 - 78 && p.x <= bestSurf.x2 + 78;
-        if (p.onGround && underRange && (p.y - bestSurf.y) < 155) {
+        const underRange = p.x >= bestSurf.x1 - AI.underRange && p.x <= bestSurf.x2 + AI.underRange;
+        if (p.onGround && underRange && (p.y - bestSurf.y) < AI.stepJump) {
           intent.jump = true;
-          p.jumpHoldT = 0.36;
+          p.jumpHoldT = AI.climbHold;
           intent.moveDir = ((bestSurf.x1 + bestSurf.x2) / 2) >= p.x ? 1 : -1;
-        } else if (!p.onGround && p.vy > 10 && p.airJumps > 0 && p.y > bestSurf.y + 8 && Math.abs(p.x - ((bestSurf.x1 + bestSurf.x2) / 2)) < 130) {
+        } else if (!p.onGround && p.vy > AI.fallJumpVy && p.airJumps > 0 && p.y > bestSurf.y + AI.fallJumpClear && Math.abs(p.x - ((bestSurf.x1 + bestSurf.x2) / 2)) < AI.fallJumpX) {
           intent.jump = true;
-          p.jumpHoldT = 0.3;
+          p.jumpHoldT = AI.fallJumpHold;
         }
         setHeroIntent(p, 'climb', 'climb');
       } else {
@@ -235,12 +235,12 @@ function heroBrain(dt) {
         intent.moveDir = adx > 40 ? targetDir : 0;
         setHeroIntent(p, 'climb', 'climb');
         p.waitHintT += dt;
-        if (p.waitHintT > 2.6) {
+        if (p.waitHintT > AI.waitHint) {
           p.waitHintT = 0;
           S.toast = { text: 'ارسم شفرة مائلة أو صعقة أو جسرًا للوصول للعدو!', t: 0 };
         }
       }
-    } else if (dy > 52 && p.groundOneWay && !p.groundMover && p.onGround) {
+    } else if (dy > AI.dropY && p.groundOneWay && !p.groundMover && p.onGround) {
       // Target is BELOW our one-way platform -> drop through cleanly!
       intent.drop = true;
       setHeroIntent(p, 'drop', 'drop');
@@ -252,7 +252,7 @@ function heroBrain(dt) {
   } else {
     p.waitHintT = 0;
     // Drop down from elevated one-way platform when path ahead is clear below.
-    if (p.onGround && p.groundOneWay && !p.groundMover && p.y < WORLD.floorY - 60) {
+    if (p.onGround && p.groundOneWay && !p.groundMover && p.y < WORLD.floorY - AI.dropFloor) {
       intent.drop = true;
       setHeroIntent(p, 'drop', 'drop');
     } else {
@@ -264,46 +264,46 @@ function heroBrain(dt) {
   // --- 6. Floor Hazard Avoidance (Pits, Spikes, Crates) ---
   const moveDir = intent.moveDir || cmdDir;
   if (p.onGround && p.state !== 'attack' && p.state !== 'spin') {
-    const ahead = p.x + moveDir * (HERO.halfW + 18);
+    const ahead = p.x + moveDir * (HERO.halfW + AI.edgeLook);
     if (Math.abs(p.y - WORLD.floorY) < 4 && !hasSupportAt(ahead, WORLD.floorY)) {
       intent.jump = true;
-      p.jumpHoldT = 0.36;
+      p.jumpHoldT = AI.climbHold;
     }
     for (const sp of SPIKES) {
-      if (ahead > sp.x1 - 30 && ahead < sp.x2 + 10 && p.y > WORLD.floorY - 26) {
+      if (ahead > sp.x1 - AI.spikeAhead && ahead < sp.x2 + AI.spikeBehind && p.y > WORLD.floorY - AI.spikeLow) {
         intent.jump = true;
-        p.jumpHoldT = 0.36;
+        p.jumpHoldT = AI.climbHold;
       }
     }
     for (const c of S.crates) {
       if (c.dead) continue;
-      if (Math.abs(c.y - p.y) < 12 && Math.abs(p.x + moveDir * 36 - c.x) < CRATE_SIZE / 2 + 18) {
+      if (Math.abs(c.y - p.y) < AI.crateY && Math.abs(p.x + moveDir * AI.crateLook - c.x) < CRATE_SIZE / 2 + AI.crateHit) {
         intent.attack = true;
       }
     }
   }
 
   // Double jump rescue over ink pits!
-  if (!p.onGround && p.airJumps > 0 && p.vy > 20 && p.y > WORLD.floorY - 205 &&
+  if (!p.onGround && p.airJumps > 0 && p.vy > AI.rescueVy && p.y > WORLD.floorY - AI.rescueFloor &&
       p.state !== 'attack' && p.state !== 'hurt' && p.state !== 'dash' && p.state !== 'spin' &&
-      !hasSupportAt(p.x + 26, WORLD.floorY) && !hasSupportAt(p.x - 20, WORLD.floorY)) {
+      !hasSupportAt(p.x + AI.rescueRight, WORLD.floorY) && !hasSupportAt(p.x - AI.rescueLeft, WORLD.floorY)) {
     intent.jump = true;
-    p.jumpHoldT = 0.36;
+    p.jumpHoldT = AI.climbHold;
   }
 
   // Stuck recovery (tries jump if horizontal movement is blocked).
-  if (p.onGround && Math.abs(p.vx) < 12 && intent.moveDir !== 0 && p.state !== 'attack') {
+  if (p.onGround && Math.abs(p.vx) < AI.stuckVx && intent.moveDir !== 0 && p.state !== 'attack') {
     p.stuckT += dt;
-    if (p.stuckT > 0.48) {
+    if (p.stuckT > AI.stuckTime) {
       intent.jump = true;
-      p.jumpHoldT = 0.34;
+      p.jumpHoldT = AI.stuckHold;
       p.stuckT = 0;
     }
   } else {
     p.stuckT = 0;
   }
 
-  if (intent.jump) p.jumpHoldT = Math.max(p.jumpHoldT, 0.34);
+  if (intent.jump) p.jumpHoldT = Math.max(p.jumpHoldT, AI.jumpHold);
   return intent;
 }
 

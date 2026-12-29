@@ -170,6 +170,21 @@
 
 
 - `npm test` كامل: TOTAL PASS 53483 / 0 (بصمات `stage-v2-golden` 637/0 بلا تغيير).
+## المهمة 17 — غلاف اللعبة
+
+الفرع: `task/17-game-shell` من `task/16-art-port`.
+
+- `stage-v2/ui-texts.js`: `UI_TEXTS` لكل نصوص الغلاف.
+- `stage-v2/shell.js`: سبع شاشات (`menu` و`map` و`pause` و`book` و`upgrades` و`settings` و`results`)، ودوال `openShell` و`closeShell` و`shellModel` و`shellRunAction` و`shellContinue` و`shellMapModel` و`shellOpenMapLevel` و`shellBuyUpgrade` و`shellRecordWin` و`shellResetSave` و`shellToggleSetting` و`renderShell`.
+- الصفحة: لوحة `#shell` وزر `☰ القائمة` و`?menu=1`، و`Esc` يغلق الغلاف.
+- الحفظ بإصدار: `PROGRESS_VERSION = 2`، كتابة `version`، ومهاجرة الحفظ القديم (`progressWasMigrated`). حقول جديدة: `completed` و`lastLevel` و`settings` و`results`. الإعادة `progressReset` بتأكيد ضغطتين.
+- الترقيات الدائمة بالحبر الأسود: `UPGRADES` (سعة، تعبئة، أسود بداية) بثلاث درجات، والشراء يخصم من البنك ويطبق عند بدء المرحلة (`applyLevelInk`).
+- الفوز يسجل المرحلة في الخريطة والنتائج من `stage-main.js` عبر `shellRecordWin`.
+- `tests/shell.test.js`: 46/0 — النصوص، إصدار الحفظ والمهاجرة والإعادة، الترقيات وحدودها وأثرها، الخريطة والمتابعة، الإعدادات، الشاشات، والنتائج.
+
+- `npm test` كامل: **TOTAL PASS 53529 / 0** (بصمات `stage-v2-golden` 637/0 بلا تغيير).
+- حُدِّد سقف زمن كل ملف اختبار عشر دقائق في `tests/run-all.js`، لأن بصمة الحبر تجاوزت خمس دقائق على جهاز مشغول.
+
 ### ما لم يُغطَّ
 
 - لا بوت ينهي المرحلة 1 من البداية إلى البوابة؛ المُثبت أن كل حفرة تُعبر، وأن المرحلة 2 لها بوت كامل. التشغيل الآلي للمرحلة 1 (قتال الزعيم والحارس) خارج نطاق التنظيف.

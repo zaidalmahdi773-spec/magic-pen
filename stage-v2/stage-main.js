@@ -49,6 +49,7 @@ function checkGoal() {
     // The black ink left at the end of the stage goes into the saved bank.
     S.bank += Math.floor(inkAmount('self'));
     saveBank();
+    if (typeof shellRecordWin === 'function') shellRecordWin({ stars: computeStars() });
     if (typeof progressEvent === 'function') announceAchievements(progressEvent('win', { stars: computeStars() }));
     spawnRing(p.x, p.y - 44, '#fbbf24', 22, 170);
     spawnBurst(p.x, p.y - 44, '#fbbf24', 32, 390);

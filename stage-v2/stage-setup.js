@@ -171,12 +171,15 @@ function spawnPickup(x, y, type, fixed, vx = 0) {
 }
 
 function applyLevelInk() {
-  S.inkCap = LEVEL_INK.max || INK.max;
-  S.inkRegen = LEVEL_INK.regen || INK.regen;
+  const inkUp = typeof progressUpgrade === 'function' ? progressUpgrade('ink') : 0;
+  S.inkCap = (LEVEL_INK.max || INK.max) + inkUp * 10;
+  S.inkRegen = (LEVEL_INK.regen || INK.regen) + (typeof progressUpgrade === 'function' ? progressUpgrade('regen') * 0.8 : 0);
   if (LEVEL_INK.start !== undefined) {
     for (const id of INK_ORDER) if (INKS[id].refill !== false && inkIsUnlocked(id)) addInk(id, LEVEL_INK.start - inkAmount(id));
   }
   for (const grant of INK_GRANTS) addInk(grant.ink, grant.amount || 0);
+  const selfUp = typeof progressUpgrade === 'function' ? progressUpgrade('selfStart') : 0;
+  if (selfUp > 0) addInk('self', selfUp * 5);
 }
 
 function resetLevel() {

@@ -206,3 +206,12 @@
 - الحركة: `ANIMATIONS` و`registerAnimation(kind, state, art)` للحالات `idle` و`walk` و`attack` و`hurt` و`death`. الفن إما دالة رسم أو ورقة صور `{sprite, frameW, frameH, fps, frames}`. عند غياب الحركة يُستخدم الرسم الحالي (البطل في `drawHero` والأعداء في `drawEnemy`).
 - صفحة المعاينة: `stage-v2/anim-preview.html` تعمل من `file://`.
 - الاختبار: `tests/art-kit.test.js` (21/0).
+
+### غلاف اللعبة (المهمة 17)
+
+- `stage-v2/ui-texts.js`: كل نصوص الغلاف في `UI_TEXTS` (القائمة، الخريطة، الإيقاف، الدفتر، الترقيات، الإعدادات، النتائج).
+- `stage-v2/shell.js`: `SHELL_SCREENS` و`openShell` و`closeShell` و`shellModel` و`shellRunAction` و`shellContinue` و`shellMapModel` و`shellOpenMapLevel` و`shellBuyUpgrade` و`shellRecordWin` و`shellResetSave` و`shellToggleSetting`. اللوحة `#shell` في صفحة المرحلة، وزر `☰ القائمة`، و`?menu=1` تبدأ بالقائمة.
+- الحفظ في `progress.js` صار بإصدار `PROGRESS_VERSION = 2`: الحفظ يكتب `version`، والحفظ الأقدم يُقرأ ويُهاجَر (`progressWasMigrated`). الحقول الجديدة: `completed` و`lastLevel` و`settings` و`results`، والإعادة `progressReset` (تأكيد بضغطتين).
+- ترقيات دائمة بالحبر الأسود في `UPGRADES`: `ink` (+10 سعة)، `regen` (+0.8 تعبئة)، `selfStart` (+5 أسود بداية)، بثلاث درجات وتكلفة تصعد.
+- الخريطة تفتح المرحلة التالية بعد إنهاء السابقة، وشاشة النتائج تقرأ الجولة المحفوظة. الفوز يسجل المرحلة عبر `shellRecordWin` من `stage-main.js`.
+- الاختبار: `tests/shell.test.js` (46/0).

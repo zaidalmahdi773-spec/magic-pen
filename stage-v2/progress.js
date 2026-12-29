@@ -5,6 +5,16 @@
 // never reads or writes S. Every storage call is inside try/catch.
 
 const PROGRESS_KEY = 'magicpen.stageV2.progress.v1';
+// The save format version (task 17). Old saves load and upgrade in place.
+const PROGRESS_VERSION = 2;
+let PROGRESS_MIGRATED = false;
+
+// Permanent upgrades (task 17). They cost the saved black ink.
+const UPGRADES = Object.freeze([
+  { id: 'ink', label: 'حبر أوسع', cost: 40, max: 3, effect: '+10 سعة لكل حبر' },
+  { id: 'regen', label: 'تعبئة أسرع', cost: 35, max: 3, effect: '+0.8 تعبئة في الثانية' },
+  { id: 'selfStart', label: 'أسود أبدأ', cost: 25, max: 3, effect: '+5 حبر أسود عند البداية' },
+]);
 
 // The two drawings the player starts with. Everything else waits for a page.
 const STARTER_DRAWINGS = Object.freeze(['bridge', 'slash']);
@@ -126,6 +136,10 @@ function emptyProgress() {
     upgrades: {},
     inksSeen: [],
     pages: [],
+    completed: [],
+    lastLevel: 1,
+    settings: { muted: false, inkSide: 'left' },
+    results: null,
   };
 }
 
@@ -147,6 +161,24 @@ function normalizeProgress(data) {
   base.inksSeen = uniqueFrom(data.inksSeen);
   base.achievements = uniqueFrom(data.achievements, Object.keys(ACHIEVEMENT_BY_ID));
   base.bank = Number.isFinite(Number(data.bank)) && Number(data.bank) >= 0 ? Math.floor(Number(data.bank)) : 0;
+  base.completed = Array.isArray(data.completed)
+    ? data.completed.map((v) => Number(v)).filter((v) => Number.isFinite(v) && v >= 1)
+    : [];
+  base.lastLevel = Number.isFinite(Number(data.lastLevel)) && Number(data.lastLevel) >= 1 ? Math.floor(Number(data.lastLevel)) : 1;
+  if (data.settings && typeof data.settings === 'object') {
+    base.settings.muted = data.settings.muted === true;
+    base.settings.inkSide = data.settings.inkSide === 'right' ? 'right' : 'left';
+  }
+  if (data.results && typeof data.results === 'object') {
+    base.results = {
+      level: Number(data.results.level) || 1,
+      stars: Math.max(0, Math.min(3, Number(data.results.stars) || 0)),
+      rank: typeof data.results.rank === 'string' ? data.results.rank : '',
+      time: Number(data.results.time) || 0,
+      damage: Number(data.results.damage) || 0,
+      combo: Number(data.results.combo) || 0,
+    };
+  }
   if (data.upgrades && typeof data.upgrades === 'object') {
     for (const key of Object.keys(data.upgrades)) {
       if (Number.isFinite(Number(data.upgrades[key]))) base.upgrades[key] = Math.floor(Number(data.upgrades[key]));
@@ -159,7 +191,10 @@ function loadProgress() {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PROGRESS_KEY) : null;
     if (!raw) return emptyProgress();
-    return normalizeProgress(JSON.parse(raw));
+    const data = JSON.parse(raw);
+    const version = data && Number.isFinite(Number(data.version)) ? Number(data.version) : 1;
+    PROGRESS_MIGRATED = PROGRESS_MIGRATED || version !== PROGRESS_VERSION;
+    return normalizeProgress(data);
   } catch (e) {
     return emptyProgress();
   }
@@ -170,7 +205,7 @@ let PROGRESS = loadProgress();
 function saveProgress() {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(PROGRESS_KEY, JSON.stringify(PROGRESS));
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify({ version: PROGRESS_VERSION, ...PROGRESS }));
     }
   } catch (e) { /* storage may be blocked: keep the memory copy */ }
   return PROGRESS;
@@ -293,6 +328,78 @@ function progressUnlockAll() {
   return PROGRESS;
 }
 
+function progressSaveVersion() {
+  return PROGRESS_VERSION;
+}
+
+function progressWasMigrated() {
+  return PROGRESS_MIGRATED;
+}
+
+function progressReset() {
+  PROGRESS = emptyProgress();
+  PROGRESS_MIGRATED = false;
+  saveProgress();
+  return PROGRESS;
+}
+
+function progressCompleted() {
+  return PROGRESS.completed.slice();
+}
+
+function progressLastLevel() {
+  return PROGRESS.lastLevel;
+}
+
+function progressCompleteLevel(id, results) {
+  const level = Math.max(1, Math.floor(Number(id) || 1));
+  if (!PROGRESS.completed.includes(level)) PROGRESS.completed.push(level);
+  const next = (LEVELS || []).find((lv) => lv.id > level);
+  PROGRESS.lastLevel = next ? next.id : level;
+  if (results && typeof results === 'object') {
+    PROGRESS.results = {
+      level, stars: Math.max(0, Math.min(3, Number(results.stars) || 0)),
+      rank: typeof results.rank === 'string' ? results.rank : '',
+      time: Number(results.time) || 0, damage: Number(results.damage) || 0,
+      combo: Number(results.combo) || 0,
+    };
+  }
+  saveProgress();
+  return PROGRESS.completed.slice();
+}
+
+function progressSettings() {
+  return { ...PROGRESS.settings };
+}
+
+function progressSetSetting(id, value) {
+  if (id !== 'muted' && id !== 'inkSide') return progressSettings();
+  PROGRESS.settings[id] = id === 'muted' ? Boolean(value) : (value === 'right' ? 'right' : 'left');
+  saveProgress();
+  return progressSettings();
+}
+
+// Permanent upgrades (task 17). Returns { ok, reason?, level?, cost?, bank? }.
+function progressBuyUpgrade(id) {
+  const def = UPGRADES.find((u) => u.id === id);
+  if (!def) return { ok: false, reason: 'unknown' };
+  const level = progressUpgrade(id);
+  if (level >= def.max) return { ok: false, reason: 'max', level, bank: PROGRESS.bank };
+  const cost = def.cost * (level + 1);
+  if (PROGRESS.bank < cost) return { ok: false, reason: 'bank', level, cost, bank: PROGRESS.bank };
+  PROGRESS.bank -= cost;
+  PROGRESS.upgrades[id] = level + 1;
+  saveProgress();
+  return { ok: true, level: level + 1, cost, bank: PROGRESS.bank };
+}
+
+function progressUpgradeList() {
+  return UPGRADES.map((def) => ({
+    id: def.id, label: def.label, effect: def.effect,
+    level: progressUpgrade(def.id), max: def.max, cost: def.cost * (progressUpgrade(def.id) + 1),
+  }));
+}
+
 function progressSnapshot() {
   return {
     learned: PROGRESS.learned.slice(),
@@ -303,6 +410,11 @@ function progressSnapshot() {
     bank: PROGRESS.bank,
     upgrades: { ...PROGRESS.upgrades },
     inksSeen: PROGRESS.inksSeen.slice(),
+    completed: PROGRESS.completed.slice(),
+    lastLevel: PROGRESS.lastLevel,
+    settings: { ...PROGRESS.settings },
+    results: PROGRESS.results ? { ...PROGRESS.results } : null,
+    version: PROGRESS_VERSION,
     drawings: DRAWING_ORDER.map((id) => ({ id, state: progressDrawingState(id) })),
   };
 }

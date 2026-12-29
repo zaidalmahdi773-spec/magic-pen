@@ -658,6 +658,25 @@
         <ul id="sketch-list"></ul>
       </div>
 
+      <style>
+        .shellpanel { position:absolute; inset:8% 12% auto 12%; z-index:30; background:#1c1815f2; border:1px solid #4a3d33;
+          border-radius:14px; padding:14px 16px; color:#f5ecdc; max-height:70%; overflow:auto; display:flex; flex-direction:column; gap:8px; }
+        .shellpanel[hidden] { display:none; }
+        .shellpanel header { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+        .shellpanel header strong { color:#f59e0b; font-size:16px; }
+        .shellpanel p { margin:0; color:#bcae98; font-size:13px; line-height:1.6; }
+        .shellpanel ul { margin:0; padding-inline-start:18px; color:#e7dcc9; font-size:13px; line-height:1.9; }
+        .shellpanel #shell-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+        .shell-btn { background:#2a231e; color:#f5ecdc; border:1px solid #5b4a3c; border-radius:9px;
+          padding:8px 12px; font:inherit; font-size:13px; cursor:pointer; }
+        .shell-btn:hover, .shell-btn:focus-visible { border-color:#f59e0b; color:#ffe2ae; }
+      </style>
+      <div class="shellpanel" id="shell" hidden>
+        <header><strong id="shell-title"></strong><button type="button" id="shell-close" aria-label="أغلق القائمة">✕</button></header>
+        <p id="shell-sub"></p>
+        <ul id="shell-list"></ul>
+        <div id="shell-actions"></div>
+      </div>
       <div class="overlay" id="overlay" hidden>
         <section class="panel" role="status" aria-live="polite">
           <h2 id="overlay-title"></h2>
@@ -674,6 +693,7 @@
       <button type="button" class="cmd" id="btn-pause" title="إيقاف مؤقت وقائمة التطوير (P)">⏸ إيقاف</button>
       <span class="hint">أو بالأسهم / A D S • بعد رفع الإصبع: انقر للتأكيد • Esc أو ✕ للإلغاء</span>
       <button type="button" class="cmd" id="btn-mute" aria-pressed="false" title="كتم أو تشغيل الصوت (M)">🔊 الصوت</button>
+      <button type="button" class="cmd" id="btn-shell" title="القائمة الرئيسية">☰ القائمة</button>
     </section>
 
     <section class="controls" aria-label="رسم القدرات">
@@ -697,6 +717,7 @@
   <script src="level-format.js"></script>
   <script src="data.js"></script>
   <script src="enemies-data.js"></script>
+  <script src="ui-texts.js"></script>
   <script src="progress.js"></script>
   <script src="audio.js"></script>
   <script src="ink-rig.js"></script>
@@ -716,6 +737,7 @@
   <script src="props-art.js"></script>
   <script src="stage-core.js"></script>
   <script src="stage-ui.js"></script>
+  <script src="shell.js"></script>
   <script src="stage-cast.js"></script>
   <script src="stage-tools.js"></script>
   <script src="enemy-behaviors.js"></script>

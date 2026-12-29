@@ -19,6 +19,10 @@ function handleMetaKey(code) {
   if (typeof AudioFx !== 'undefined') AudioFx.unlock();
   // Level events can listen to any key (task 11).
   if (Array.isArray(S.eventKeys)) S.eventKeys.push(code);
+  if (code === 'Escape' && typeof shellIsOpen === 'function' && shellIsOpen()) {
+    closeShell();
+    return;
+  }
   if (code === 'KeyR') {
     hideOverlay();
     resetLevel();

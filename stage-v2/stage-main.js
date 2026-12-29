@@ -137,6 +137,7 @@ function render() {
   ctx.save();
   ctx.translate(-S.camX + S.shakeX, S.shakeY);
   drawWorld(ctx, S, S.camX);
+  drawDarkZones(ctx, S);
   for (const pool of WATER) {
     if (pool.x2 < S.camX - 60 || pool.x1 > S.camX + VIEW.width + 60) continue;
     drawWater(ctx, pool, S.time);
@@ -176,6 +177,7 @@ function render() {
   for (const pr of S.projectiles) drawOrb(ctx, pr);
   for (const w of S.waves) drawShockwave(ctx, w, S.time);
   drawToolDrawings(ctx, S);
+  drawElements(ctx, S);
   drawParticles(ctx, S.particles);
   ctx.restore();
   drawSpeedLines(ctx, S);

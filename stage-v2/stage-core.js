@@ -116,6 +116,10 @@ const S = {
   // Data-file enemies (task 14): planted mines and a temporary ink lock.
   mines: [],
   inkLock: null,
+  // World elements (task 15) and the level ink economy.
+  elements: [],
+  inkCap: 100,
+  inkRegen: 10.5,
   pointerStart: null,
   combo: 0,
   maxCombo: 0,
@@ -136,7 +140,7 @@ Object.defineProperty(S, 'ink', {
   get() { return S.inks ? S.inks[S.inkSelected] : 0; },
   set(value) {
     if (!S.inks || S.inks[S.inkSelected] === undefined) return;
-    S.inks[S.inkSelected] = clamp(Number(value) || 0, 0, INK.max);
+    S.inks[S.inkSelected] = clamp(Number(value) || 0, 0, S.inkCap || INK.max);
   },
 });
 
@@ -160,14 +164,15 @@ function inkAmount(id) {
 
 function addInk(id, amount) {
   if (!S.inks || S.inks[id] === undefined) return 0;
-  S.inks[id] = clamp(S.inks[id] + amount, 0, INK.max);
+  S.inks[id] = clamp(S.inks[id] + amount, 0, S.inkCap || INK.max);
   return S.inks[id];
 }
 
 // An ink fills at 40% of the current rate. Below the cheapest element cost it
 // fills at the full current rate, so the player is never stuck near empty.
 function inkFillRate(amount) {
-  return amount < INK.costMin ? INK.regen : INK.regen * INK_FILL.share;
+  const regen = S.inkRegen || INK.regen;
+  return amount < INK.costMin ? regen : regen * INK_FILL.share;
 }
 
 function inkIsUnlocked(id) {

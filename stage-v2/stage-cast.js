@@ -393,6 +393,7 @@ function activateCast(cast) {
     const damage = Math.round(INK.strikeDamage * boost);
     const chain = Math.round(INK.chainDamage * boost);
     const bolt = { x: wx, y: info.y, life: 0.52, maxLife: 0.52, seed: fxRand() * 10, chains: [] };
+    zapElements(wx, info.y, 110);
     const hitList = [];
     for (const e of S.enemies) {
       if (e.state === 'dead' || e.gone) continue;
@@ -547,6 +548,7 @@ function updateDraws(dt) {
   updateSprings(dt);
   updateFires(dt);
   updateOrder(dt);
+  updateElements(dt);
   const p = S.hero;
   if (S.hookLine) {
     if (p) { S.hookLine.x1 = p.x; S.hookLine.y1 = p.y - 46; }

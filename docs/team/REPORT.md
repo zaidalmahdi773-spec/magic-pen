@@ -144,6 +144,19 @@
 - `stage-v2-golden` بقي 637/0 بنفس البصمات؛ الأنواع القديمة لم يتغير حسابها.
 - `npm test` كامل: **TOTAL PASS 53422 / 0** في 349 ثانية، ومنه `tests/enemies.test.js` 34/0.
 
+## المهمة 15 — عناصر العالم
+
+الفرع: `task/15-world-elements` من `task/14-enemy-behaviors`.
+
+- `stage-v2/world-elements.js`: `ELEMENT_TYPES` و`ELEMENT` و`setupElements` و`updateElements` و`setElement` و`zapElements` و`igniteElements` و`projectileHitsElement` و`lightAt` و`inDarkZone`.
+- العناصر العشرة: مولد يعمل بالصعقة، نبات قابل للاشتعال ينشر النار، نقطة تعليق ثقل بحبل يُقطع، رافعة باللمس، مصباح يضيء، ترس تعطله صخرة ويفكه البرق، جسر ينهار بعد الوقوف، هدف بعيد يفتح بابًا، منصة متحركة تُوقف وتعمل، ومنطقة ظلام. الرسم في `stage-v2/art-elements.js` (وفيه `drawDarkZones`).
+- الربط بالمهمة 11: مشغّلان جديدان `element` و`target`، وفعل `element {id, on}`؛ كل تغيّر يكتب المفتاح `element:<id>` أو `target:<id>`.
+- الحبل والصخرة والقذائف: `attachElementRopes` تضيف حبل نقطة التعليق إلى `S.ropes`، و`onRockLanded` و`updateArrows` و`updateFires` تنادي العناصر، والصعقة من حبر السحر تنادي `zapElements`.
+- اقتصاد المرحلة: `ink: {max, regen, start}` و`inkGrants` من ملف المرحلة، ويعمل عبر `S.inkCap` و`S.inkRegen` في `addInk` و`inkFillRate` و`applyLevelInk`.
+- المرحلة 2 فيها تسعة عناصر واقتصاد `{max: 120, regen: 12}`، والمدقق يفحص `elements`.
+- `tests/elements.test.js`: 40/0 — الأنواع، المولد، الاشتعال والانتشار، الحبل والثقل، الرافعة، المصباح والتخفي، الترس والمنصة، الجسر، الهدف، اقتصاد الحبر، والأحداث.
+- `npm test` كامل: TOTAL PASS 53462 / 0.
+
 ### ما لم يُغطَّ
 
 - لا بوت ينهي المرحلة 1 من البداية إلى البوابة؛ المُثبت أن كل حفرة تُعبر، وأن المرحلة 2 لها بوت كامل. التشغيل الآلي للمرحلة 1 (قتال الزعيم والحارس) خارج نطاق التنظيف.

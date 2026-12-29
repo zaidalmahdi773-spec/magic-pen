@@ -577,6 +577,13 @@ function moveHero(dt) {
           if (mv.y < landY) { landY = mv.y; landed = true; landMover = mv; landOneWay = null; }
         }
       }
+      for (const el of S.elements) {
+        if (el.type !== 'bridge' || el.collapsed) continue;
+        const by = el.y;
+        if (p.x >= el.x - 6 && p.x <= el.x + el.w + 6 && prevY <= by + 2 && p.y >= by) {
+          if (by < landY) { landY = by; landed = true; landMover = null; landOneWay = el; }
+        }
+      }
       for (const b of S.bridges) {
         const by = bridgeYAt(b, p.x);
         if (p.x >= b.x - 6 && p.x <= b.x + b.w + 6 && prevY <= by + 2 && p.y >= by) {

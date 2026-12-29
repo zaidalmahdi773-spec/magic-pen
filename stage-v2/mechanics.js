@@ -36,6 +36,7 @@ function spawnRopes() {
 
 function resetRopes() {
   S.ropes = spawnRopes();
+  if (typeof attachElementRopes === 'function') attachElementRopes();
 }
 
 // ---------- shield bearer (task 04) ----------
@@ -202,6 +203,7 @@ function pressPlate(plate) {
 
 // A falling rock that lands on the plate opens its door for good.
 function onRockLanded(r) {
+  projectileHitsElement(r.x, r.y, r.r || 20, 'rock');
   for (const plate of S.plates) {
     if (plate.pressed) continue;
     if (Math.abs(r.x - plate.x) <= plate.w / 2 + r.r * 0.35) pressPlate(plate);

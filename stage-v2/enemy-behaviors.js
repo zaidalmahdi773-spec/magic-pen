@@ -40,9 +40,7 @@ function spawnKindEnemy(kindId, x, y, tag) {
 
 // Light sources reveal hidden enemies: lamps, fires and the open gate.
 function enemyInLight(e) {
-  for (const lamp of S.lamps || []) {
-    if (Math.hypot(lamp.x - e.x, (lamp.y || WORLD.floorY - 120) - e.y) < (lamp.r || 150)) return true;
-  }
+  if (typeof lightAt === 'function' && lightAt(e.x, e.y)) return true;
   for (const fire of S.fires) {
     if (Math.hypot(fire.x - e.x, fire.y - e.y) < fire.r + 60) return true;
   }

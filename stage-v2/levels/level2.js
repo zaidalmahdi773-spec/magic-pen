@@ -79,6 +79,20 @@ LEVELS.push(Object.freeze({
     { x: 2450, ropeTop: 120, y: 230, r: 30, damage: 60 },
     { x: 3600, ropeTop: 120, y: 230, r: 30, damage: 60 },
   ]),
+  // ---------- world elements (task 15) ----------
+  elements: Object.freeze([
+    { id: 'lamp-a', type: 'lamp', x: 1150, y: 462, on: true },
+    { id: 'gen-a', type: 'generator', x: 1350, y: 462, do: [{ type: 'message', text: 'المولد يضخ الضوء في المصباح' }] },
+    { id: 'lever-a', type: 'lever', x: 1250, y: 462, do: [{ type: 'message', text: 'الرافعة تفتح طريقًا خفيًا' }] },
+    { id: 'hang-a', type: 'hang', x: 1980, y: 170, damage: 45 },
+    { id: 'pitch-a', type: 'flammable', x: 2140, y: 462 },
+    { id: 'gear-a', type: 'gear', x: 2650, y: 462 },
+    { id: 'target-a', type: 'target', x: 2050, y: 300, target: 'door-2' },
+    { id: 'bridge-a', type: 'bridge', x: 3050, y: 430, w: 180 },
+    { id: 'dark-a', type: 'dark', x: 900, y: 462, w: 200 },
+  ]),
+  // The ink economy of this level (task 15): capacity and regen from the file.
+  ink: Object.freeze({ max: 120, regen: 12 }),
   // ---------- data-driven parts (task 11) ----------
   next: null,
   texts: Object.freeze({

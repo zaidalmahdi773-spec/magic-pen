@@ -108,6 +108,10 @@ const EVENTS = LEVEL.events || [];
 const ENEMY_GROUPS = LEVEL.enemyGroups || {};
 const SECRETS = LEVEL.secrets || [];
 const LEVEL_TEXTS = LEVEL.texts || {};
+// World elements (task 15) and the level ink economy.
+const ELEMENTS = LEVEL.elements || [];
+const LEVEL_INK = LEVEL.ink || {};
+const INK_GRANTS = LEVEL.inkGrants || [];
 const LEVEL_IDS = LEVELS.map((lv) => lv.id);
 
 // Four inks (task 07): magic, env, tool and command. Each ink has its own

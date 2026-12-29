@@ -143,6 +143,36 @@ function validateLevel(level, options = {}) {
     });
   }
 
+  // World elements (task 15).
+  if (level.elements !== undefined) {
+    if (!Array.isArray(level.elements)) fail('elements', 'must be an array');
+    else {
+      const seen = new Set();
+      level.elements.forEach((el, i) => {
+        if (!el || typeof el !== 'object') { fail(`elements[${i}]`, 'must be an object'); return; }
+        if (!isText(el.id)) fail(`elements[${i}].id`, 'is required');
+        else if (seen.has(el.id)) fail(`elements[${i}].id`, 'is duplicated');
+        else seen.add(el.id);
+        if (!isText(el.type)) fail(`elements[${i}].type`, 'is required');
+        else if (typeof ELEMENT_TYPES !== 'undefined' && !ELEMENT_TYPES.includes(el.type)) {
+          fail(`elements[${i}].type`, `unknown element type "${el.type}"`);
+        }
+        inside(`elements[${i}].x`, el.x);
+        if (el.y !== undefined && !isNum(el.y)) fail(`elements[${i}].y`, 'must be a number');
+        if ((el.type === 'bridge' || el.type === 'dark') && !isNum(el.w)) fail(`elements[${i}].w`, 'needs a width');
+        if (el.do !== undefined) {
+          if (!Array.isArray(el.do) || el.do.length === 0) fail(`elements[${i}].do`, 'needs at least one action');
+          else el.do.forEach((a, j) => {
+            if (!a || !isText(a.type)) fail(`elements[${i}].do[${j}]`, 'needs a type');
+            else if (typeof EVENT_ACTIONS !== 'undefined' && !EVENT_ACTIONS.includes(a.type)) {
+              fail(`elements[${i}].do[${j}]`, `unknown action "${a.type}"`);
+            }
+          });
+        }
+      });
+    }
+  }
+
   const groups = level.enemyGroups && typeof level.enemyGroups === 'object' ? Object.keys(level.enemyGroups) : [];
   if (level.enemyGroups !== undefined && (typeof level.enemyGroups !== 'object' || level.enemyGroups === null)) {
     fail('enemyGroups', 'must be an object of named spawn lists');

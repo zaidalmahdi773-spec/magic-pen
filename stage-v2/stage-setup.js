@@ -131,7 +131,8 @@ function runStageActions(actions) {
         S.toast = { text: `تعلمت رسمة ${drawing ? drawing.label : action.gesture}`, t: 0 };
         if (S.trace && S.trace.gesture === action.gesture) S.trace = null;
       }
-    } else if (action.type === 'goto') goToLevel(action.level);
+    } else if (action.type === 'element') setElement(action.id, action.on !== false);
+    else if (action.type === 'goto') goToLevel(action.level);
   }
 }
 
@@ -169,7 +170,17 @@ function spawnPickup(x, y, type, fixed, vx = 0) {
   });
 }
 
+function applyLevelInk() {
+  S.inkCap = LEVEL_INK.max || INK.max;
+  S.inkRegen = LEVEL_INK.regen || INK.regen;
+  if (LEVEL_INK.start !== undefined) {
+    for (const id of INK_ORDER) if (INKS[id].refill !== false && inkIsUnlocked(id)) addInk(id, LEVEL_INK.start - inkAmount(id));
+  }
+  for (const grant of INK_GRANTS) addInk(grant.ink, grant.amount || 0);
+}
+
 function resetLevel() {
+  applyLevelInk();
   S.time = 0;
   S.tick = 0;
   S.deaths = 0;
@@ -235,6 +246,7 @@ function resetLevel() {
   S.plates = spawnPlates();
   S.doors = spawnDoors();
   S.ropes = spawnRopes();
+  S.elements = setupElements();
   S.hints = {};
   S.inkSpent = 0;
   S.stroke = null;
@@ -441,7 +453,8 @@ function updateMovers() {
   }
   for (let i = 0; i < MOVERS.length; i++) {
     const m = MOVERS[i], pos = S.moversPos[i];
-    const cx = m.x + Math.sin(S.time * m.speed + m.phase) * m.amp;
+    const want = m.x + Math.sin(S.time * m.speed + m.phase) * m.amp;
+    const cx = pos.stopped && pos.prevCx !== undefined ? pos.prevCx : want;
     pos.cx = cx; pos.x1 = cx - m.w / 2; pos.x2 = cx + m.w / 2; pos.y = m.y;
     pos.dx = pos.prevCx === undefined ? 0 : cx - pos.prevCx;
     pos.prevCx = cx;

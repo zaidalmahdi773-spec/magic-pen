@@ -10,7 +10,9 @@
 //   kill  { group }    every enemy with that group tag is dead
 //   key   { key }      a key code is pressed while playing (e.g. 'KeyE')
 //   time  { at }       the level clock reaches `at` seconds
-const EVENT_TRIGGERS = Object.freeze(['enter', 'kill', 'key', 'time']);
+//   element { id }     a world element changed state (task 15)
+//   target { id }      a far target was hit (task 15)
+const EVENT_TRIGGERS = Object.freeze(['enter', 'kill', 'key', 'time', 'element', 'target']);
 
 // What an event can do.
 //   message   { text }        a toast line
@@ -21,7 +23,8 @@ const EVENT_TRIGGERS = Object.freeze(['enter', 'kill', 'key', 'time']);
 //   spawn     { group }       adds the enemies of a named group
 //   grantPage { gesture }     teaches a drawing without a page pickup
 //   goto      { level }       moves to another level
-const EVENT_ACTIONS = Object.freeze(['message', 'openDoor', 'closeDoor', 'show', 'hide', 'spawn', 'grantPage', 'goto']);
+//   element   { id, on }      turns a world element on or off (task 15)
+const EVENT_ACTIONS = Object.freeze(['message', 'openDoor', 'closeDoor', 'show', 'hide', 'spawn', 'grantPage', 'goto', 'element']);
 
 // ctx: { heroX, kills, time, keys, groupAlive(tag), ink(id) }
 function eventTriggerHolds(on, ctx) {
@@ -30,6 +33,8 @@ function eventTriggerHolds(on, ctx) {
   if (on.type === 'kill') return ctx.groupAlive(on.group) === 0;
   if (on.type === 'key') return Array.isArray(ctx.keys) && ctx.keys.includes(on.key);
   if (on.type === 'time') return ctx.time >= on.at;
+  if (on.type === 'element') return Array.isArray(ctx.keys) && ctx.keys.includes(`element:${on.id}`);
+  if (on.type === 'target') return Array.isArray(ctx.keys) && ctx.keys.includes(`target:${on.id}`);
   return false;
 }
 
@@ -60,6 +65,8 @@ function validateStageEvent(event, options = {}) {
     if (!event.on.key || typeof event.on.key !== 'string') errors.push(`${where}: key needs a key code`);
   } else if (event.on.type === 'time') {
     if (!Number.isFinite(event.on.at) || event.on.at < 0) errors.push(`${where}: time needs at >= 0`);
+  } else if (event.on.type === 'element' || event.on.type === 'target') {
+    if (!event.on.id || typeof event.on.id !== 'string') errors.push(`${where}: ${event.on.type} needs an element id`);
   }
   if (event.if !== undefined) {
     const cond = event.if;
@@ -87,6 +94,7 @@ function validateStageEvent(event, options = {}) {
     if (action.type === 'goto' && options.levelIds && !options.levelIds.includes(action.level)) {
       errors.push(`${where}: unknown level "${action.level}"`);
     }
+    if (action.type === 'element' && !action.id) errors.push(`${where}: element needs an id`);
   }
   return errors;
 }

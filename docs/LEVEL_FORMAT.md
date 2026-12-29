@@ -114,3 +114,33 @@ events: Object.freeze([
 - `behaviors`: قائمة سلوكيات مركبة (انظر `README.md`).
 - `boss: true` مع `phases: [{ at, do }]`: `at` نسبة صحة متبقية، و`do` أفعال (`message`، `eraseDrawings`، `inkLock:<ink>:<seconds>`، `summon`).
 - `weak: { above, elsewhere }`: معاملا الضرر لنقطة الضعف.
+
+## عناصر العالم (المهمة 15)
+
+مصفوفة `elements` اختيارية:
+
+```js
+elements: [
+  { id: 'lamp-a', type: 'lamp', x: 1150, y: 462, on: true },
+  { id: 'gen-a', type: 'generator', x: 1350, y: 462, do: [{ type: 'message', text: '...' }] },
+  { id: 'bridge-a', type: 'bridge', x: 3050, y: 430, w: 180 },
+]
+```
+
+الأنواع: `generator` و`flammable` و`hang` و`lever` و`lamp` و`gear` و`bridge` و`target` و`mover` و`dark`.
+
+- `x` و`y` موضع القدم، و`w` عرض الجسر والمنطقة المظلمة.
+- `do`: أفعال المهمة 11 تُنفَّذ عند تغيّر العنصر (رسالة، فتح باب، عنصر آخر…).
+- `target`: للهدف البعيد معرّف باب يُفتح عند إصابته، و`index`: رقم المنصة المتحركة في `movers`.
+- `hang` تنشئ حبلًا في `S.ropes`، وقطع الحبل يُسقط الثقل ويشغّل أفعال العنصر.
+
+اقتصاد الحبر في ملف المرحلة:
+
+```js
+ink: { max: 120, regen: 12, start: 60 },
+inkGrants: [{ ink: 'magic', amount: 30 }],
+```
+
+`max` سعة كل حبر، و`regen` معدل التعبئة، و`start` قيمة البداية، و`inkGrants` منح عند بدء المرحلة.
+
+أحداث جديدة: المشغّل `{ type: 'element', id }` أو `{ type: 'target', id }`، والفعل `{ type: 'element', id, on }`.

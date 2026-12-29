@@ -112,6 +112,7 @@ function updateArrows(dt) {
     a.x += a.vx * dt;
     a.y += a.vy * dt;
     if (a.life <= 0 || a.x < 0 || a.x > WORLD.width || a.y < 20 || a.y > WORLD.killY) { a.dead = true; continue; }
+    if (projectileHitsElement(a.x, a.y, TOOL.arrowRadius, 'arrow')) { a.dead = true; continue; }
     for (const e of S.enemies) {
       if (e.gone || e.state === 'dead' || a.hit.includes(e.id)) continue;
       const type = ENEMY_TYPES[e.type];
@@ -168,6 +169,7 @@ function updateFires(dt) {
   for (const fire of S.fires) {
     fire.life -= dt;
     fire.tick -= dt;
+    igniteElements(fire.x, fire.y, fire.r);
     if (fire.tick > 0) continue;
     fire.tick = TOOL.fireTick;
     for (const e of S.enemies) {

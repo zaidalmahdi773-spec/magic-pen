@@ -89,6 +89,7 @@ function hurtHero(amount, dir, opts = {}) {
 
 function killHero(dir) {
   const p = S.hero;
+  if (typeof logDeath === 'function') logDeath('blow');
   if (p.state === 'dead') return;
   S.deaths += 1;
   // Death sends the black ink back to its value at the last checkpoint.

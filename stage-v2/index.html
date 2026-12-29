@@ -670,12 +670,28 @@
         .shell-btn { background:#2a231e; color:#f5ecdc; border:1px solid #5b4a3c; border-radius:9px;
           padding:8px 12px; font:inherit; font-size:13px; cursor:pointer; }
         .shell-btn:hover, .shell-btn:focus-visible { border-color:#f59e0b; color:#ffe2ae; }
+        .debugpanel { position:absolute; left:8px; bottom:8px; z-index:25; width:min(420px, 70%); background:#120f0ee6;
+          color:#e7dcc9; border:1px solid #4a3d33; border-radius:10px; padding:8px 10px; font-size:12px; }
+        .debugpanel[hidden] { display:none; }
+        .debugpanel header { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; color:#f59e0b; }
+        .debugpanel header span { color:#bcae98; font-weight:normal; }
+        .debugpanel header button { background:#2a231e; color:#f5ecdc; border:1px solid #5b4a3c; border-radius:7px; padding:2px 7px; font:inherit; cursor:pointer; }
+        .debugpanel ol { margin:0; padding-inline-start:16px; max-height:130px; overflow:auto; line-height:1.7; }
       </style>
       <div class="shellpanel" id="shell" hidden>
         <header><strong id="shell-title"></strong><button type="button" id="shell-close" aria-label="أغلق القائمة">✕</button></header>
         <p id="shell-sub"></p>
         <ul id="shell-list"></ul>
         <div id="shell-actions"></div>
+      </div>
+      <div class="debugpanel" id="debuglog" hidden>
+        <header><strong>سجل التجربة</strong>
+          <span id="debug-summary"></span>
+          <button type="button" id="debug-export">تصدير JSON</button>
+          <button type="button" id="debug-clear">تفريغ</button>
+          <button type="button" id="debug-close" aria-label="أغلق سجل التجربة">✕</button>
+        </header>
+        <ol id="debug-list"></ol>
       </div>
       <div class="overlay" id="overlay" hidden>
         <section class="panel" role="status" aria-live="polite">
@@ -711,10 +727,13 @@
   <script src="../rng.js"></script>
   <script src="shapes.js"></script>
   <script src="gestures.js"></script>
+  <script src="editor-core.js"></script>
   <script src="levels/level1.js"></script>
   <script src="levels/level2.js"></script>
+  <script src="editor-bridge.js"></script>
   <script src="events.js"></script>
   <script src="level-format.js"></script>
+  <script src="validate.js"></script>
   <script src="data.js"></script>
   <script src="enemies-data.js"></script>
   <script src="ui-texts.js"></script>
@@ -738,6 +757,7 @@
   <script src="stage-core.js"></script>
   <script src="stage-ui.js"></script>
   <script src="shell.js"></script>
+  <script src="debug-log.js"></script>
   <script src="stage-cast.js"></script>
   <script src="stage-tools.js"></script>
   <script src="enemy-behaviors.js"></script>

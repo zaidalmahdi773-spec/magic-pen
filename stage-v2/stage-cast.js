@@ -43,6 +43,7 @@ function isPendingCancel(pt) {
 }
 
 function cancelPending() {
+  if (typeof logDrawingCancelled === 'function' && S.pending) logDrawingCancelled('pending');
   S.pending = null;
   S.pointerStart = null;
   S.stroke = null;
@@ -139,16 +140,19 @@ function confirmPending() {
   if (!S.pending) return false;
   const pending = S.pending;
   if (pending.power && pending.power.unlearned) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('unlearned', pending.power);
     S.pending = null;
     S.toast = { text: 'لم تتعلمها بعد — ابحث عن صفحتها في المرحلة', t: 0 };
     return false;
   }
   if (pending.power && pending.power.noNeed) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('no-need', pending.power);
     S.pending = null;
     S.toast = { text: 'لا حاجة — الصحة كاملة', t: 0 };
     return false;
   }
   if (!pending.power || pending.power.noTarget) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected(pending.power ? 'no-target' : 'unknown', pending.power);
     S.pending = null;
     S.toast = {
       text: pending.power && pending.power.noTarget ? 'لا هدف — أعد الرسم' : 'غير مفهوم — أعد الرسم',
@@ -221,6 +225,7 @@ function castPower(kind, info) {
     };
   }
   if (info.unlearned) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('unlearned', info);
     S.toast = { text: 'لم تتعلمها بعد — ابحث عن صفحتها في المرحلة', t: 0 };
     return false;
   }
@@ -229,6 +234,7 @@ function castPower(kind, info) {
     return false;
   }
   if (info.noTarget) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('no-target', info);
     S.toast = { text: 'لا هدف — لا حبر ولا قوة', t: 0 };
     return false;
   }
@@ -238,6 +244,7 @@ function castPower(kind, info) {
   const inkId = info.ink || INK_BY_KIND[kind] || 'magic';
   if (inkAmount(inkId) < cost) {
     const inkName = INKS[inkId] ? INKS[inkId].name : 'حبر';
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('low-ink', { kind, ink: inkId });
     S.toast = { text: `${inkName} لا يكفي — انتظر قليلًا أو اضرب الأعداء`, t: 0 };
     spawnDamageText(p.x, p.y - 104, 'الحبر قليل', '#fca5a5', 0.65, 13);
     sfx('lowInk');

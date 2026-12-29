@@ -39,6 +39,16 @@ function createHero() {
 }
 
 function makeEnemy(sp, index, id) {
+  // An enemy from a data file (task 14/19) may stand in enemySpawns directly.
+  if (typeof ENEMY_KIND_BY_ID !== 'undefined' && ENEMY_KIND_BY_ID[sp.type] && typeof spawnKindEnemy === 'function') {
+    const kindEnemy = spawnKindEnemy(sp.type, sp.x, sp.y, sp.tag);
+    if (kindEnemy) {
+      kindEnemy.id = id;
+      if (Number.isFinite(sp.min)) kindEnemy.min = sp.min;
+      if (Number.isFinite(sp.max)) kindEnemy.max = sp.max;
+      return kindEnemy;
+    }
+  }
   const type = ENEMY_TYPES[sp.type];
   return {
     id, type: sp.type, label: type.name,

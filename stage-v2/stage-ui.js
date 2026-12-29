@@ -440,7 +440,8 @@ function traceStroke(points) {
     sfx('gold');
     return true;
   }
-  if (typeof progressLearnPage === 'function') progressLearnPage(trace.id);
+  // The drawing is learned by its gesture: a page may carry any id.
+  if (typeof progressLearnPage === 'function') progressLearnPage(trace.gesture);
   const learnedCount = typeof progressSnapshot === 'function' ? progressSnapshot().learned.length : 0;
   const unlocked = typeof progressEvent === 'function' ? progressEvent('page', { id: trace.id, learned: learnedCount }) : [];
   S.trace = null;

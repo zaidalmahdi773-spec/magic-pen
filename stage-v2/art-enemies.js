@@ -443,6 +443,16 @@ const ENEMY_BACK = Object.freeze({ crawler: '#7f1d1d', thrower: '#4c1d95', brute
 
 function drawEnemy(ctx, e, S) {
   if (e.gone) return;
+  if (typeof drawCharacterAnimated === 'function') {
+    const state = e.state === 'dead' ? 'death'
+      : e.state === 'hurt' ? 'hurt'
+        : (e.state === 'windup' || e.state === 'attack') ? 'attack'
+          : e.state === 'walk' ? 'walk' : 'idle';
+    if (drawCharacterAnimated(e.kind || e.type, state, ctx, {
+      x: e.x, y: e.y, facing: e.facing, time: S.time || 0,
+      scale: e.type === 'brute' ? 1.6 : 1, enemy: e, S,
+    })) return;
+  }
   const time = S.time;
   const d = DIMS[e.type];
   let alpha = 1;

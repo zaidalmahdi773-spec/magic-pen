@@ -127,6 +127,9 @@ function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, VIEW.width, VIEW.height);
   drawBackground(ctx, S.camX, S.time, S);
+  drawArtLayers(ctx, 'back', S);
+  drawArtLayers(ctx, 'mid', S);
+  drawNotebookLines(ctx, S);
   // A light dim while the player draws, so the ink stands out.
   if (S.stroke) {
     ctx.save();
@@ -178,6 +181,7 @@ function render() {
   for (const w of S.waves) drawShockwave(ctx, w, S.time);
   drawToolDrawings(ctx, S);
   drawElements(ctx, S);
+  drawArtLayers(ctx, 'front', S);
   drawParticles(ctx, S.particles);
   ctx.restore();
   drawSpeedLines(ctx, S);

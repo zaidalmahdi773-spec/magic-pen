@@ -199,3 +199,10 @@
 عشرة أنواع في `stage-v2/world-elements.js` و`ELEMENTS` في ملف المرحلة: `generator` (يعمل بالصعقة)، `flammable` (يشتعل وينشر النار)، `hang` (نقطة تعليق بثقل يُقطع حبلها)، `lever` (رافعة تتغير باللمس)، `lamp` (مصباح يضيء منطقة الظلام)، `gear` (ترس تعطله صخرة ويفكّه البرق)، `bridge` (جسر ينهار بعد الوقوف عليه)، `target` (هدف بعيد يفتح بابًا)، `mover` (منصة متحركة تُوقف وتعمل)، و`dark` (منطقة ظلام). الرسم في `art-elements.js`.
 
 كل عنصر يرسل `element:<id>` أو `target:<id>` لأحداث المهمة 11، وللأحداث مشغّلان جديدان `element` و`target` وفعل `element {id, on}`. اقتصاد الحبر من المرحلة: `ink: {max, regen, start}` و`inkGrants`. المرحلة 2 تستخدم `{max: 120, regen: 12}` وتضع تسعة عناصر. الاختبار: `tests/elements.test.js` (40/0).
+
+### منفذ الفن (المهمة 16)
+
+- `stage-v2/art-kit.js`: طبقات خلفية `{back, mid, front}` لكل منها `parallax`، ومصدرها `image` أو `draw`، وتُعرَّف في `art.layers` داخل ملف المرحلة. الأرض `y=462`، وخطوط الدفتر الباهتة تُرسم فوق الطبقات (`drawNotebookLines`).
+- الحركة: `ANIMATIONS` و`registerAnimation(kind, state, art)` للحالات `idle` و`walk` و`attack` و`hurt` و`death`. الفن إما دالة رسم أو ورقة صور `{sprite, frameW, frameH, fps, frames}`. عند غياب الحركة يُستخدم الرسم الحالي (البطل في `drawHero` والأعداء في `drawEnemy`).
+- صفحة المعاينة: `stage-v2/anim-preview.html` تعمل من `file://`.
+- الاختبار: `tests/art-kit.test.js` (21/0).

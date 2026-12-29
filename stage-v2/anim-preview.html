@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>معاينة الرسوم والحركة — وادي الحبر</title>
+<style>
+  :root { --bg:#12100e; --panel:#1f1a17; --line:#3d332c; --text:#f5ecdc; --muted:#bcae98; --gold:#f59e0b; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:18px; background:var(--bg); color:var(--text);
+    font-family: system-ui, "Segoe UI", Tahoma, sans-serif; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  p { color:var(--muted); margin:0 0 14px; max-width:70ch; line-height:1.6; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .card h2 { font-size:14px; margin:0 0 8px; color:var(--gold); }
+  canvas { display:block; width:260px; height:150px; background:#f7f3ea; border-radius:8px; }
+  code { color:#c4b5fd; }
+  table { border-collapse:collapse; margin-top:16px; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:6px 10px; text-align:right; }
+</style>
+</head>
+<body>
+<h1>معاينة الرسوم والحركة</h1>
+<p>
+  الصفحة تعرض الحالات الخمس لكل شخصية: <b>وقوف</b> و<b>مشي</b> و<b>هجوم</b> و<b>إصابة</b> و<b>موت</b>.
+  في اللعبة يأتي الرسم من <code>art-kit.js</code>: سجل <code>ANIMATIONS</code> يقبل دالة رسم أو ورقة صور
+  <code>{ sprite, frameW, frameH, fps, frames }</code>. إذا لم توجد حركة للشخصية أو للحالة، يعود الرسم القديم كما هو.
+</p>
+<div class="grid" id="grid"></div>
+
+<table>
+  <tr><th>الكائن</th><th>الحالات المعروضة</th><th>مصدر الرسم</th></tr>
+  <tr><td>البطل</td><td>idle, walk, attack, hurt, death</td><td><code>registerAnimation('hero', state, art)</code></td></tr>
+  <tr><td>زاحف</td><td>idle, walk, attack, hurt, death</td><td><code>registerAnimation('crawler', state, art)</code></td></tr>
+  <tr><td>حارس</td><td>idle, walk, attack, hurt, death</td><td><code>registerAnimation('brute', state, art)</code></td></tr>
+</table>
+<p id="status" style="margin-top:14px">المعاينة تعمل وحدها من <code>file://</code> بلا بيانات اللعبة.</p>
+
+<script>
+// عيّنات توضيحية فقط. في اللعبة تُستبدل بسجل art-kit الحقيقي.
+const STATES = ['idle', 'walk', 'attack', 'hurt', 'death'];
+const KINDS = [
+  { id: 'hero', label: 'البطل', color: '#1e293b', scarf: '#ef4444' },
+  { id: 'crawler', label: 'زاحف', color: '#b91c1c', scarf: null },
+  { id: 'brute', label: 'حارس', color: '#7f1d1d', scarf: '#f59e0b' },
+];
+
+function sampleFrame(ctx, kind, state, t, w, h) {
+  const bounce = Math.sin(t * 6) * 2;
+  const lean = state === 'attack' ? -0.18 : state === 'hurt' ? 0.2 : 0;
+  const alpha = state === 'death' ? Math.max(0.2, 1 - (t % 1.6) / 1.6) : 1;
+  const y = h - 28 + (state === 'walk' ? bounce : 0);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(w / 2 + (state === 'walk' ? Math.sin(t * 6) * 6 : 0), y);
+  ctx.rotate(lean);
+  ctx.fillStyle = kind.color;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f5ecdc';
+  ctx.beginPath();
+  ctx.arc(-4, -10, 3, 0, Math.PI * 2);
+  ctx.fill();
+  if (kind.scarf) {
+    ctx.strokeStyle = kind.scarf;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(6, -12);
+    ctx.lineTo(20 + Math.sin(t * 8) * 4, -8);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#1f1a17';
+  ctx.font = '11px system-ui';
+  ctx.fillText(state, 8, 16);
+}
+
+const grid = document.getElementById('grid');
+const anim = { running: false };
+for (const kind of KINDS) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const title = document.createElement('h2');
+  title.textContent = kind.label;
+  const canvas = document.createElement('canvas');
+  canvas.width = 260;
+  canvas.height = 150;
+  card.appendChild(title);
+  card.appendChild(canvas);
+  grid.appendChild(card);
+  const ctx = canvas.getContext('2d');
+  const start = performance.now();
+  const draw = (now) => {
+    const t = (now - start) / 1000;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const w = canvas.width / STATES.length;
+    STATES.forEach((state, i) => {
+      ctx.save();
+      ctx.translate(i * w, 0);
+      ctx.beginPath();
+      ctx.rect(0, 0, w, canvas.height);
+      ctx.clip();
+      sampleFrame(ctx, kind, state, t + i * 0.3, w, canvas.height);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(31,26,23,0.12)';
+      ctx.strokeRect(i * w + 0.5, 0.5, w - 1, canvas.height - 1);
+    });
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+anim.running = true;
+</script>
+</body>
+</html>

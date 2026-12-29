@@ -432,6 +432,13 @@ function drawHeroIntentIcon(ctx, p, c, time) {
 }
 
 function drawHero(ctx, p, S) {
+  if (typeof drawCharacterAnimated === 'function' && p && p.state !== 'dead') {
+    const drawn = drawCharacterAnimated('hero', heroArtState(p), ctx, { x: p.x, y: p.y, facing: p.facing, time: S.time || 0, scale: 1, hero: p, S });
+    if (drawn) {
+      p.facing = p.facing || 1;
+      return;
+    }
+  }
   const time = S.time;
   for (const g of p.ghosts) drawHeroGhost(ctx, g);
   // Real projected shadow straight down to nearest ground/platform/bridge!

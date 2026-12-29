@@ -342,7 +342,7 @@ function activateCast(cast) {
       if (e.state === 'dead' || e.gone) continue;
       const type = ENEMY_TYPES[e.type];
       if (pointToSegmentDist(e.x, e.y - type.height * 0.55, x1, y1, x2, y2) <= 44) {
-        damageEnemy(e, damage, x2 >= x1 ? 1 : -1, { special: true, knockback: 290, launch: 200, sourceX: p.x });
+        damageEnemy(e, damage, x2 >= x1 ? 1 : -1, { special: true, knockback: 290, launch: 200, sourceX: p.x, ink: 'magic' });
         hits++;
       }
     }
@@ -398,7 +398,7 @@ function activateCast(cast) {
       if (e.state === 'dead' || e.gone) continue;
       const type = ENEMY_TYPES[e.type];
       if (Math.hypot(e.x - wx, e.y - type.height * 0.55 - info.y) <= 138) {
-        damageEnemy(e, damage, e.x >= p.x ? 1 : -1, { special: true, knockback: 320, launch: 230 });
+        damageEnemy(e, damage, e.x >= p.x ? 1 : -1, { special: true, knockback: 320, launch: 230, ink: 'magic' });
         hitList.push(e);
       }
     }
@@ -417,7 +417,7 @@ function activateCast(cast) {
         const oy = other.y - ENEMY_TYPES[other.type].height * 0.55;
         if (Math.hypot(other.x - origin.x, oy - originY) <= 220) {
           bolt.chains.push({ x1: origin.x, y1: originY, x2: other.x, y2: oy, seed: fxRand() * 10 });
-          damageEnemy(other, chain, other.x >= origin.x ? 1 : -1, { special: true, knockback: 260, launch: 180 });
+          damageEnemy(other, chain, other.x >= origin.x ? 1 : -1, { special: true, knockback: 260, launch: 180, ink: 'magic' });
           hitList.push(other);
           chained++;
         }
@@ -490,7 +490,7 @@ function updateRocks(dt) {
       if (e.gone || e.state === 'dead' || r.hitSet.includes(e.id)) continue;
       const ey = e.y - ENEMY_TYPES[e.type].height * 0.5;
       if (Math.hypot(e.x - r.x, ey - r.y) < r.r + 22) {
-        damageEnemy(e, r.damage, r.x >= e.x ? 1 : -1, { special: true, knockback: 280, launch: 200, fromRock: true, gold: r.gold, sourceX: r.x });
+        damageEnemy(e, r.damage, r.x >= e.x ? 1 : -1, { special: true, knockback: 280, launch: 200, fromRock: true, gold: r.gold, sourceX: r.x, ink: 'magic' });
         r.hitSet.push(e.id);
       }
     }
@@ -514,8 +514,13 @@ function updateRocks(dt) {
 function updateDraws(dt) {
   // Each ink fills on its own counter. Locked inks and the black ink never
   // refill with time.
+  if (S.inkLock) {
+    S.inkLock.t -= dt;
+    if (S.inkLock.t <= 0) S.inkLock = null;
+  }
   for (const id of INK_ORDER) {
     if (!inkIsUnlocked(id) || INKS[id].refill === false) continue;
+    if (S.inkLock && S.inkLock.ink === id) continue;
     const flow = id === 'magic' && S.buffs.flow > 0 ? SELF.flowMul : 1;
     addInk(id, inkFillRate(inkAmount(id)) * flow * dt);
   }

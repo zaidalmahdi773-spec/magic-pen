@@ -267,6 +267,28 @@ function damageCrate(c, dir) {
 
 function damageEnemy(e, damage, dir, opts = {}) {
   if (e.state === 'dead' || e.gone) return;
+  // Data-file enemies (task 14): hidden, immune, then the boss weak point.
+  if (e.kind) {
+    const kind = enemyKindOf(e);
+    const source = opts.ink || 'physical';
+    if (e.hidden) {
+      spawnDamageText(e.x, e.y - kind.height - 12, 'مخفي', '#94a3b8', 0.6, 12);
+      return;
+    }
+    if (kindHas(kind, 'immune:' + source)) {
+      spawnDamageText(e.x, e.y - kind.height - 12, 'مناعة', '#cbd5e1', 0.65, 13);
+      sfx('parry');
+      return;
+    }
+    if (kind.boss && kind.weak) {
+      const above = S.hero && S.hero.y < e.y - kind.height * 0.45;
+      damage = Math.round(damage * (above ? kind.weak.above : kind.weak.elsewhere));
+      if (above && !e.weakTold) {
+        e.weakTold = true;
+        spawnDamageText(e.x, e.y - kind.height - 26, BOSS.weakToast, '#fbbf24', 0.9, 14);
+      }
+    }
+  }
   if (e.type === 'shieldBearer' && handleShieldBearerHit(e, damage, dir, opts)) return;
   const type = ENEMY_TYPES[e.type];
   e.hp -= damage; e.hitFlash = 0.14; e.hpBarTimer = 3.2;

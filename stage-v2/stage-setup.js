@@ -229,6 +229,8 @@ function resetLevel() {
   S.fires = [];
   S.pendingBow = null;
   S.hookLine = null;
+  S.mines = [];
+  S.inkLock = null;
   S.order = null;
   S.plates = spawnPlates();
   S.doors = spawnDoors();

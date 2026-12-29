@@ -95,6 +95,11 @@ LEVELS.push(Object.freeze({
     ambush: Object.freeze([
       { type: 'crawler', x: 1000, y: 462, min: 960, max: 1080 },
     ]),
+    // Data-file enemies (task 14) example; no event spawns this group yet.
+    kinds: Object.freeze([
+      { type: 'sapper', x: 1400, y: 462 },
+      { type: 'wraith', x: 1500, y: 462 },
+    ]),
   }),
   events: Object.freeze([
     { id: 'water-warning', on: { type: 'enter', x1: 400, x2: 430 }, do: [{ type: 'message', text: 'الماء يضرر من يقف فيه، والصعقة تعبره إلى أعدائه' }] },

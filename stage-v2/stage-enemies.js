@@ -229,13 +229,15 @@ function updateEnemies(dt) {
       if (e.deadTime > 0.95) e.gone = true;
       continue;
     }
-    if (e.type === 'crawler') updateCrawler(e, type, dt, p);
+    if (e.kind) updateKindEnemy(e, enemyKindOf(e), dt, p);
+    else if (e.type === 'crawler') updateCrawler(e, type, dt, p);
     else if (e.type === 'thrower') updateThrower(e, type, dt, p);
     else if (e.type === 'flyer') updateFlyer(e, type, dt, p);
     else if (e.type === 'shieldBearer') updateShieldBearer(e, type, dt, p);
     else updateBrute(e, type, dt, p);
     blockEnemyByDoors(e, prevX);
   }
+  updateMines(dt);
   for (let i = 0; i < S.enemies.length; i++) {
     const a = S.enemies[i];
     if (a.gone || a.state === 'dead' || a.type !== 'crawler') continue;

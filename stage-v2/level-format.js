@@ -1,3 +1,8 @@
+// Data-file enemies (task 14) are valid spawn types too.
+function isEnemyKind(type) {
+  return typeof ENEMY_KIND_BY_ID !== 'undefined' && Boolean(ENEMY_KIND_BY_ID[type]);
+}
+
 'use strict';
 
 // Level file format and its validator (task 11). Pure: no DOM, no S.
@@ -88,7 +93,7 @@ function validateLevel(level, options = {}) {
     level.enemySpawns.forEach((sp, i) => {
       if (!sp || typeof sp !== 'object') { fail(`enemySpawns[${i}]`, 'must be an object'); return; }
       if (!isText(sp.type)) fail(`enemySpawns[${i}].type`, 'is required');
-      else if (options.enemyTypes && !options.enemyTypes.includes(sp.type)) fail(`enemySpawns[${i}].type`, `unknown enemy type "${sp.type}"`);
+      else if (options.enemyTypes && !options.enemyTypes.includes(sp.type) && !isEnemyKind(sp.type)) fail(`enemySpawns[${i}].type`, `unknown enemy type "${sp.type}"`);
       inside(`enemySpawns[${i}].x`, sp.x);
       if (!isNum(sp.y)) fail(`enemySpawns[${i}].y`, 'must be a number');
       if (sp.min !== undefined || sp.max !== undefined) {
@@ -147,7 +152,7 @@ function validateLevel(level, options = {}) {
     if (!Array.isArray(list) || list.length === 0) { fail(`enemyGroups.${name}`, 'needs at least one spawn'); continue; }
     list.forEach((sp, i) => {
       if (!sp || !isText(sp.type)) { fail(`enemyGroups.${name}[${i}].type`, 'is required'); return; }
-      if (options.enemyTypes && !options.enemyTypes.includes(sp.type)) fail(`enemyGroups.${name}[${i}].type`, `unknown enemy type "${sp.type}"`);
+      if (options.enemyTypes && !options.enemyTypes.includes(sp.type) && !isEnemyKind(sp.type)) fail(`enemyGroups.${name}[${i}].type`, `unknown enemy type "${sp.type}"`);
       if (!isNum(sp.x) || !isNum(sp.y)) fail(`enemyGroups.${name}[${i}]`, 'needs numbers x and y');
     });
   }

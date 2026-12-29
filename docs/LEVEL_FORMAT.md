@@ -99,3 +99,18 @@ events: Object.freeze([
 ## 5. الاختبارات
 
 `tests/level-format.test.js`: قبول ملفي المرحلتين، رفض أحد عشر ملفًا خاطئًا برسالة صحيحة، رفض سجل مكرر أو `next` مفقود، مطابقة المشغّلات والشرط، إطلاق الأحداث مرة واحدة وأثر كل فعل، السجل والانتقال، وإيقاف المرحلة عند ملف خاطئ.
+
+## الأعداء من ملفات بيانات (المهمة 14)
+
+`type` في `enemySpawns` أو `enemyGroups` يقبل معرّفًا من `ENEMY_TYPES` (زاحف، رامي، طائر، حارس، حامل الدرع) أو من `ENEMY_KINDS` في `stage-v2/enemies-data.js` (مثل `sapper` و`wraith` و`glowmoth` و`ironback` و`caller` و`warden`). المدقق `validateLevel` يقبل المعرّفين.
+
+كل عدو ملف بيانات:
+
+```js
+{ id, name, anim, hp, speed: { patrol, chase, fly }, behaviors: [...], attack, plant, summon, boss?, phases?, weak? }
+```
+
+- `anim`: نوع الرسم الحالي (`crawler` أو `thrower` أو `flyer` أو `brute`).
+- `behaviors`: قائمة سلوكيات مركبة (انظر `README.md`).
+- `boss: true` مع `phases: [{ at, do }]`: `at` نسبة صحة متبقية، و`do` أفعال (`message`، `eraseDrawings`، `inkLock:<ink>:<seconds>`، `summon`).
+- `weak: { above, elsewhere }`: معاملا الضرر لنقطة الضعف.

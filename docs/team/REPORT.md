@@ -129,6 +129,21 @@
 - الأزرار الثلاثة تبقى تعمل أثناء الأمر، و`Esc` يلغي الرسم لا الأمر.
 - `tests/command.test.js`: 29/0 — المصفوفة (20/20)، تصفية الحبر، الأولويات الثلاث، العمر، وعدم إيذاء الأمر للعدو.
 
+## المهمة 14 — الأعداء من سلوكيات قابلة للتركيب
+
+الفرع: `task/14-enemy-behaviors` من `task/13-command-ink`.
+
+- `stage-v2/enemies-data.js`: `ENEMY_KINDS`، كل عدو `{hp, speed, behaviors, anim}`، و`ENEMY_KIND_BY_ID`، و`ENEMY_BEHAVIORS`، و`BOSS`.
+- `stage-v2/enemy-behaviors.js`: `spawnKindEnemy` و`updateKindEnemy` (تركيب السلوكيات) و`updateMines` و`enemyInLight` و`eraseStageDrawings` و`updateBossPhases`.
+- السلوكيات المنفذة: `crawl` و`walk` و`fly` و`melee` و`inkDrain` و`hideInLight` و`immune:<ink>` و`plant` و`summon`. `throw` و`shield` يبقيان في الأنواع القديمة (`thrower` و`shieldBearer`) لأن الرمي يحتاج `fireOrb` والدرع على البطل.
+- أعداء جدد: غارس (فخ بفتيل يضرر البطل)، شفّاف الحبر (يسحب الحبر عند اللمس)، عثة الظلام (لا تُرى ولا تُصاب إلا في ضوء نار أو بوابة مفتوحة)، الظهر الحديدي (مناعة من حبر السحر فقط)، المستدعي (يستدعي أشباحًا)، شبح صغير.
+- إطار الزعيم: `warden` بـ`phases` من `{at, do}`؛ الأفعال `message` و`eraseDrawings` و`inkLock:magic:6` و`summon`. قفل الحبر يوقف تعبئة ذلك الحبر واختياره، والضرر يمر من نقطة الضعف من الأعلى (١.٥) وإلا (٠.٣).
+- `damageEnemy` صار يتعرف على `opts.ink` (الافتراضي `physical`)، فتسجيل الضرر السحري في `stage-cast.js` وصار ضرر الأدوات في `stage-tools.js`.
+- `level-format.js` يقبل معرّفات `ENEMY_KINDS` في `enemySpawns` و`enemyGroups`، و`docs/LEVEL_FORMAT.md` يشرح الملف. `enemyGroups.kinds` في المرحلة 2 مثال لا يُستدعى.
+- `tests/enemies.test.js`: 34/0 — شكل الملفات، الفخ، سحب الحبر، التخفي والضوء، المناعة، الاستدعاء، مراحل الزعيم ومحو الرسومات وقفل الحبر ونقطة الضعف، والموت وفتح البوابة.
+- `stage-v2-golden` بقي 637/0 بنفس البصمات؛ الأنواع القديمة لم يتغير حسابها.
+- `npm test` كامل: **TOTAL PASS 53422 / 0** في 349 ثانية، ومنه `tests/enemies.test.js` 34/0.
+
 ### ما لم يُغطَّ
 
 - لا بوت ينهي المرحلة 1 من البداية إلى البوابة؛ المُثبت أن كل حفرة تُعبر، وأن المرحلة 2 لها بوت كامل. التشغيل الآلي للمرحلة 1 (قتال الزعيم والحارس) خارج نطاق التنظيف.

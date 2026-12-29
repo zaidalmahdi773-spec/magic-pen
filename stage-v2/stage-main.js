@@ -167,6 +167,7 @@ function render() {
   }
   for (const e of S.enemies) {
     if (e.x < S.camX - 140 || e.x > S.camX + VIEW.width + 140) continue;
+    if (e.hidden) continue;
     if (e.type === 'shieldBearer') drawShieldBearerEnemy(ctx, e, S);
     else drawEnemy(ctx, e, S);
   }

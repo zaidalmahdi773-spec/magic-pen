@@ -34,7 +34,7 @@ function activateToolCast(kind, info, cast, p, boost) {
       if (e.state === 'dead' || e.gone) continue;
       const type = ENEMY_TYPES[e.type];
       if (Math.hypot(e.x - tx, e.y - type.height * 0.55 - ty) <= TOOL.hookRadius) {
-        damageEnemy(e, TOOL.hookDamage * boost, e.x >= p.x ? 1 : -1, { knockback: 240, launch: 160, sourceX: p.x });
+        damageEnemy(e, TOOL.hookDamage * boost, e.x >= p.x ? 1 : -1, { knockback: 240, launch: 160, sourceX: p.x, ink: 'tool' });
         hits++;
       }
     }
@@ -117,7 +117,7 @@ function updateArrows(dt) {
       const type = ENEMY_TYPES[e.type];
       const ey = e.y - type.height * 0.55;
       if (Math.hypot(e.x - a.x, ey - a.y) > TOOL.arrowRadius) continue;
-      damageEnemy(e, Math.round(a.damage), a.vx >= 0 ? 1 : -1, { knockback: 220, launch: 140, sourceX: a.x });
+      damageEnemy(e, Math.round(a.damage), a.vx >= 0 ? 1 : -1, { knockback: 220, launch: 140, sourceX: a.x, ink: 'tool' });
       a.hit.push(e.id);
       if (a.chain > 0) {
         let next = null, bestD = Infinity;
@@ -131,7 +131,7 @@ function updateArrows(dt) {
             x: next.x, y: next.y - 40, life: 0.3, maxLife: 0.3, seed: fxRand() * 10,
             chains: [{ x1: e.x, y1: ey, x2: next.x, y2: next.y - 40, seed: fxRand() * 10 }],
           });
-          damageEnemy(next, Math.round(a.chainDamage), next.x >= e.x ? 1 : -1, { knockback: 180, launch: 120 });
+          damageEnemy(next, Math.round(a.chainDamage), next.x >= e.x ? 1 : -1, { knockback: 180, launch: 120, ink: 'tool' });
           a.hit.push(next.id);
         }
         a.chain -= 1;
@@ -174,7 +174,7 @@ function updateFires(dt) {
       if (e.gone || e.state === 'dead') continue;
       const type = ENEMY_TYPES[e.type];
       if (Math.hypot(e.x - fire.x, e.y - type.height * 0.5 - fire.y) > fire.r) continue;
-      damageEnemy(e, Math.round(TOOL.fireDps * TOOL.fireTick), e.x >= fire.x ? 1 : -1, { knockback: 40, launch: 0, sourceX: fire.x });
+      damageEnemy(e, Math.round(TOOL.fireDps * TOOL.fireTick), e.x >= fire.x ? 1 : -1, { knockback: 40, launch: 0, sourceX: fire.x, ink: 'tool' });
     }
   }
   S.fires = S.fires.filter((fire) => fire.life > 0);

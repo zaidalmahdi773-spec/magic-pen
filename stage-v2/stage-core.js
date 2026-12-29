@@ -113,6 +113,9 @@ const S = {
   hookLine: null,
   // Command ink (task 13): the live order and its mark.
   order: null,
+  // Data-file enemies (task 14): planted mines and a temporary ink lock.
+  mines: [],
+  inkLock: null,
   pointerStart: null,
   combo: 0,
   maxCombo: 0,
@@ -173,6 +176,7 @@ function inkIsUnlocked(id) {
 
 function selectInk(id) {
   if (!inkIsUnlocked(id) || S.inkSelected === id) return S.inkSelected;
+  if (S.inkLock && S.inkLock.ink === id) return S.inkSelected;
   S.inkSelected = id;
   // A pending drawing belongs to the ink it was drawn with.
   if (S.pending && typeof cancelPending === 'function') cancelPending();

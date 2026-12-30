@@ -138,6 +138,7 @@
         </select>
         <div class="actions">
           <button id="copy" class="primary" type="button">انسخ العينة JSON</button>
+          <button id="export" type="button">صدّر الرسمات JSON</button>
           <button id="clear" type="button">امسح</button>
         </div>
       </div>
@@ -180,6 +181,9 @@
       var drawing = false;
       var lastInfo = null;
       var lastRaw = null;
+      var attempts = 0;
+      var acceptedCount = 0;
+      var records = [];
 
       var CONTEXT = {
         hero: { x: 84, y: 416 },
@@ -285,6 +289,8 @@
           ['المسافة', lastRaw && lastRaw.distance !== undefined ? lastRaw.distance.toFixed(3) : (lastRaw && lastRaw.best ? lastRaw.best.distance.toFixed(3) : '—')],
           ['الهامش', lastRaw && lastRaw.margin !== undefined ? lastRaw.margin.toFixed(3) : '—'],
           ['سبب الرفض', lastRaw && !lastRaw.accepted ? (lastRaw.missing || lastRaw.reason || '—') : '—'],
+          ['المحاولات', attempts],
+          ['نسبة القبول', attempts ? Math.round(acceptedCount / attempts * 100) + '%' : '—'],
         ].map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') : '';
 
         if (info && !info.noTarget && !info.noNeed && !info.rejected) intendedEl.value = info.element || kind;
@@ -332,11 +338,35 @@
         var metrics = strokeMetrics(points);
         var raw = typeof dictionaryRecognize === 'function' ? dictionaryRecognize(points, CONTEXT, inkEl.value, { limit: 24 }) : null;
         var info = classifyStroke(points, CONTEXT, inkEl.value);
+        attempts++;
+        var ok = Boolean(raw && raw.accepted);
+        if (ok) acceptedCount++;
+        records.push({
+          ink: inkEl.value,
+          expected: intendedEl.value === 'null' ? null : intendedEl.value,
+          accepted: ok,
+          element: ok ? raw.element : null,
+          distance: raw && raw.distance !== undefined ? Math.round(raw.distance * 1000) / 1000 : null,
+          margin: raw && raw.margin !== undefined ? Math.round(raw.margin * 1000) / 1000 : null,
+          points: points.map(function (p) { return [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100]; }),
+        });
         show(info, metrics, raw);
       }
 
       canvas.addEventListener('pointerup', finish);
       canvas.addEventListener('pointercancel', finish);
+
+      document.getElementById('export').addEventListener('click', function () {
+        if (!records.length) return;
+        var blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'gesture-lab-drawings.json';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      });
 
       document.getElementById('clear').addEventListener('click', function () {
         points = [];

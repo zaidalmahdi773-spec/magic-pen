@@ -40,11 +40,25 @@ function dictChecks(checks) {
 }
 
 function dictClosed(f) {
-  return f.gapRatio <= 0.32 && f.metrics.length > 80;
+  return f.gapRatio <= 0.2 && f.metrics.length > 80;
 }
 
 function dictRightAngle(turn) {
   return turn >= 60 && turn <= 120;
+}
+
+// The sharpest single bend on a resampled path. A V has one big bend; a
+// rounded arc spreads its turn over many small ones.
+function dictMaxTurn(points) {
+  const q = gestureResample(points);
+  let best = 0;
+  for (let i = 1; i < q.length - 1; i++) {
+    const a = Math.atan2(q[i].y - q[i - 1].y, q[i].x - q[i - 1].x);
+    const b = Math.atan2(q[i + 1].y - q[i].y, q[i + 1].x - q[i].x);
+    const turn = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) * 180 / Math.PI;
+    if (turn > best) best = turn;
+  }
+  return best;
 }
 
 // One turn per corner. A closed shape is sampled around the whole loop so the

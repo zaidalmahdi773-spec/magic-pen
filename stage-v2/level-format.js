@@ -14,7 +14,7 @@ const LEVEL_FORMAT = Object.freeze({
   required: Object.freeze(['id', 'title', 'world', 'ground', 'start', 'goalX', 'gate', 'zones', 'enemySpawns', 'checkpoints']),
   // Arrays the engine reads; a missing one is an error unless listed optional.
   arrays: Object.freeze(['ground', 'platforms', 'movers', 'spikes', 'crates', 'checkpoints', 'pickupSpawns', 'enemySpawns', 'zones', 'zonePalettes', 'pages', 'secrets']),
-  optionalArrays: Object.freeze(['water', 'plates', 'doors', 'ropes']),
+  optionalArrays: Object.freeze(['water', 'plates', 'doors', 'ropes', 'winds']),
 });
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -119,6 +119,24 @@ function validateLevel(level, options = {}) {
     level.doors.forEach((d, i) => {
       if (!d || !isText(d.id)) fail(`doors[${i}].id`, 'is required');
       else if (!isNum(d.x)) fail(`doors[${i}].x`, 'must be a number');
+      if (d && d.drawable !== undefined && typeof d.drawable !== 'boolean') fail(`doors[${i}].drawable`, 'must be true or false');
+    });
+  }
+  if (Array.isArray(level.water)) {
+    level.water.forEach((w, i) => {
+      if (!w || !isNum(w.x1) || !isNum(w.x2) || w.x1 >= w.x2) fail(`water[${i}]`, 'needs numbers with x1 < x2');
+      else {
+        if (w.top !== undefined && !isNum(w.top)) fail(`water[${i}].top`, 'must be a number');
+        if (w.depth !== undefined && (!isNum(w.depth) || w.depth <= 0)) fail(`water[${i}].depth`, 'must be a positive number');
+      }
+    });
+  }
+  if (Array.isArray(level.winds)) {
+    level.winds.forEach((w, i) => {
+      if (!w || !isNum(w.x) || !isNum(w.y)) fail(`winds[${i}]`, 'needs numbers x and y');
+      else if (!isNum(w.r) || w.r <= 0) fail(`winds[${i}].r`, 'must be a positive number');
+      else if (!isNum(w.vx) || !isNum(w.vy)) fail(`winds[${i}]`, 'needs numbers vx and vy');
+      else if (w.x < 0 || w.x > width) fail(`winds[${i}].x`, `must be between 0 and the level width (${width})`);
     });
   }
 

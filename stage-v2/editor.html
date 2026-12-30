@@ -63,7 +63,7 @@
 
     const COLORS = {
       elements: '#f5b942', enemySpawns: '#ef6a5b', pages: '#ffe9a8', platforms: '#8ab4f8', movers: '#7fd1c6',
-      doors: '#c08457', plates: '#d9c48a', crates: '#b98a55', spikes: '#c9c9c9', water: '#5aa9e6', ropes: '#a98ec9',
+      doors: '#c08457', plates: '#d9c48a', crates: '#b98a55', spikes: '#c9c9c9', water: '#5aa9e6', ropes: '#a98ec9', winds: '#9be7ff',
     };
 
     function setStatus(text) { ui.status.textContent = text || ''; }
@@ -173,6 +173,13 @@
             ctx.globalAlpha = 1;
           } else if (section === 'platforms' || section === 'movers') {
             ctx.fillRect(x, y, w, 8);
+          } else if (section === 'winds') {
+            const rad = Number.isFinite(item.r) ? item.r : 120;
+            ctx.globalAlpha = 0.25;
+            ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = '#9be7ff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + (item.vy < 0 ? -70 : 70)); ctx.stroke();
           } else if (section === 'doors') {
             ctx.fillRect(x, y, 14, 150);
           } else {

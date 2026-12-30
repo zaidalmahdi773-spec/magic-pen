@@ -144,8 +144,9 @@ function poolAt(x) {
 }
 
 function isHeroInWater(p) {
-  return Boolean(p) && p.state !== 'dead' && p.onGround &&
-    Math.abs(p.y - WORLD.floorY) < 5 && Boolean(poolAt(p.x));
+  return Boolean(p) && typeof heroWaterPool === 'function'
+    ? Boolean(heroWaterPool(p))
+    : (p.state !== 'dead' && p.onGround && Math.abs(p.y - WORLD.floorY) < 5 && Boolean(poolAt(p.x)));
 }
 
 function isEnemyInWater(e) {
@@ -169,7 +170,9 @@ function applyWaterShock(wx, y, damage, hitList) {
     spawnRing(e.x, e.y - 6, '#38bdf8', 10, 56);
   }
   const p = S.hero;
-  if (isHeroInWater(p)) {
+  const shock = typeof reactionThen !== 'function' || reactionThen({ tag: 'electrified', on: 'wet' }) === 'shock';
+  if (shock && isHeroInWater(p) && !(p.shieldT > 0 || p.shieldHits > 0)) {
+    if (typeof applyTag === 'function') applyTag(p, 'electrified');
     hurtHero(MECH.waterShockHero, p.x >= wx ? 1 : -1, { shake: 5 });
   }
   return extra;

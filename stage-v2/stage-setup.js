@@ -220,7 +220,7 @@ function resetLevel() {
   S.stains = [];
   S.respawn = { x: START.x, y: START.y };
   S.elapsed = 0;
-  S.gateOpen = false;
+  S.gateOpen = S.enemiesTotal === 0;
   S.gateOpenTime = -10;
   S.hurtFlash = 0;
   S.impactFlash = 0;
@@ -242,8 +242,15 @@ function resetLevel() {
   S.weapon = null;
   S.glider = null;
   S.winds = [];
+  S.windCurrents = typeof spawnWindCurrents === 'function' ? spawnWindCurrents() : [];
   S.shadowT = 0;
   S.stealthOn = false;
+  S.heroSpotted = false;
+  S.alert = false;
+  S.swimAir = SIG.breathMax;
+  S.diving = false;
+  S.drownTick = SIG.drownTick;
+  S.direction = null;
   S.bridges = [];
   S.walls = [];
   S.slashes = [];

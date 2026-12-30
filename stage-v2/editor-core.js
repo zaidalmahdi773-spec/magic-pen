@@ -18,6 +18,7 @@ const EDITOR_SECTIONS = Object.freeze({
   spikes: { label: 'أشواك', types: ['spike'] },
   water: { label: 'ماء', types: ['water'] },
   ropes: { label: 'حبال', types: ['rope'] },
+  winds: { label: 'تيارات هواء', types: ['wind'] },
 });
 
 const EDITOR_RANGE_SECTIONS = Object.freeze(['spikes', 'water']);
@@ -54,6 +55,7 @@ function editorItemW(item, fallback = 60) {
   if (!item) return fallback;
   if (Number.isFinite(item.w)) return item.w;
   if (Number.isFinite(item.x1) && Number.isFinite(item.x2)) return item.x2 - item.x1;
+  if (Number.isFinite(item.r)) return item.r * 2;
   return fallback;
 }
 
@@ -88,7 +90,7 @@ function editorAdd(draft, section, type, x, y) {
       item = { x: px, y: py, w: 88, amp: 40, speed: 1.4, phase: 0 };
       break;
     case 'doors':
-      item = { id: editorNextId(draft, 'door'), x: px, top: py || 296 };
+      item = { id: editorNextId(draft, 'door'), x: px, top: py || 296, drawable: false };
       break;
     case 'plates': {
       const firstDoor = (draft.doors || [])[0];
@@ -104,6 +106,9 @@ function editorAdd(draft, section, type, x, y) {
       break;
     case 'ropes':
       item = { x: px, ropeTop: 100, y: py, r: 30, damage: 60 };
+      break;
+    case 'winds':
+      item = { x: px, y: py || 360, r: 160, vx: 0, vy: -420 };
       break;
     default:
       return null;

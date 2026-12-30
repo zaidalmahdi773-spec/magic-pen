@@ -73,8 +73,13 @@ function activateDictionaryCast(kind, info, p) {
     S.direction = dir;
     if (dir === 'right') setCommand('forward');
     else if (dir === 'left') setCommand('back');
-    else if (dir === 'up') { p.jumpBuffer = HERO.jumpBuffer; p.vy = Math.min(p.vy, -330); }
-    else if (dir === 'down' && p.onGround) { p.dropTimer = 0.28; p.onGround = false; }
+    else if (dir === 'up') {
+      if (heroWaterPool(p)) { p.vy = -SIG.swimUp; p.onGround = false; }
+      else { p.jumpBuffer = HERO.jumpBuffer; p.vy = Math.min(p.vy, -330); }
+    } else if (dir === 'down') {
+      if (heroWaterPool(p)) { p.vy = SIG.diveSpeed; p.diveT = 0.6; p.onGround = false; }
+      else if (p.onGround) { p.dropTimer = 0.28; p.onGround = false; }
+    }
     spawnRing(p.x, p.y - 46, INKS.command.glow, 12, 60);
     sfx('brush');
   } else if (kind === 'stealth') {

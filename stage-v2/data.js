@@ -98,6 +98,7 @@ const ZONE_PALETTES = LEVEL.zonePalettes;
 const GATE = LEVEL.gate;
 const GOAL_X = LEVEL.goalX;
 const WATER = LEVEL.water || [];
+const WINDS = LEVEL.winds || [];
 const PLATES = LEVEL.plates || [];
 const DOORS = LEVEL.doors || [];
 const ROPES = LEVEL.ropes || [];
@@ -162,6 +163,14 @@ const DICT = Object.freeze({
   directionReach: 80,
 });
 
+// Signature mechanics tuning (task 22).
+const SIG = Object.freeze({
+  visionRange: 330, visionNear: 46, visionHalf: 0.72, visionHeight: 0.75, alertTime: 1.5,
+  breathMax: 7, breathDrain: 1, breathRefill: 2.2, drownDamage: 12, drownTick: 1.0,
+  swimSpeed: 190, swimUp: 300, diveSpeed: 420, sinkSpeed: 110, waterGravity: 0.22, waterDrag: 0.12,
+  swordWaterMul: 2, liftShare: 0.85,
+});
+
 // Reaction rules (task 21). Tags and materials are plain names; the table maps
 // a cause to a tag or an effect. Every value lives here, not in the rules code.
 const REACTIONS = Object.freeze({
@@ -177,6 +186,7 @@ const REACTIONS = Object.freeze({
     Object.freeze({ when: { material: 'breakable', tag: 'electrified' }, then: 'break' }),
     Object.freeze({ when: { tag: 'electrified', on: 'wet' }, then: 'shock' }),
     Object.freeze({ when: { tag: 'burning', on: 'wet' }, then: 'extinguish' }),
+    Object.freeze({ when: { spell: 'wind', tag: 'burning' }, then: 'spread' }),
   ]),
 });
 

@@ -98,8 +98,15 @@ const S = {
   weapon: null,
   glider: null,
   winds: [],
+  windCurrents: [],
   shadowT: 0,
   stealthOn: false,
+  heroSpotted: false,
+  alert: false,
+  swimAir: 0,
+  diving: false,
+  drownTick: 0,
+  direction: null,
   // Saved black ink across stages. It never feeds the simulation.
   bank: 0,
   selfAtCheckpoint: INKS.self.start,
@@ -182,7 +189,7 @@ function inkFillRate(amount) {
 }
 
 function heroHidden() {
-  return Boolean(S.hero && ((S.shadowT || 0) > 0 || S.stealthOn));
+  return Boolean(S.hero && ((S.shadowT || 0) > 0 || (S.stealthOn && !S.heroSpotted)));
 }
 
 function inkIsUnlocked(id) {

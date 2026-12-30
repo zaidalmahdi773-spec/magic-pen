@@ -191,7 +191,9 @@ function applyAttackHits(hitSet, crateSet, projSet) {
   const def = ATTACKS[p.attackIndex];
   const weaponMul = S.weapon && S.weapon.life > 0 ? DICT.swordBase : 1;
   const damage = Math.round(def.damage * (S.buffs.power > 0 ? SELF.powerMul : 1) * weaponMul);
-  applyShapeHits(attackShape(), damage, hitSet, crateSet, projSet, { knockback: def.knockback, launch: def.launch, heavy: def.spin });
+  const weapon = S.weapon && S.weapon.life > 0 ? S.weapon.kind : null;
+  const charge = S.weapon && S.weapon.life > 0 ? S.weapon.charge : null;
+  applyShapeHits(attackShape(), damage, hitSet, crateSet, projSet, { knockback: def.knockback, launch: def.launch, heavy: def.spin, weapon, charge });
 }
 
 function applySpinHits() {
@@ -293,6 +295,7 @@ function damageEnemy(e, damage, dir, opts = {}) {
   }
   if (e.type === 'shieldBearer' && handleShieldBearerHit(e, damage, dir, opts)) return;
   const type = ENEMY_TYPES[e.type];
+  damage = Math.round(damage * signatureEnemyDamageMul(e, opts));
   e.hp -= damage; e.hitFlash = 0.14; e.hpBarTimer = 3.2;
   registerCombo(1);
   spawnDamageText(e.x, e.y - type.height - 12, String(damage), opts.special ? '#fbbf24' : '#fde68a', 0.72, opts.special ? 19 : 16);
@@ -401,6 +404,7 @@ function updateHero(dt) {
     intent.spin = false;
   }
   const moveDir = intent.moveDir;
+  if (S.stealthOn) { intent.attack = false; intent.spin = false; }
   if (intent.jump) p.jumpBuffer = HERO.jumpBuffer;
   if (intent.attack) p.attackBuffer = true;
 
@@ -459,14 +463,16 @@ function updateHero(dt) {
   } else {
     const accel = p.onGround ? HERO.accel : HERO.airAccel;
     if (moveDir !== 0) {
+      const speedCap = S.stealthOn ? HERO.speed * DICT.stealthSpeed : (heroWaterPool(p) ? SIG.swimSpeed : HERO.speed);
       p.vx += moveDir * accel * dt;
-      p.vx = clamp(p.vx, -HERO.speed, HERO.speed);
+      p.vx = clamp(p.vx, -speedCap, speedCap);
       p.facing = moveDir;
     } else {
       const fr = (p.onGround ? HERO.friction : HERO.airAccel * 0.5) * dt;
       if (Math.abs(p.vx) <= fr) p.vx = 0; else p.vx -= Math.sign(p.vx) * fr;
     }
-    if (p.jumpBuffer > 0) {
+    if (p.jumpBuffer > 0 && heroWaterPool(p)) { p.vy = -SIG.swimUp; p.jumpBuffer = 0; p.onGround = false; }
+    else if (p.jumpBuffer > 0) {
       if (p.onGround || p.coyote > 0) {
         p.vy = -HERO.jumpVel;
         p.onGround = false; p.groundMover = null; p.groundOneWay = null;
@@ -491,6 +497,7 @@ function updateHero(dt) {
     }
   }
   moveHero(dt);
+  signatureWaterClamp(p);
   if (p.state === 'idle' || p.state === 'run' || p.state === 'air') {
     if (!p.onGround) {
       if (p.state !== 'air') { p.state = 'air'; p.stateTime = 0; }
@@ -522,18 +529,9 @@ function getSolids() {
 function moveHero(dt) {
   const p = S.hero;
   if (p.state === 'dead') return;
-  const dashing = p.state === 'dash';
   const prevY = p.y;
-
   if (p.onGround && p.groundMover) p.x += p.groundMover.dx;
-  if (dashing) p.vy = 0;
-  else {
-    const gScale = p.state === 'spin' ? (p.onGround ? 0 : 0.35) : 1;
-    p.vy += WORLD.gravity * dt * gScale;
-    if (S.glider && S.glider.life > 0 && p.vy > 0) p.vy -= WORLD.gravity * dt * gScale * (1 - DICT.gliderFall);
-    if (p.vy > WORLD.maxFall) p.vy = WORLD.maxFall;
-    if (p.state === 'air' && !(p.jumpHoldT > 0) && p.vy < -330) p.vy = -330;
-  }
+  applyHeroVertical(p, dt);
 
   p.x += p.vx * dt;
   for (const r of getSolids()) {

@@ -79,6 +79,7 @@ function updatePlaying(dt) {
   updateMovers();
   updateMechanics(dt);
   updateHero(dt);
+  updateSignature(dt);
   if (S.hero.state !== 'dead') {
     updateEnemies(dt);
     updateProjectiles(dt);
@@ -184,6 +185,7 @@ function render() {
     if (e.type === 'shieldBearer') drawShieldBearerEnemy(ctx, e, S);
     else drawEnemy(ctx, e, S);
   }
+  drawSignatureOverlay(ctx, S);
   drawHero(ctx, S.hero, S);
   drawShieldBubble(ctx, S);
   for (const pr of S.projectiles) drawOrb(ctx, pr);
@@ -297,6 +299,7 @@ window.__stage = {
       },
       enemies: S.enemies.filter((e) => e.state !== 'dead' && !e.gone).map((e) => ({
         id: e.id, type: e.type, x: e.x, y: e.y, hp: e.hp, state: e.state, enraged: e.enraged,
+        alert: (e.alertT || 0) > 0, seesHero: Boolean(e.seesHero), facing: e.facing || 1,
       })),
       boss: bossEntity && bossEntity.state !== 'dead' && !bossEntity.gone
         ? { hp: bossEntity.hp, phase: bossEntity.enraged ? 2 : 1, enraged: bossEntity.enraged }
@@ -341,6 +344,11 @@ window.__stage = {
       glider: S.glider ? { life: S.glider.life } : null,
       winds: (S.winds || []).map((w) => ({ x: w.x, y: w.y, r: w.r, life: w.life })),
       shadow: S.shadowT, stealth: Boolean(S.stealthOn),
+      spotted: Boolean(S.heroSpotted), alert: Boolean(S.alert), swimAir: S.swimAir,
+      breathMax: SIG.breathMax, diving: Boolean(S.diving), inWater: Boolean(heroWaterPool(p)),
+      direction: S.direction || null,
+      windCurrents: (S.windCurrents || []).map((w) => ({ x: w.x, y: w.y, r: w.r, vx: w.vx, vy: w.vy })),
+      doors: S.doors.map((d) => ({ id: d.id, x: d.x, open: d.open, drawable: d.drawable === true })),
     };
   },
   step(dt, input = null) {

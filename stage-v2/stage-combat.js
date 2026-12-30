@@ -489,9 +489,7 @@ function updateHero(dt) {
       else p.attackBuffer = false;
     }
   }
-
   moveHero(dt);
-
   if (p.state === 'idle' || p.state === 'run' || p.state === 'air') {
     if (!p.onGround) {
       if (p.state !== 'air') { p.state = 'air'; p.stateTime = 0; }
@@ -502,11 +500,8 @@ function updateHero(dt) {
       p.state = 'idle'; p.stateTime = 0;
     }
   }
-
   updateHeroAnimation(p, dt);
-
   if (p.y > WORLD.killY) { handlePitFall(); return; }
-
   if (p.state !== 'dead') {
     for (const sp of SPIKES) {
       if (p.x > sp.x1 - 6 && p.x < sp.x2 + 6 && p.y > WORLD.floorY - 12) {
@@ -516,7 +511,6 @@ function updateHero(dt) {
     }
   }
 }
-
 function getSolids() {
   const out = [];
   if (!S.gateOpen) out.push({ x: GATE.x - GATE.w / 2 + 6, y: GATE.top, w: GATE.w - 12, h: WORLD.floorY - GATE.top });
@@ -524,7 +518,6 @@ function getSolids() {
   for (const d of getDoorSolids()) out.push(d);
   return out;
 }
-
 function moveHero(dt) {
   const p = S.hero;
   if (p.state === 'dead') return;

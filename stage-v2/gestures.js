@@ -45,19 +45,23 @@ function gestureCountCorners(points, minTurn = 80, reach = 3) {
 // How much a path turns, total and in its last quarter (task 12).
 function gestureTurnStats(points) {
   const q = gestureResample(points);
-  let total = 0, lastTotal = 0;
+  let total = 0, lastTotal = 0, net = 0;
   const cut = Math.floor(q.length * 0.75);
   for (let i = 1; i < q.length - 1; i++) {
     const a = Math.atan2(q[i].y - q[i - 1].y, q[i].x - q[i - 1].x);
     const b = Math.atan2(q[i + 1].y - q[i].y, q[i + 1].x - q[i].x);
-    const turn = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+    const signed = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    const turn = Math.abs(signed);
     total += turn;
+    net += signed;
     if (i >= cut) lastTotal += turn;
   }
   return {
     total: total * 180 / Math.PI,
     last: lastTotal * 180 / Math.PI,
     lastShare: total > 0 ? lastTotal / total : 0,
+    // Signed winding: a spiral keeps turning one way, a zigzag cancels out.
+    net: net * 180 / Math.PI,
   };
 }
 
@@ -227,6 +231,18 @@ function buildStrokeContext(points) {
 // Ordered dictionary. Each entry: {id, ink, label, priority, match, cost}.
 const GESTURES = Object.freeze([
   {
+    // Magic ink (task 20): fire is a spiral, checked before shield and rock so
+    // its 540-degree coil is never taken for a closed circle.
+    id: 'fire', ink: 'magic', label: 'نار', priority: 0,
+    match(m, context) {
+      const turn = gestureTurnStats(context.points);
+      if (turn.total < TOOL.fireTurn) return null;
+      if (Math.abs(turn.net) < TOOL.fireTurn) return null;
+      return { gold: false };
+    },
+    cost(m) { return gestureInkCost('fire', m); },
+  },
+  {
     id: 'shield', ink: 'magic', label: 'درع', priority: 1,
     match(m, context) {
       if (!gestureIsClosed(m)) return null;
@@ -323,16 +339,7 @@ const GESTURES = Object.freeze([
     cost(m) { return gestureInkCost('order', m); },
   },
   {
-    // Tool ink (task 12): fire first, then spring, hook and finally the bow arc.
-    id: 'fire', ink: 'tool', label: 'نار', priority: 10,
-    match(m, context) {
-      const turn = gestureTurnStats(context.points);
-      if (turn.total < TOOL.fireTurn) return null;
-      return { gold: false };
-    },
-    cost(m) { return gestureInkCost('fire', m); },
-  },
-  {
+    // Tool ink (task 12): spring, hook and finally the bow arc.
     id: 'spring', ink: 'tool', label: 'زنبرك', priority: 11,
     match(m, context) {
       if (gestureCountCorners(context.points) < TOOL.springMinCorners) return null;

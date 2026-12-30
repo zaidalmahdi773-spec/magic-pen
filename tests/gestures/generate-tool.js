@@ -1,7 +1,8 @@
 'use strict';
 
-// Deterministic samples for the tool ink drawings (task 12): bow, hook, spring
-// and fire. 20 correct and 20 wrong samples per element, fixed jitter.
+// Deterministic samples for the tool ink drawings (task 12): bow, hook and
+// spring. 20 correct and 20 wrong samples per element, fixed jitter.
+// Fire moved to the magic ink in task 20; its samples come from generate.js.
 // Run: node tests/gestures/generate-tool.js
 const fs = require('fs');
 const path = require('path');
@@ -70,22 +71,7 @@ function makeSpring(i) {
   return jitter(points, 0.9);
 }
 
-// A spiral with more than 540 degrees of turn.
-function makeFire(i) {
-  const cx = 320 + (i % 5) * 40;
-  const cy = 300 + (i % 4) * 20;
-  const turns = 2.5;
-  const points = [];
-  for (let k = 0; k < 48; k++) {
-    const t = k / 47;
-    const a = t * Math.PI * 2 * turns;
-    const r = 68 - 46 * t;
-    points.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  return jitter(points, 1.2);
-}
-
-const MAKERS = { bow: makeBow, hook: makeHook, spring: makeSpring, fire: makeFire };
+const MAKERS = { bow: makeBow, hook: makeHook, spring: makeSpring };
 const NAMES = Object.keys(MAKERS);
 
 for (const name of NAMES) {

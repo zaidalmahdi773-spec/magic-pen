@@ -2,7 +2,8 @@
 
 // Tests for task 12: the rest of the drawings. Bow with two strokes, its
 // combinations, hook, spring and fire, the confusion matrix of the tool ink,
-// and the gold rule.
+// and the gold rule. Task 20 moved fire to the magic ink and added the
+// electric and burning arrows.
 const fs = require('fs');
 const path = require('path');
 const { loadStage } = require('./helpers/stage-harness.js');
@@ -13,7 +14,7 @@ const check = (condition, message) => asserter.ok(condition, message);
 const DT = 1 / 60;
 const DIR = path.join(__dirname, 'gestures');
 
-const FILES = ['bow', 'hook', 'spring', 'fire'];
+const FILES = ['bow', 'hook', 'spring'];
 const sample = (name) => JSON.parse(fs.readFileSync(path.join(DIR, `${name}.json`), 'utf8'));
 const toPoints = (pairs) => pairs.map(([x, y]) => ({ x, y }));
 
@@ -73,6 +74,47 @@ const CONTEXT = `{
     check(leaks === 0, `${name}: the magic ink never returns a tool drawing`);
   }
   check(misses.length === 0, 'the tool ink has no off-diagonal case');
+}
+
+// ---------- 1b. fire lives in the magic ink, before shield and rock ----------
+{
+  const G = stage();
+  G.context.__ctx = G.run(`(${CONTEXT})`);
+  check(G.run('INK_BY_KIND.fire') === 'magic', 'fire is a magic-ink drawing');
+  check(G.run('DRAWINGS.fire.ink') === 'magic', 'the drawing book lists fire under the magic ink');
+  const order = G.run('GESTURES.map((g) => g.id)');
+  const fi = order.indexOf('fire');
+  const si = order.indexOf('shield');
+  const ri = order.indexOf('rock');
+  check(fi >= 0 && si >= 0 && ri >= 0 && fi < si && fi < ri, `fire is classified before shield and rock (${order.join(',')})`);
+
+  const file = sample('fire');
+  check(file.id === 'fire' && file.ink === 'magic', 'the fire sample file uses the magic ink');
+  check(file.correct.length === 20 && file.wrong.length === 20, 'fire has 20 correct and 20 wrong samples');
+  G.context.__file = file;
+  const rows = G.run(`(() => {
+    const out = { ok: 0, bad: [], wrongOk: 0, wrongBad: [] };
+    for (const s of __file.correct) {
+      const info = classifyStroke(s.points.map(([x, y]) => ({ x, y })), __ctx, 'magic');
+      const kind = info ? info.kind : 'null';
+      if (kind === 'fire') out.ok += 1; else out.bad.push(kind);
+    }
+    for (const s of __file.wrong) {
+      const info = classifyStroke(s.points.map(([x, y]) => ({ x, y })), __ctx, 'magic');
+      const kind = info ? info.kind : 'null';
+      if (kind === s.expected) out.wrongOk += 1; else out.wrongBad.push(s.expected + '->' + kind);
+    }
+    return out;
+  })()`);
+  check(rows.ok === 20, `fire: all 20 correct samples classify as fire (${JSON.stringify(rows.bad)})`);
+  check(rows.wrongOk === 20, `fire: all 20 wrong samples keep their own element (${JSON.stringify(rows.wrongBad)})`);
+
+  // A spiral drawn in the tool ink is not a tool drawing.
+  const leaks = G.run(`__file.correct.filter((s) => {
+    const info = classifyStroke(s.points.map(([x, y]) => ({ x, y })), __ctx, 'tool');
+    return info && info.kind === 'fire';
+  }).length`);
+  check(leaks === 0, 'the tool ink never returns fire');
 }
 
 // ---------- 2. a bow takes two strokes and the string completes it ----------
@@ -167,7 +209,7 @@ const CONTEXT = `{
   const G3 = stage();
   G3.run('S.enemies = S.enemies.slice(0, 1); S.enemies[0].x = 480; S.enemies[0].y = 462; S.enemies[0].hp = 200; S.enemies[0].state = "idle"; S.enemiesAlive = 1;');
   const fire = toPoints(sample('fire').correct[0].points);
-  check(G3.stroke(fire, { ink: 'tool' }).accepted === true, 'a fire stroke is accepted');
+  check(G3.stroke(fire, { ink: 'magic' }).accepted === true, 'a fire stroke is accepted with the magic ink');
   G3.step(18, DT);
   check(G3.run('S.fires.length') === 1, 'the fire becomes a burning zone');
   G3.run('S.fires[0].x = S.enemies[0].x; S.fires[0].y = 400;');
@@ -179,19 +221,40 @@ const CONTEXT = `{
 // ---------- 5. gold rule and ink cost ----------
 {
   const G = stage();
-  const info = (name) => G.run(`classifyStroke(${JSON.stringify(sample(name).correct[0].points)}.map(([x, y]) => ({ x, y })), ${CONTEXT}, 'tool')`);
+  const info = (name, ink = 'tool') => G.run(`classifyStroke(${JSON.stringify(sample(name).correct[0].points)}.map(([x, y]) => ({ x, y })), ${CONTEXT}, '${ink}')`);
   check(info('bow').gold === true, 'the bow is always gold');
   check(info('hook').gold === true, 'the hook is always gold');
   check(info('spring').gold === true, 'the spring is always gold');
-  check(info('fire').gold === false, 'the fire is coloured, not gold');
-  check(info('bow').cost >= 10 && info('fire').cost >= 10, 'every tool drawing costs ink');
+  check(info('fire', 'magic').gold === false, 'the fire is coloured, not gold');
+  check(info('bow').cost >= 10 && info('fire', 'magic').cost >= 10, 'every drawing costs ink');
 
-  G.run('S.inks.tool = 100; S.camX = 0; S.hero.x = 300; S.hero.y = 462; S.fires = [];');
-  const before = G.run('S.inks.tool');
-  const res = G.stroke(toPoints(sample('fire').correct[0].points), { ink: 'tool' });
-  check(res.accepted === true && res.ink === 'tool', 'a tool drawing spends the tool ink');
-  check(G.run('S.inks.tool') < before, 'the tool counter goes down');
-  check(G.run('S.inks.magic === 100'), 'the other inks stay untouched');
+  G.run('S.inks.tool = 100; S.inks.magic = 100; S.inks.env = 100; S.inks.command = 100; S.inks.self = 100; S.camX = 0; S.hero.x = 300; S.hero.y = 462; S.fires = [];');
+  const before = G.run('S.inks.magic');
+  const res = G.stroke(toPoints(sample('fire').correct[0].points), { ink: 'magic' });
+  check(res.accepted === true && res.ink === 'magic', 'a fire drawing spends the magic ink');
+  check(G.run('S.inks.magic') < before, 'the magic counter goes down');
+  check(G.run('S.inks.tool === 100 && S.inks.env === 100 && S.inks.command === 100 && S.inks.self === 100'), 'the other inks stay untouched');
+}
+
+// ---------- 6. ink colours come from INKS alone (task 20) ----------
+{
+  const G = stage();
+  check(G.run('INKS.magic.color') === '#7c3aed', 'magic is the purple ink');
+  check(G.run('INKS.env.color') === '#e2e8f0' && G.run('INKS.env.border') === '#0f172a', 'env is shiny silver-white with a dark border');
+  check(G.run('INKS.tool.color') === '#b45309', 'tool is the gold-brown ink');
+  check(G.run('INKS.command.color') === '#b91c1c', 'command is crimson red');
+  check(G.run('INKS.self.color') === '#0f172a', 'self is black');
+  for (const id of ['magic', 'env', 'tool', 'command', 'self']) {
+    const painted = G.run(`INK_BUTTONS.${id}.button.style['--ink']`);
+    const glow = G.run(`INK_BUTTONS.${id}.button.style['--ink-glow']`);
+    const border = G.run(`INK_BUTTONS.${id}.button.style['--ink-border']`);
+    check(painted === G.run(`INKS.${id}.color`) && glow === G.run(`INKS.${id}.glow`) && border === G.run(`INKS.${id}.border`),
+      `the ${id} button takes its colours from INKS`);
+  }
+  check(G.run('inkFor("fire").id') === 'magic' && G.run('inkFor("bow").id') === 'tool', 'inkFor maps a drawing to its ink');
+  check(G.run('inkFor("bridge").color') === G.run('INKS.env.color'), 'inkFor accepts an ink id too');
+  check(G.run('POWER_META.bridge.color === undefined && POWER_META.shield.color === undefined'),
+    'the ghost preview has no separate ink colours');
 }
 
 asserter.summary();

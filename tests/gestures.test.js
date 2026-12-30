@@ -15,14 +15,14 @@ const asserter = makeAsserter('gestures');
 const check = (condition, message) => asserter.ok(condition, message);
 const DIR = path.join(__dirname, 'gestures');
 
-const FILES = ['shield', 'rock', 'slash', 'strike', 'bridge', 'wall', 'heal', 'power', 'flow'];
+const FILES = ['fire', 'shield', 'rock', 'slash', 'strike', 'bridge', 'wall', 'heal', 'power', 'flow'];
 const INK_OF = {
-  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
+  fire: 'magic', shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
   bridge: 'env', wall: 'env',
   heal: 'self', power: 'self', flow: 'self',
 };
 const BY_INK = {
-  magic: ['shield', 'rock', 'slash', 'strike'],
+  magic: ['fire', 'shield', 'rock', 'slash', 'strike'],
   env: ['bridge', 'wall'],
   self: ['heal', 'power', 'flow'],
 };

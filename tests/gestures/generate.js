@@ -97,6 +97,20 @@ function makeStrike(i) {
   return jitter(zigzag(290 + (i % 4) * 20, 330 + (i % 3) * 8, 12), 1.7);
 }
 
+// Fire (task 20): a spiral with more than 540 degrees of turn (magic ink).
+function makeFire(i) {
+  const cx = 320 + (i % 5) * 40;
+  const cy = 300 + (i % 4) * 20;
+  const points = [];
+  for (let k = 0; k < 48; k++) {
+    const t = k / 47;
+    const a = t * Math.PI * 2 * 2.5;
+    const r = 68 - 46 * t;
+    points.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  return jitter(points, 1.2);
+}
+
 // Black ink samples (task 08). Every one starts on the hero at (84, 416).
 function makeHeal(i) {
   const radius = 44 + (i % 6) * 2;
@@ -121,6 +135,7 @@ const ELEMENTS = [
   { id: 'rock', ink: 'magic', build: makeRock },
   { id: 'slash', ink: 'magic', build: makeSlash },
   { id: 'strike', ink: 'magic', build: makeStrike },
+  { id: 'fire', ink: 'magic', build: makeFire },
   { id: 'bridge', ink: 'env', build: makeBridge },
   { id: 'wall', ink: 'env', build: makeWall },
   { id: 'heal', ink: 'self', build: makeHeal },

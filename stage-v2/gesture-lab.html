@@ -105,8 +105,8 @@
         <select id="ink">
           <option value="magic">حبر السحر (1)</option>
           <option value="env">حبر البيئة (2)</option>
-          <option value="tool" disabled>حبر الأدوات (مقفل)</option>
-          <option value="command" disabled>حبر الأمر (مقفل)</option>
+          <option value="tool">حبر الأدوات (3)</option>
+          <option value="command">حبر الأمر (4)</option>
           <option value="self">الحبر الأسود (5)</option>
         </select>
         <label for="intended">ما الذي قصدته؟</label>
@@ -117,6 +117,14 @@
           <option value="bridge">سطح صلب</option>
           <option value="wall">جدار</option>
           <option value="strike">صعقة</option>
+          <option value="fire">نار</option>
+          <option value="bow">قوس</option>
+          <option value="bowStorm">قوس الصاعقة</option>
+          <option value="bowBurn">قوس ناري</option>
+          <option value="bowCoil">قوس لولبي</option>
+          <option value="hook">خطاف</option>
+          <option value="spring">زنبرك</option>
+          <option value="order">أمر</option>
           <option value="heal">علاج</option>
           <option value="power">قوة</option>
           <option value="flow">انسياب</option>
@@ -133,8 +141,10 @@
           <span>البطل: النقطة الزرقاء</span>
           <span>هدف القطع: النقطة الحمراء</span>
           <span>الخط الرمادي: منطقة HUD</span>
-          <span>حبر السحر: درع/صخرة/قطع/صعقة</span>
+          <span>حبر السحر: درع/صخرة/قطع/صعقة/نار</span>
           <span>حبر البيئة: سطح/جدار</span>
+          <span>حبر الأدوات: قوس/خطاف/زنبرك</span>
+          <span>حبر الأمر: خط من البطل إلى هدف</span>
           <span>الحبر الأسود: علاج/قوة/انسياب ويبدأ على البطل</span>
         </div>
         <textarea id="sample" readonly placeholder="ستظهر العينة هنا بعد الرسم."></textarea>
@@ -145,8 +155,7 @@
   <script src="../rng.js"></script>
   <script src="shapes.js"></script>
   <script src="gestures.js"></script>
-  <script src="levels/level1.js"></script>
-  <script src="levels/level2.js"></script>
+  <script src="levels/manifest.js"></script>
   <script src="data.js"></script>
   <script>
     (function () {
@@ -172,7 +181,9 @@
 
       var NAMES = {
         shield: 'درع', rock: 'صخرة', slash: 'قطع', bridge: 'سطح صلب',
-        wall: 'جدار', strike: 'صعقة', 'null': 'غير مفهوم',
+        wall: 'جدار', strike: 'صعقة', fire: 'نار', 'null': 'غير مفهوم',
+        bow: 'قوس', bowStorm: 'قوس الصاعقة', bowBurn: 'قوس ناري', bowCoil: 'قوس لولبي',
+        hook: 'خطاف', spring: 'زنبرك', order: 'أمر',
         heal: 'علاج', power: 'قوة', flow: 'انسياب',
       };
 
@@ -220,7 +231,7 @@
         resultEl.textContent = info
           ? (info.noNeed ? 'لا حاجة — لا يستهلك حبرًا'
             : info.noTarget ? 'لا هدف — لا يستهلك حبرًا'
-            : NAMES[kind] + ' — ' + cost + ' حبر ' + (info.ink === 'env' ? 'بيئة' : info.ink === 'self' ? 'أسود' : 'سحر'))
+            : NAMES[kind] + ' — ' + cost + ' حبر ' + (INKS[info.ink] ? INKS[info.ink].label : 'سحر'))
           : 'غير مفهوم — لا يستهلك حبرًا';
         if (!info && metrics && metrics.length < DRAW.minLength) {
           resultEl.textContent = 'قصير جدًا — غير مفهوم';

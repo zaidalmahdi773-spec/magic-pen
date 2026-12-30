@@ -13,12 +13,26 @@ const check = (condition, message) => asserter.ok(condition, message);
 const ROOT = path.join(__dirname, '..');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'stage-v2', 'index.html'), 'utf8');
 const scripts = [...indexHtml.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
-const example = scripts.indexOf('levels/level2.js');
-check(example >= 0, 'the game page lists the level files');
-// The example is loaded after the two stages and before the engine data.
-scripts.splice(example + 1, 0, 'levels/example.js');
+const manifest = scripts.indexOf('levels/manifest.js');
+check(manifest >= 0, 'the game page lists the level manifest');
+// The manifest opens the campaign that owns ?level=99 (task 20): no test splice.
 
 const G = loadStage({ dir: 'stage-v2', search: '?level=99&seed=1', scripts });
+
+// ---------- 0. the level manifest (task 20) ----------
+{
+  check(!indexHtml.includes('levels/level1.js') && !indexHtml.includes('levels/level2.js'), 'the game page lists no level file by hand');
+  const editorHtml = fs.readFileSync(path.join(ROOT, 'stage-v2', 'editor.html'), 'utf8');
+  const labHtml = fs.readFileSync(path.join(ROOT, 'stage-v2', 'gesture-lab.html'), 'utf8');
+  check(editorHtml.includes('levels/manifest.js') && labHtml.includes('levels/manifest.js'), 'the editor and the lab use the same manifest');
+  check(G.run('MANIFEST.campaigns.length') >= 2, 'the manifest lists more than one campaign');
+  check(G.run('CAMPAIGN.id') === 'example' && G.run('LEVEL_ID') === 99, '?level=99 opens the campaign that owns the level');
+  check(G.run('PROGRESS_KEY') === 'magicpen.stageV2.progress.example.v1', 'the example campaign has its own save slot');
+  check(JSON.stringify(G.run('STARTER_DRAWINGS')) === JSON.stringify(G.run('CAMPAIGN.starters')), 'the campaign sets its starting drawings');
+  const main = loadStage({ dir: 'stage-v2', search: '?seed=1' });
+  check(main.run('CAMPAIGN.id') === 'main' && main.run('PROGRESS_KEY') === 'magicpen.stageV2.progress.v1', 'the main campaign keeps its own save slot');
+  check(main.run('STARTER_DRAWINGS.join(",")') === 'bridge,slash', 'the main campaign starts with bridge and slash');
+}
 
 // ---------- 1. data only ----------
 {

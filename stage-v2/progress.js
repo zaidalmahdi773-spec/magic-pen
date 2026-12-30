@@ -4,7 +4,11 @@
 // upgrades. This file lives outside the simulation: stage-*.js calls it, and it
 // never reads or writes S. Every storage call is inside try/catch.
 
-const PROGRESS_KEY = 'magicpen.stageV2.progress.v1';
+// A campaign brings its own starting drawings and its own save slot (task 20).
+const ACTIVE_CAMPAIGN = typeof CAMPAIGN !== 'undefined' && CAMPAIGN ? CAMPAIGN : null;
+const PROGRESS_KEY = ACTIVE_CAMPAIGN && ACTIVE_CAMPAIGN.saveKey
+  ? ACTIVE_CAMPAIGN.saveKey
+  : 'magicpen.stageV2.progress.v1';
 // The save format version (task 17). Old saves load and upgrade in place.
 const PROGRESS_VERSION = 2;
 let PROGRESS_MIGRATED = false;
@@ -16,8 +20,12 @@ const UPGRADES = Object.freeze([
   { id: 'selfStart', label: 'أسود أبدأ', cost: 25, max: 3, effect: '+5 حبر أسود عند البداية' },
 ]);
 
-// The two drawings the player starts with. Everything else waits for a page.
-const STARTER_DRAWINGS = Object.freeze(['bridge', 'slash']);
+// The drawings the player starts with. A campaign defines its own starters.
+const STARTER_DRAWINGS = Object.freeze(
+  ACTIVE_CAMPAIGN && Array.isArray(ACTIVE_CAMPAIGN.starters)
+    ? ACTIVE_CAMPAIGN.starters.slice()
+    : ['bridge', 'slash'],
+);
 
 // The sketchbook catalog. `motion` is shown in the book and drawn as the guide
 // during a page tracing. `gesture` is the classifier id for the same drawing.

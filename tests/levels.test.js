@@ -60,7 +60,10 @@ function freeze(G, camX) {
   check(G1.run('LEVEL_ID') === 1, 'default level is 1');
   check(G2.run('LEVEL_ID') === 2, '?level=2 selects level 2');
   check(G9.run('LEVEL_ID') === 1, 'unknown ?level=9 falls back to level 1');
-  check(G2.run('LEVELS.length') === 2, 'two levels are registered');
+  check(G2.run('CAMPAIGN.id') === 'main', 'the default campaign is main');
+  check(G1.run('PROGRESS_KEY') === 'magicpen.stageV2.progress.v1', 'the main campaign keeps the main save key');
+  check(G1.run('STARTER_DRAWINGS.join(",")') === 'bridge,slash', 'the main campaign starts with bridge and slash');
+  check(G2.run('LEVELS.map((lv) => lv.id).join(",")') === '1,2', 'the main campaign registers levels 1 and 2');
   check(G2.run('LEVEL_NAME') === 'المكتبة الغارقة', 'level 2 has its title');
   check(G2.run('WORLD.width') === 4200, 'level 2 world width is 4200');
   check(G2.run('WORLD.floorY') === 462, 'level 2 floor matches level 1');

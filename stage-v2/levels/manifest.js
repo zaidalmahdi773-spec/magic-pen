@@ -1,0 +1,62 @@
+'use strict';
+
+// One manifest for levels and campaigns (task 20). To add a level, put its
+// data file next to this file and add it to a campaign below. A campaign owns
+// its level files, the drawings known at the start, and its own save key.
+var MANIFEST = Object.freeze({
+  defaultCampaign: 'main',
+  campaigns: Object.freeze([
+    Object.freeze({
+      id: 'main',
+      title: 'الحملة الرئيسية',
+      files: Object.freeze(['levels/level1.js', 'levels/level2.js']),
+      levelIds: Object.freeze([1, 2]),
+      starters: Object.freeze(['bridge', 'slash']),
+      saveKey: 'magicpen.stageV2.progress.v1',
+    }),
+    Object.freeze({
+      id: 'example',
+      title: 'الغرفة الصغيرة (مثال)',
+      files: Object.freeze(['levels/example.js']),
+      levelIds: Object.freeze([99]),
+      starters: Object.freeze(['bridge', 'slash']),
+      saveKey: 'magicpen.stageV2.progress.example.v1',
+    }),
+  ]),
+});
+
+function manifestCampaignById(id) {
+  for (const campaign of MANIFEST.campaigns) if (campaign.id === id) return campaign;
+  return null;
+}
+
+// ?campaign= chooses a campaign; ?level=N opens the campaign that owns N;
+// otherwise the default campaign is used.
+function manifestCampaignFor(search) {
+  const query = String(search || '');
+  const named = /[?&]campaign=([^&]+)/.exec(query);
+  if (named) {
+    const found = manifestCampaignById(decodeURIComponent(named[1]));
+    if (found) return found;
+  }
+  const level = /[?&]level=(\d+)/.exec(query);
+  if (level) {
+    const id = Number(level[1]);
+    for (const campaign of MANIFEST.campaigns) {
+      if (campaign.levelIds.includes(id)) return campaign;
+    }
+  }
+  return manifestCampaignById(MANIFEST.defaultCampaign) || MANIFEST.campaigns[0];
+}
+
+var CAMPAIGN = manifestCampaignFor(typeof location !== 'undefined' ? location.search : '');
+var CAMPAIGN_FILES = CAMPAIGN ? CAMPAIGN.files.slice() : [];
+var LEVELS = typeof LEVELS !== 'undefined' ? LEVELS : [];
+
+// The browser page loads the campaign's level files from this one manifest.
+// The headless test harness reads CAMPAIGN_FILES itself (no document.write).
+if (typeof document !== 'undefined' && typeof document.write === 'function') {
+  for (const file of CAMPAIGN_FILES) {
+    document.write('<script src="' + file + '"><\/script>');
+  }
+}

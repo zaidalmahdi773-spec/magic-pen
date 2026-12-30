@@ -46,6 +46,41 @@ const G = loadStage({ dir: 'stage-v2', search: '?seed=1' });
   check(missing.ok === false && missing.errors.some((e) => e.includes('rock')), 'a needed drawing with no page fails');
 }
 
+// ---------- 4b. element and enemy drawing dependencies (task 20) ----------
+{
+  const probe = (mutate, opts = '{}') => G.run(`(() => {
+    const copy = JSON.parse(JSON.stringify(LEVEL));
+    ${mutate}
+    return validatePlayable(copy, ${opts});
+  })()`);
+  const need = (mutate, name, message, opts = '{}') => {
+    const bad = probe(mutate, opts);
+    check(bad.ok === false && bad.errors.some((e) => e.includes(name)), message);
+  };
+  need('copy.elements = [{ id: "p", type: "flammable", x: 300, y: 462 }]; copy.pages = [{ id: "fire", gesture: "fire", x: 600, y: 430 }];',
+    'fire', 'flammable before the fire page fails');
+  const fireBefore = probe('copy.elements = [{ id: "p", type: "flammable", x: 600, y: 462 }]; copy.pages = [{ id: "fire", gesture: "fire", x: 300, y: 430 }];');
+  check(fireBefore.ok === true, 'flammable after the fire page passes');
+  const fireKnown = probe('copy.elements = [{ id: "p", type: "flammable", x: 300, y: 462 }]; copy.pages = [];', '{ known: ["fire"] }');
+  check(fireKnown.ok === true, 'a fire learned earlier covers a flammable with no page');
+  need('copy.water = [{ x1: 300, x2: 500 }]; copy.pages = [{ id: "strike", gesture: "strike", x: 600, y: 430 }];',
+    'strike', 'water before the strike page fails');
+  need('copy.elements = [{ id: "g", type: "generator", x: 300, y: 462 }]; copy.pages = [];',
+    'المولد', 'a generator with no shock or shot page fails');
+  const genStrike = probe('copy.elements = [{ id: "g", type: "generator", x: 600, y: 462 }]; copy.pages = [{ id: "strike", gesture: "strike", x: 300, y: 430 }];');
+  check(genStrike.ok === true, 'a generator after the strike page passes');
+  need('copy.elements = [{ id: "gr", type: "gear", x: 300, y: 462 }]; copy.pages = [{ id: "rock", gesture: "rock", x: 600, y: 430 }];',
+    'rock', 'gear before the rock page fails');
+  need('copy.enemySpawns = [{ type: "shieldBearer", x: 300, y: 462 }]; copy.pages = [{ id: "rock", gesture: "rock", x: 600, y: 430 }];',
+    'rock', 'shield bearer before the rock page fails');
+  need('copy.elements = [{ id: "h", type: "hang", x: 300, y: 170 }]; copy.pages = [{ id: "slash", gesture: "slash", x: 600, y: 430 }];',
+    'slash', 'hanging weight before the slash page fails', '{ starters: [] }');
+  need('copy.ropes = [{ x: 300, ropeTop: 120, y: 230, r: 30, damage: 60 }]; copy.pages = [{ id: "slash", gesture: "slash", x: 600, y: 430 }];',
+    'slash', 'rope before the slash page fails', '{ starters: [] }');
+  const hangStarter = probe('copy.elements = [{ id: "h", type: "hang", x: 300, y: 170 }]; copy.pages = [];');
+  check(hangStarter.ok === true, 'slash is a starter drawing, so a hanging weight passes by default');
+}
+
 // ---------- 5. the command line ----------
 {
   const tool = path.join(__dirname, '..', 'tools', 'validate-level.js');

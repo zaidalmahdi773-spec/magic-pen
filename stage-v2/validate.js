@@ -54,6 +54,45 @@ function pageX(level, gesture) {
   return page ? page.x : null;
 }
 
+// Every drawing an element, enemy or hazard needs at a position (task 20).
+// `anyOf` lists the drawings that can solve it: a fire patch burns with fire or
+// a shock, a gear jams with a rock or resets with a shock, and so on.
+function levelDrawingNeeds(level) {
+  const needs = [];
+  const plates = level.plates || [];
+  if (plates.length) {
+    needs.push({ anyOf: ['rock'], x: Math.min(...plates.map((p) => p.x)), why: 'البلاطة تحتاج صخرة' });
+  }
+  for (const pool of level.water || []) {
+    if (pool && Number.isFinite(pool.x1)) needs.push({ anyOf: ['strike'], x: pool.x1, why: 'الماء يحتاج صعقة' });
+  }
+  for (const rope of level.ropes || []) {
+    if (rope && Number.isFinite(rope.x)) needs.push({ anyOf: ['slash'], x: rope.x, why: 'الحبل يحتاج قطعًا' });
+  }
+  const spawns = [...(level.enemySpawns || [])];
+  for (const group of Object.values(level.enemyGroups || {})) {
+    if (Array.isArray(group)) spawns.push(...group);
+  }
+  for (const enemy of spawns) {
+    if (enemy && enemy.type === 'shieldBearer') {
+      needs.push({ anyOf: ['rock'], x: enemy.x, why: 'حامل الدرع يحتاج ضربة من فوق (صخرة)' });
+    }
+  }
+  for (const el of level.elements || []) {
+    if (!el || !Number.isFinite(el.x)) continue;
+    if (el.type === 'flammable') {
+      needs.push({ anyOf: ['fire', 'strike'], x: el.x, why: 'البقعة القابلة للحرق تحتاج نارًا أو صعقة' });
+    } else if (el.type === 'generator') {
+      needs.push({ anyOf: ['strike', 'bow', 'rock'], x: el.x, why: 'المولد يحتاج صعقة أو قذيفة' });
+    } else if (el.type === 'gear') {
+      needs.push({ anyOf: ['rock', 'strike'], x: el.x, why: 'الترس يحتاج صخرة أو صعقة' });
+    } else if (el.type === 'hang') {
+      needs.push({ anyOf: ['slash'], x: el.x, why: 'الحبل المعلّق يحتاج قطعًا' });
+    }
+  }
+  return needs;
+}
+
 function validatePlayable(level, options = {}) {
   const errors = [];
   const warnings = [];
@@ -99,20 +138,31 @@ function validatePlayable(level, options = {}) {
   }
 
   // --- no drawing is needed before it can be learned ---
-  const drawingsUsed = [];
-  if ((level.plates || []).length) drawingsUsed.push({ gesture: 'rock', why: 'البلاطة تحتاج صخرة', x: Math.min(...(level.plates || []).map((p) => p.x)) });
-  for (const item of drawingsUsed) {
-    if (known.includes(item.gesture)) {
-      if (!starters.includes(item.gesture)) proven.push(`رسمة ${item.gesture} متعلمة من مرحلة سابقة`);
+  for (const need of levelDrawingNeeds(level)) {
+    const options = need.anyOf;
+    const earlier = options.find((g) => known.includes(g));
+    if (earlier) {
+      if (!starters.includes(earlier)) proven.push(`رسمة ${earlier} متعلمة من مرحلة سابقة`);
       continue;
     }
-    const page = pageX(level, item.gesture);
-    if (page === null) {
-      errors.push(`${where}: ${item.why}، ولا صفحة لرسمة ${item.gesture} في المرحلة`);
-    } else if (page > item.x) {
-      errors.push(`${where}: صفحة ${item.gesture} عند x=${page} بعد موضع يحتاجها عند x=${item.x}`);
+    let solved = false;
+    let late = null;
+    for (const gesture of options) {
+      const page = pageX(level, gesture);
+      if (page === null) continue;
+      if (page <= need.x) {
+        proven.push(`صفحة ${gesture} عند x=${page} قبل موضع الحاجة`);
+        solved = true;
+        break;
+      }
+      if (late === null || page < late.page) late = { gesture, page };
+    }
+    if (solved) continue;
+    const names = options.join('/');
+    if (late) {
+      errors.push(`${where}: ${need.why}، وصفحة ${late.gesture} عند x=${late.page} بعد موضع يحتاجها عند x=${need.x}`);
     } else {
-      proven.push(`صفحة ${item.gesture} عند x=${page} قبل موضع الحاجة`);
+      errors.push(`${where}: ${need.why}، ولا صفحة لرسمة ${names} في المرحلة`);
     }
   }
 

@@ -58,7 +58,7 @@ function handleMetaKey(code) {
   if (inkKey) {
     const id = INK_ORDER[Number(inkKey[1]) - 1];
     if (inkIsUnlocked(id)) { selectInk(id); updateInkUi(); }
-    else S.toast = { text: `${INKS[id].name} مقفل الآن`, t: 0 };
+    else S.toast = { text: `${INKS[id].name} غير مفتوح الآن`, t: 0 };
     return;
   }
   if (code === 'ArrowRight' || code === 'KeyD') { setCommand('forward'); return; }
@@ -322,11 +322,13 @@ for (const id of INK_ORDER) {
   const slot = INK_BUTTONS[id];
   if (!slot || !slot.button) continue;
   slot.button.addEventListener('click', () => {
-    if (!inkIsUnlocked(id)) { S.toast = { text: `${INKS[id].name} مقفل الآن`, t: 0 }; return; }
+    if (!inkIsUnlocked(id)) { S.toast = { text: `${INKS[id].name} غير مفتوح الآن`, t: 0 }; return; }
     selectInk(id);
     updateInkUi();
   });
 }
+
+applyInkPalette();
 
 if (btnInkSide) {
   btnInkSide.addEventListener('click', () => {

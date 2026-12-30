@@ -30,7 +30,7 @@ const DRAWINGS = Object.freeze({
   slash: {
     id: 'slash', gesture: 'slash', label: 'قطع', ink: 'magic',
     effect: 'قطع يضرر كل ما على الخط',
-    motion: 'خط مستقيم سريع', path: [[0.18, 0.78], [0.82, 0.22]],
+    motion: 'خط مستقيم', path: [[0.18, 0.78], [0.82, 0.22]],
   },
   rock: {
     id: 'rock', gesture: 'rock', label: 'صخرة', ink: 'magic',
@@ -89,7 +89,7 @@ const DRAWINGS = Object.freeze({
     motion: 'خط من البطل إلى الهدف', path: [[0.2, 0.7], [0.45, 0.6], [0.7, 0.5], [0.85, 0.45]],
   },
   fire: {
-    id: 'fire', gesture: 'fire', label: 'نار', ink: 'tool',
+    id: 'fire', gesture: 'fire', label: 'نار', ink: 'magic',
     effect: 'بقعة نار تحرق من يمر بها',
     motion: 'لولب يلفّ 540 درجة أو أكثر', path: [[0.5, 0.5], [0.6, 0.45], [0.62, 0.58], [0.48, 0.62], [0.4, 0.5], [0.5, 0.4], [0.66, 0.48], [0.6, 0.66]],
   },

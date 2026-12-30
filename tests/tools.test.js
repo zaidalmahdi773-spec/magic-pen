@@ -159,6 +159,7 @@ const CONTEXT = `{
   const table = G.run('COMBOS.map((c) => ({ base: c.base, modifier: c.modifier, result: c.result }))');
   check(JSON.stringify(table) === JSON.stringify([
     { base: 'bow', modifier: 'strike', result: 'bowStorm' },
+    { base: 'bow', modifier: 'fire', result: 'bowBurn' },
     { base: 'bow', modifier: 'spring', result: 'bowCoil' },
   ]), 'the combination table is the documented one');
 
@@ -179,6 +180,30 @@ const CONTEXT = `{
   G2.step(18, DT);
   check(G2.run('S.bows.length') === 1 && G2.run('S.bows[0].kind') === 'bowStorm', 'a bow plus a strike gives the storm bow');
   check(G2.run('S.bows[0].gold') === true, 'a combination keeps the gold mark');
+
+  // Bow + fire (magic ink): the burning arrow.
+  const G3 = stage();
+  strokePending(G3, toPoints(sample('bow').correct[0].points), 'tool');
+  G3.run('selectInk("magic")');
+  strokePending(G3, toPoints(sample('fire').correct[0].points), 'magic');
+  G3.step(18, DT);
+  check(G3.run('S.bows.length') === 1 && G3.run('S.bows[0].kind') === 'bowBurn', 'a bow plus fire gives the burning bow');
+  check(G3.run('S.bows[0].gold') === true, 'the burning bow keeps the gold mark');
+  G3.step(30, DT);
+  const arrows = G3.run('S.arrows.map((a) => ({ burn: a.burn, chain: a.chain }))');
+  check(arrows.length > 0 && arrows.every((a) => a.burn === true), 'the burning bow fires burning arrows');
+
+  // A burning arrow lights a dry bush it passes.
+  const G4 = stage();
+  G4.run('S.bows = [{ x: 300, y: 410, life: 2, shots: 1, timer: 0, kind: "bowBurn", gold: true }]; S.arrows = []; S.hero.x = 200; S.hero.y = 462; S.hero.facing = 1; S.elements.push({ id: "dry", type: "flammable", x: 420, y: 462, burning: false, burnT: 0, collapsed: false, flash: 0 }); S.enemies = [];');
+  G4.step(30, DT);
+  check(G4.run('S.elements.find((el) => el.id === "dry").burning') === true, 'a burning arrow lights a flammable bush');
+
+  // A plain arrow does not light it.
+  const G5 = stage();
+  G5.run('S.bows = [{ x: 300, y: 395, life: 2, shots: 1, timer: 0, kind: "bow", gold: true }]; S.arrows = []; S.hero.x = 200; S.hero.y = 462; S.hero.facing = 1; S.elements.push({ id: "dry", type: "flammable", x: 420, y: 462, burning: false, burnT: 0, collapsed: false, flash: 0 }); S.enemies = [];');
+  G5.step(30, DT);
+  check(G5.run('S.elements.find((el) => el.id === "dry").burning') === false, 'a plain arrow does not light the bush');
 }
 
 // ---------- 4. hook, spring and fire act on the world ----------

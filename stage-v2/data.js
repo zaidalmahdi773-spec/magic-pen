@@ -144,12 +144,30 @@ const SELF = Object.freeze({
 
 // What each drawn element spends.
 const INK_BY_KIND = Object.freeze({
-  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
+  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic', fire: 'magic',
   bridge: 'env', wall: 'env',
   heal: 'self', power: 'self', flow: 'self',
-  bow: 'tool', bowStorm: 'tool', bowCoil: 'tool', hook: 'tool', spring: 'tool', fire: 'tool',
+  bow: 'tool', bowStorm: 'tool', bowBurn: 'tool', bowCoil: 'tool', hook: 'tool', spring: 'tool',
   order: 'command',
 });
+
+// Every drawing and HUD colour comes from the ink table above (task 20).
+function inkFor(kindOrId) {
+  const id = INKS[kindOrId] ? kindOrId : (INK_BY_KIND[kindOrId] || 'magic');
+  return INKS[id] || INKS.magic;
+}
+
+function inkRgba(kindOrId, alpha) {
+  const ink = inkFor(kindOrId);
+  if (typeof hexToRgba === 'function') return hexToRgba(ink.color, alpha);
+  return ink.color;
+}
+
+function inkGlowRgba(kindOrId, alpha) {
+  const ink = inkFor(kindOrId);
+  if (typeof hexToRgba === 'function') return hexToRgba(ink.glow, alpha);
+  return ink.glow;
+}
 
 // Command ink (task 13). A line from the hero marks a target: an enemy first,
 // then an element, then a point the hero walks to. The three buttons stay.
@@ -178,6 +196,7 @@ const TOOL = Object.freeze({
 // pending bow; a second stroke in the same ink with that kind completes it.
 const COMBOS = Object.freeze([
   { base: 'bow', modifier: 'strike', result: 'bowStorm', label: 'قوس الصاعقة', chain: 1, chainDamage: 12 },
+  { base: 'bow', modifier: 'fire', result: 'bowBurn', label: 'قوس ناري', burn: true },
   { base: 'bow', modifier: 'spring', result: 'bowCoil', label: 'قوس لولبي', damageMul: 1.5, pierce: 3 },
 ]);
 

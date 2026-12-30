@@ -11,13 +11,13 @@ function comboOf(result) {
 
 // Called from activateCast for every tool drawing.
 function activateToolCast(kind, info, cast, p, boost) {
-  if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowCoil') {
+  if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowBurn' || kind === 'bowCoil') {
     S.bows.push({
       x: info.x + S.camX, y: info.y, life: TOOL.bowLife, shots: TOOL.bowShots,
       timer: 0, kind, gold: Boolean(cast.gold),
     });
-    spawnRing(info.x + S.camX, info.y, '#fcd34d', 12, 70);
-    spawnBurst(info.x + S.camX, info.y, '#b45309', 10, 170);
+    spawnRing(info.x + S.camX, info.y, INKS.tool.glow, 12, 70);
+    spawnBurst(info.x + S.camX, info.y, INKS.tool.color, 10, 170);
     sfx('gold');
   } else if (kind === 'hook') {
     const tx = info.x + S.camX;
@@ -39,7 +39,7 @@ function activateToolCast(kind, info, cast, p, boost) {
       }
     }
     if (hits) { S.powerHits += hits; registerCombo(hits); }
-    spawnRing(tx, ty, '#fcd34d', 12, 80);
+    spawnRing(tx, ty, INKS.tool.glow, 12, 80);
     addShake(3);
     sfx('dash');
   } else if (kind === 'spring') {
@@ -47,16 +47,16 @@ function activateToolCast(kind, info, cast, p, boost) {
       x: info.x + S.camX, y: clamp(info.y, 120, WORLD.floorY),
       r: TOOL.springRadius, life: TOOL.springLife, cool: 0,
     });
-    spawnRing(info.x + S.camX, info.y, '#fcd34d', 12, 60);
-    spawnBurst(info.x + S.camX, info.y, '#facc15', 10, 150);
+    spawnRing(info.x + S.camX, info.y, INKS.tool.glow, 12, 60);
+    spawnBurst(info.x + S.camX, info.y, INKS.tool.color, 10, 150);
     sfx('bridge');
   } else if (kind === 'fire') {
     S.fires.push({
       x: info.x + S.camX, y: clamp(info.y, 150, WORLD.floorY),
       r: TOOL.fireRadius, life: TOOL.fireLife, maxLife: TOOL.fireLife, tick: 0,
     });
-    spawnRing(info.x + S.camX, info.y, '#f97316', 14, 90);
-    spawnBurst(info.x + S.camX, info.y, '#ea580c', 16, 220);
+    spawnRing(info.x + S.camX, info.y, INKS.magic.glow, 14, 90);
+    spawnBurst(info.x + S.camX, info.y, INKS.magic.color, 16, 220);
     sfx('hitHeavy');
   }
 }
@@ -87,6 +87,7 @@ function fireArrow(bow) {
     damage: TOOL.arrowDamage * (combo && combo.damageMul ? combo.damageMul : 1) * (bow.gold ? DRAW.goldBoost : 1),
     pierce: combo && combo.pierce ? combo.pierce : TOOL.arrowPierce,
     chain: combo && combo.chain ? combo.chain : 0, chainDamage: combo && combo.chainDamage ? combo.chainDamage : 0,
+    burn: Boolean(combo && combo.burn),
     life: TOOL.arrowLife, hit: [], dead: false,
   });
   sfx('slash');
@@ -112,6 +113,8 @@ function updateArrows(dt) {
     a.x += a.vx * dt;
     a.y += a.vy * dt;
     if (a.life <= 0 || a.x < 0 || a.x > WORLD.width || a.y < 20 || a.y > WORLD.killY) { a.dead = true; continue; }
+    // A burning arrow sets dry bushes alight where it passes (task 20).
+    if (a.burn) igniteElements(a.x, a.y, TOOL.arrowRadius);
     if (projectileHitsElement(a.x, a.y, TOOL.arrowRadius, 'arrow')) { a.dead = true; continue; }
     for (const e of S.enemies) {
       if (e.gone || e.state === 'dead' || a.hit.includes(e.id)) continue;
@@ -137,7 +140,7 @@ function updateArrows(dt) {
         }
         a.chain -= 1;
       }
-      spawnBurst(a.x, a.y, '#fcd34d', 8, 180);
+      spawnBurst(a.x, a.y, a.burn ? INKS.magic.glow : INKS.tool.glow, 8, 180);
       if (a.pierce > 0) a.pierce -= 1; else a.dead = true;
       break;
     }
@@ -157,8 +160,8 @@ function updateSprings(dt) {
     p.onGround = false; p.groundMover = null; p.groundOneWay = null;
     p.jumpHoldT = 0;
     sp.cool = 0.45;
-    spawnRing(sp.x, sp.y - 6, '#fcd34d', 12, 90);
-    spawnBurst(sp.x, sp.y - 8, '#facc15', 10, 180);
+    spawnRing(sp.x, sp.y - 6, INKS.tool.glow, 12, 90);
+    spawnBurst(sp.x, sp.y - 8, INKS.tool.color, 10, 180);
     addShake(3);
     sfx('jump');
   }
@@ -176,7 +179,7 @@ function updateFires(dt) {
       if (e.gone || e.state === 'dead') continue;
       const type = ENEMY_TYPES[e.type];
       if (Math.hypot(e.x - fire.x, e.y - type.height * 0.5 - fire.y) > fire.r) continue;
-      damageEnemy(e, Math.round(TOOL.fireDps * TOOL.fireTick), e.x >= fire.x ? 1 : -1, { knockback: 40, launch: 0, sourceX: fire.x, ink: 'tool' });
+      damageEnemy(e, Math.round(TOOL.fireDps * TOOL.fireTick), e.x >= fire.x ? 1 : -1, { knockback: 40, launch: 0, sourceX: fire.x, ink: 'magic' });
     }
   }
   S.fires = S.fires.filter((fire) => fire.life > 0);

@@ -106,7 +106,7 @@ function endStroke() {
   // A pending bow arc takes the next stroke (task 12). Changing ink keeps it.
   if (S.pendingBow) {
     const arc = S.pendingBow;
-    if (power && (power.kind === 'strike' || power.kind === 'spring')) {
+    if (power && (power.kind === 'strike' || power.kind === 'spring' || power.kind === 'fire')) {
       const combo = COMBOS.find((c) => c.base === 'bow' && c.modifier === power.kind);
       S.pendingBow = null;
       if (combo) {
@@ -124,7 +124,7 @@ function endStroke() {
   if (power && power.kind === 'bow') {
     S.pending = null;
     S.pendingBow = { x: power.x, y: power.y, points: stroke.points, length: power.length, perimeter: power.perimeter, ink: 'tool' };
-    S.toast = { text: 'قوس معلق: ارسم الوتر بين طرفيه، أو صعقة/زنبرك لتركيبة', t: 0 };
+    S.toast = { text: 'قوس معلق: ارسم الوتر بين طرفيه، أو صعقة/نار/زنبرك لتركيبة', t: 0 };
     return;
   }
   S.pending = {
@@ -202,7 +202,7 @@ function strokeInkCost(kind, info) {
   bridge: 'سطح حبر صلب! اعبر عليه', wall: 'جدار حبر! يصدّ القذائف',
   shield: 'درع بمحيط رسمتك!', slash: 'قطع!', rock: 'صخرة حبر!', strike: 'صعقة متسلسلة!',
   heal: 'علاج! صحة +25%', power: 'قوة! ضرر ×1.3 لـ30ث', flow: 'انسياب! سحر ×1.5 لـ20ث',
-  bow: 'قوس! ثلاثة أسهم', bowStorm: 'قوس الصاعقة!', bowCoil: 'قوس لولبي!',
+  bow: 'قوس! ثلاثة أسهم', bowStorm: 'قوس الصاعقة!', bowBurn: 'قوس ناري!', bowCoil: 'قوس لولبي!',
   hook: 'خطّاف!', spring: 'زنبرك! يقذفك', fire: 'نار! تحرق الطريق',
 });
 
@@ -310,32 +310,32 @@ function activateCast(cast) {
     p.shieldHits = INK.shieldHits;
     p.shieldShape = info.points.map((pt) => ({ dx: pt.x - cx, dy: pt.y - cy }));
     p.shieldGold = cast.gold;
-    spawnRing(p.x, p.y - 46, cast.gold ? '#f8fafc' : '#a78bfa', 18, 92);
-    spawnBurst(p.x, p.y - 46, '#ddd6fe', 12, 180);
+    spawnRing(p.x, p.y - 46, cast.gold ? INKS.env.glow : INKS.magic.glow, 18, 92);
+    spawnBurst(p.x, p.y - 46, INKS.magic.glow, 12, 180);
     sfx('shield');
   } else if (kind === 'heal') {
     const before = p.hp;
     p.hp = Math.min(HERO.maxHp, p.hp + HERO.maxHp * SELF.healShare);
-    spawnDamageText(p.x, p.y - 96, `+${Math.round(p.hp - before)} صحة`, '#86efac');
-    spawnRing(p.x, p.y - 46, '#86efac', 14, 70);
-    spawnBurst(p.x, p.y - 46, '#22c55e', 12, 170);
+    spawnDamageText(p.x, p.y - 96, `+${Math.round(p.hp - before)} صحة`, INKS.self.glow);
+    spawnRing(p.x, p.y - 46, INKS.self.glow, 14, 70);
+    spawnBurst(p.x, p.y - 46, INKS.self.color, 12, 170);
     sfx('pickup');
   } else if (kind === 'power') {
     // Refresh the time; a second drawing never adds a second stack.
     S.buffs.power = SELF.powerTime;
-    spawnDamageText(p.x, p.y - 96, `قوة ${SELF.powerTime}ث`, '#fca5a5');
-    spawnRing(p.x, p.y - 46, '#ef4444', 14, 70);
-    spawnBurst(p.x, p.y - 46, '#7f1d1d', 12, 170);
+    spawnDamageText(p.x, p.y - 96, `قوة ${SELF.powerTime}ث`, INKS.self.glow);
+    spawnRing(p.x, p.y - 46, INKS.self.glow, 14, 70);
+    spawnBurst(p.x, p.y - 46, INKS.self.color, 12, 170);
     sfx('slash');
   } else if (kind === 'flow') {
     S.buffs.flow = SELF.flowTime;
-    spawnDamageText(p.x, p.y - 96, `انسياب ${SELF.flowTime}ث`, '#93c5fd');
-    spawnRing(p.x, p.y - 46, '#3b82f6', 14, 70);
-    spawnBurst(p.x, p.y - 46, '#1e3a8a', 12, 170);
+    spawnDamageText(p.x, p.y - 96, `انسياب ${SELF.flowTime}ث`, INKS.self.glow);
+    spawnRing(p.x, p.y - 46, INKS.self.glow, 14, 70);
+    spawnBurst(p.x, p.y - 46, INKS.self.color, 12, 170);
     sfx('shield');
   } else if (kind === 'order') {
     activateOrderCast(info, cast, p);
-  } else if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowCoil' || kind === 'hook' || kind === 'spring' || kind === 'fire') {
+  } else if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowBurn' || kind === 'bowCoil' || kind === 'hook' || kind === 'spring' || kind === 'fire') {
     activateToolCast(kind, info, cast, p, boost);
   } else if (kind === 'slash') {
     const x1 = (info.x1 !== undefined ? info.x1 : info.x - 70) + S.camX;

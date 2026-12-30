@@ -283,17 +283,18 @@ function drawStartSign(ctx, camX) {
   if (fade <= 0.02) return;
   ctx.save();
   ctx.globalAlpha = fade;
-  ctx.fillStyle = 'rgba(28,25,23,0.68)';
+  ctx.fillStyle = inkRgba('self', 0.68);
   ctx.font = 'bold 13px Tahoma, Arial, sans-serif';
   ctx.textAlign = 'left';
   ctx.direction = 'rtl';
   ctx.fillText('خط أفقي: سطح صلب  •  عمودي: جدار  •  دائرة: درع أو صخرة', 110, 326);
-  ctx.fillText('خط سريع على عدو: قطع  •  خربشة: صعقة متسلسلة', 110, 348);
+  ctx.fillText('خط مستقيم يمر على عدو: قطع  •  خربشة: صعقة متسلسلة', 110, 348);
   ctx.restore();
 }
 
 // The drawn surface keeps the drawn path: a bridge or a ramp.
 function drawBridges(ctx, S) {
+  const env = INKS.env;
   for (const b of S.bridges) {
     const fade = b.life < 1.5 ? clamp(b.life / 1.5, 0, 1) : 1;
     const reveal = easeOutCubic(clamp01((b.age || 1) / 0.2));
@@ -306,15 +307,18 @@ function drawBridges(ctx, S) {
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i <= upto; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.strokeStyle = b.gold ? 'rgba(248,250,252,0.55)' : 'rgba(103,232,249,0.3)';
+    // Silver-white surface, shiny with a dark border so it reads on paper.
+    ctx.strokeStyle = hexToRgba(env.glow, b.gold ? 0.55 : 0.3);
     ctx.lineWidth = 18; ctx.stroke();
-    ctx.strokeStyle = b.crossed ? '#0e7490' : '#111827';
+    ctx.strokeStyle = env.border;
+    ctx.lineWidth = 14; ctx.stroke();
+    ctx.strokeStyle = b.crossed ? hexToRgba(env.color, 0.55) : env.color;
     ctx.lineWidth = 10; ctx.stroke();
-    ctx.strokeStyle = b.gold ? '#f8fafc' : (b.crossed ? '#67e8f9' : '#0e7490');
+    ctx.strokeStyle = b.gold ? env.glow : env.color;
     ctx.lineWidth = 2.4; ctx.stroke();
     // Thin life-bar accent under the path.
     const ratio = clamp01(b.life / b.maxLife);
-    ctx.fillStyle = b.gold ? '#f8fafc' : (b.crossed ? '#67e8f9' : '#0e7490');
+    ctx.fillStyle = b.gold ? env.glow : env.color;
     ctx.fillRect(b.x + 4, b.y + 12.5, Math.max(0, (b.w - 8) * ratio), 2);
     ctx.restore();
   }
@@ -322,6 +326,7 @@ function drawBridges(ctx, S) {
 
 function drawWalls(ctx, S) {
   if (!S.walls) return;
+  const env = INKS.env;
   for (const wl of S.walls) {
     const fade = wl.life < 1.3 ? clamp(wl.life / 1.3, 0, 1) : 1;
     const reveal = easeOutCubic(clamp01((wl.age || 1) / 0.18));
@@ -339,28 +344,28 @@ function drawWalls(ctx, S) {
       const py = wl.y2 + (pts[i].y - wl.y2) * reveal;
       if (i === 0) ctx.moveTo(pts[i].x, py); else ctx.lineTo(pts[i].x, py);
     }
-    ctx.strokeStyle = wl.hitFlash > 0 ? '#ffffff' : (wl.gold ? '#f8fafc' : '#0e7490');
+    ctx.strokeStyle = wl.hitFlash > 0 ? env.glow : (wl.gold ? env.glow : env.border);
     ctx.lineWidth = 20; ctx.stroke();
-    ctx.strokeStyle = '#67e8f9';
+    ctx.strokeStyle = wl.gold ? env.color : env.glow;
     ctx.lineWidth = 2.2; ctx.stroke();
     // Inner brush rune.
-    ctx.strokeStyle = 'rgba(147,197,253,0.45)';
+    ctx.strokeStyle = hexToRgba(env.color, 0.45);
     ctx.lineWidth = 2;
     for (let ry = y + 18; ry < wl.y2 - 14; ry += 24) {
       ctx.beginPath(); ctx.moveTo(x + 4, ry); ctx.lineTo(x + wl.w - 4, ry - 6); ctx.stroke();
     }
     // Cracks when damaged.
     if (wl.hits < INK.wallHits) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.strokeStyle = hexToRgba(env.glow, 0.75);
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(wl.x - 4, y + drawH * 0.25); ctx.lineTo(wl.x + 5, y + drawH * 0.45); ctx.lineTo(wl.x - 3, y + drawH * 0.68);
+      ctx.moveTo(wl.x - 4, y + wl.h * 0.25); ctx.lineTo(wl.x + 5, y + wl.h * 0.45); ctx.lineTo(wl.x - 3, y + wl.h * 0.68);
       ctx.stroke();
     }
     // Durability pips above wall.
     for (let i = 0; i < INK.wallHits; i++) {
       const px = wl.x + (i - (INK.wallHits - 1) / 2) * 10;
-      ctx.fillStyle = i < wl.hits ? '#60a5fa' : 'rgba(148,163,184,0.35)';
+      ctx.fillStyle = i < wl.hits ? env.color : hexToRgba(env.color, 0.35);
       ctx.beginPath(); ctx.arc(px, y - 9, 3.3, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
@@ -369,6 +374,7 @@ function drawWalls(ctx, S) {
 
 function drawSlashes(ctx, S) {
   if (!S.slashes) return;
+  const magic = INKS.magic;
   for (const sl of S.slashes) {
     const k = clamp01(sl.life / sl.maxLife);
     const dx = sl.x2 - sl.x1, dy = sl.y2 - sl.y1;
@@ -379,17 +385,17 @@ function drawSlashes(ctx, S) {
     ctx.globalAlpha = Math.min(1, k * 1.45);
     ctx.lineCap = 'round';
     // Wide outer ink slash glow.
-    ctx.strokeStyle = 'rgba(14,165,233,0.45)';
+    ctx.strokeStyle = hexToRgba(magic.glow, 0.45);
     ctx.lineWidth = 22 * k + 4;
     ctx.beginPath(); ctx.moveTo(sl.x1, sl.y1);
     ctx.quadraticCurveTo((sl.x1 + sl.x2) / 2 + nx * bulge, (sl.y1 + sl.y2) / 2 + ny * bulge, sl.x2, sl.y2);
     ctx.stroke();
     // Dark sumi-e blade ribbon.
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = magic.color;
     ctx.lineWidth = 10 * k + 2;
     ctx.stroke();
-    // Razor white core line.
-    ctx.strokeStyle = '#f0f9ff';
+    // Razor bright core line.
+    ctx.strokeStyle = magic.glow;
     ctx.lineWidth = 3.6 * k + 1;
     ctx.stroke();
     ctx.restore();
@@ -410,29 +416,30 @@ function drawBoltSegment(ctx, x1, y1, x2, y2, seed, jitter) {
 }
 
 function drawBolts(ctx, S) {
+  const magic = INKS.magic;
   for (const bolt of S.bolts) {
     const k = clamp01(bolt.life / bolt.maxLife);
     ctx.save();
     ctx.globalAlpha = clamp(k * 1.5, 0, 1);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     // Main vertical bolt.
-    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 7 * k + 2;
-    ctx.shadowColor = '#7c3aed'; ctx.shadowBlur = 18;
+    ctx.strokeStyle = magic.glow; ctx.lineWidth = 7 * k + 2;
+    ctx.shadowColor = magic.color; ctx.shadowBlur = 18;
     drawBoltSegment(ctx, bolt.x + (bolt.seed % 1 - 0.5) * 34, -10, bolt.x, bolt.y, bolt.seed, 28);
     ctx.stroke();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.shadowBlur = 0;
+    ctx.strokeStyle = INKS.env.glow; ctx.lineWidth = 2.2; ctx.shadowBlur = 0;
     ctx.stroke();
     // Secondary chain lightning arcs jumping between enemies!
     if (bolt.chains && bolt.chains.length) {
       for (const ch of bolt.chains) {
-        ctx.strokeStyle = '#c4b5fd'; ctx.lineWidth = 4.5 * k + 1;
+        ctx.strokeStyle = magic.glow; ctx.lineWidth = 4.5 * k + 1;
         drawBoltSegment(ctx, ch.x1, ch.y1, ch.x2, ch.y2, ch.seed, 16);
         ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+        ctx.strokeStyle = INKS.env.glow; ctx.lineWidth = 1.6;
         ctx.stroke();
       }
     }
-    ctx.fillStyle = 'rgba(196,181,253,0.4)';
+    ctx.fillStyle = hexToRgba(magic.glow, 0.4);
     ctx.beginPath(); ctx.arc(bolt.x, bolt.y, 32 * k + 8, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -444,12 +451,13 @@ function drawShieldBubble(ctx, S) {
   const t = S.time;
   const cy = p.y - 46;
   const r = 56 + Math.sin(t * 6) * 2.5;
+  const magic = INKS.magic;
   ctx.save();
   ctx.globalAlpha = 0.78;
   const grd = ctx.createRadialGradient(p.x, cy, 8, p.x, cy, r + 4);
-  grd.addColorStop(0, 'rgba(191,219,254,0.10)');
-  grd.addColorStop(0.7, 'rgba(56,189,248,0.22)');
-  grd.addColorStop(1, 'rgba(37,99,235,0.45)');
+  grd.addColorStop(0, hexToRgba(magic.glow, 0.10));
+  grd.addColorStop(0.7, hexToRgba(magic.glow, 0.22));
+  grd.addColorStop(1, hexToRgba(magic.color, 0.45));
   ctx.fillStyle = grd;
   // Shield keeps the perimeter of the drawn shape around the hero.
   if (p.shieldShape && p.shieldShape.length > 2) {
@@ -460,15 +468,15 @@ function drawShieldBubble(ctx, S) {
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = p.shieldGold ? '#f8fafc' : 'rgba(196,181,253,0.9)';
+    ctx.strokeStyle = p.shieldGold ? INKS.env.glow : hexToRgba(magic.glow, 0.9);
     ctx.lineWidth = 3;
     ctx.stroke();
   } else {
     ctx.beginPath(); ctx.arc(p.x, cy, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(186,230,253,0.9)'; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = hexToRgba(magic.glow, 0.9); ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.arc(p.x, cy, r, 0, Math.PI * 2); ctx.stroke();
   }
-  ctx.globalAlpha = 0.4; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 1.5;
+  ctx.globalAlpha = 0.4; ctx.strokeStyle = magic.glow; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.arc(p.x, cy, r - 9, t * 1.4, t * 1.4 + 1.9); ctx.stroke();
   // Orbiting glowing pips representing remaining shield hits (with reflect ability!).
   ctx.globalAlpha = 1;
@@ -476,8 +484,8 @@ function drawShieldBubble(ctx, S) {
     const a = t * 2.6 + (i * Math.PI * 2) / Math.max(1, p.shieldHits);
     const ox = p.x + Math.cos(a) * (r + 1);
     const oy = cy + Math.sin(a) * (r + 1);
-    ctx.fillStyle = '#a78bfa';
-    ctx.strokeStyle = '#ffffff';
+    ctx.fillStyle = magic.glow;
+    ctx.strokeStyle = INKS.env.glow;
     ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(ox, oy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
@@ -500,16 +508,16 @@ function drawCasts(ctx, S) {
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i <= upto; i++) ctx.lineTo(pts[i].x, pts[i].y);
     const inkLook = INKS[cast.info.ink || INK_BY_KIND[cast.kind] || 'magic'] || INKS.magic;
-    ctx.strokeStyle = cast.gold ? 'rgba(248,250,252,0.75)' : hexToRgba(inkLook.glow, 0.55);
+    ctx.strokeStyle = cast.gold ? hexToRgba(INKS.env.glow, 0.75) : hexToRgba(inkLook.glow, 0.55);
     ctx.lineWidth = 12 - k * 4;
     ctx.stroke();
-    ctx.strokeStyle = cast.gold ? '#e2e8f0' : inkLook.color;
+    ctx.strokeStyle = cast.gold ? INKS.env.color : inkLook.color;
     ctx.lineWidth = 5 - k * 2;
     ctx.stroke();
     // The filled shape appears only at the end of the settle.
     if (k > 0.65) {
       ctx.globalAlpha = (k - 0.65) / 0.35;
-      ctx.fillStyle = cast.gold ? 'rgba(248,250,252,0.24)' : 'rgba(124,58,237,0.18)';
+      ctx.fillStyle = cast.gold ? inkRgba('env', 0.24) : inkRgba(inkLook.id, 0.18);
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -522,12 +530,13 @@ function drawCasts(ctx, S) {
 
 function drawRocks(ctx, S) {
   if (!S.rocks) return;
+  const magic = INKS.magic;
   for (const r of S.rocks) {
     ctx.save();
     ctx.translate(r.x, r.y);
     ctx.rotate(r.spin * 0.35);
-    ctx.fillStyle = r.gold ? '#312e81' : '#3b0764';
-    ctx.strokeStyle = r.gold ? '#f8fafc' : '#a78bfa';
+    ctx.fillStyle = r.gold ? magic.color : hexToRgba(magic.color, 0.72);
+    ctx.strokeStyle = r.gold ? INKS.env.glow : magic.glow;
     ctx.lineWidth = 3;
     ctx.beginPath();
     const sides = 8;

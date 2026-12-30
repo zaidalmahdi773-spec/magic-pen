@@ -265,7 +265,42 @@ for (const id of INK_ORDER) {
   };
 }
 
+// Every ink colour on the page comes from INKS (task 20): the buttons and the
+// colour-key dots carry data-ink and receive their variables from the table.
+function applyInkPalette() {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  if (root && root.style && typeof root.style.setProperty === 'function') {
+    for (const id of INK_ORDER) {
+      const ink = INKS[id];
+      root.style.setProperty(`--ink-${id}`, ink.color);
+      root.style.setProperty(`--ink-${id}-glow`, ink.glow);
+      root.style.setProperty(`--ink-${id}-border`, ink.border);
+    }
+  }
+  const paint = (el, id) => {
+    const ink = INKS[id];
+    if (!ink || !el || !el.style || typeof el.style.setProperty !== 'function') return;
+    el.style.setProperty('--ink', ink.color);
+    el.style.setProperty('--ink-glow', ink.glow);
+    el.style.setProperty('--ink-border', ink.border);
+  };
+  for (const id of INK_ORDER) {
+    const slot = INK_BUTTONS[id];
+    if (slot && slot.button) paint(slot.button, id);
+  }
+  if (typeof document.querySelectorAll === 'function') {
+    const nodes = document.querySelectorAll('[data-ink]');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const id = el && typeof el.getAttribute === 'function' ? el.getAttribute('data-ink') : null;
+      paint(el, id);
+    }
+  }
+}
+
 function updateInkUi() {
+  applyInkPalette();
   if (inkBarEl) inkBarEl.setAttribute('data-side', S.inkBarSide);
   for (const id of INK_ORDER) {
     const slot = INK_BUTTONS[id];

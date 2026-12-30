@@ -25,6 +25,10 @@ function makeElementStub() {
     listeners: {},
     attributes: {},
     focused: 0,
+    style: {
+      setProperty(name, value) { this[name] = String(value); },
+      removeProperty(name) { delete this[name]; },
+    },
     addEventListener(type, handler) {
       this.listeners[type] = handler;
     },

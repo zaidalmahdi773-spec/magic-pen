@@ -117,14 +117,15 @@ const LEVEL_IDS = LEVELS.map((lv) => lv.id);
 // Four inks (task 07): magic, env, tool and command. Each ink has its own
 // counter and a capacity of 100. tool and command are locked for now.
 const INKS = Object.freeze({
-  magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', key: '1', locked: false },
-  env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
-  // Tool ink unlocked in task 12 with its four drawings.
-  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: false },
+  magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', border: '#0f172a', key: '1', locked: false },
+  // Silver-white and shiny, with a dark border so it stays readable on paper.
+  env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#e2e8f0', glow: '#ffffff', border: '#0f172a', key: '2', locked: false },
+  // Tool ink unlocked in task 12.
+  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', border: '#0f172a', key: '3', locked: false },
   // Command ink (task 13): red, a line from the hero to a target.
-  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#b91c1c', glow: '#fca5a5', key: '4', locked: false },
+  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#b91c1c', glow: '#fca5a5', border: '#0f172a', key: '4', locked: false },
   // Black ink: capacity 100, starts at 40 and never refills with time.
-  self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', key: '5', locked: false, refill: false, start: 40 },
+  self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', border: '#000000', key: '5', locked: false, refill: false, start: 40 },
 });
 const INK_ORDER = Object.freeze(['magic', 'env', 'tool', 'command', 'self']);
 

@@ -4,13 +4,15 @@
 // Split from art.js (task 10). Plain script: globals are shared.
 
 // ---------- live pressure-sensitive stroke & ghost preview ----------
+// Labels and cost only: every colour comes from INKS through inkFor(kind).
 const POWER_META = Object.freeze({
-  bridge: { label: 'سطح صلب', color: '#334155', glow: '#94a3b8', cost: (info) => strokeInkCost('bridge', info) },
-  wall: { label: 'جدار حبر', color: '#1d4ed8', glow: '#60a5fa', cost: (info) => strokeInkCost('wall', info) },
-  shield: { label: 'درع بمحيطك', color: '#0284c7', glow: '#38bdf8', cost: (info) => strokeInkCost('shield', info) },
-  slash: { label: 'قطع', color: '#0f172a', glow: '#38bdf8', cost: (info) => strokeInkCost('slash', info) },
-  rock: { label: 'صخرة حبر', color: '#292524', glow: '#a8a29e', cost: (info) => strokeInkCost('rock', info) },
-  strike: { label: 'صعقة متسلسلة', color: '#6d28d9', glow: '#a78bfa', cost: (info) => strokeInkCost('strike', info) },
+  bridge: { label: 'سطح صلب', cost: (info) => strokeInkCost('bridge', info) },
+  wall: { label: 'جدار حبر', cost: (info) => strokeInkCost('wall', info) },
+  shield: { label: 'درع بمحيطك', cost: (info) => strokeInkCost('shield', info) },
+  slash: { label: 'قطع', cost: (info) => strokeInkCost('slash', info) },
+  rock: { label: 'صخرة حبر', cost: (info) => strokeInkCost('rock', info) },
+  strike: { label: 'صعقة متسلسلة', cost: (info) => strokeInkCost('strike', info) },
+  fire: { label: 'نار', cost: (info) => strokeInkCost('fire', info) },
 });
 
 function drawStroke(ctx, S) {
@@ -30,8 +32,9 @@ function drawStroke(ctx, S) {
   const cost = preview ? (preview.cost === undefined ? (meta ? meta.cost(preview) : 0) : preview.cost) : 0;
   const affordable = cost === 0 || inkAmount(inkId) >= cost;
   const ghost = !preview || preview.noTarget;
-  const baseColor = ghost ? '#f1f5f9' : (affordable ? ink.color : '#b91c1c');
-  const glowColor = ghost ? '#94a3b8' : (affordable ? ink.glow : '#ef4444');
+  const baseColor = ghost ? INKS.env.color : (affordable ? ink.color : INKS.command.color);
+  const glowColor = ghost ? INKS.self.glow : (affordable ? ink.glow : INKS.command.glow);
+  const borderColor = ghost ? INKS.self.color : ink.border;
 
   ctx.save();
   // Ghost world preview before the player lifts their finger/mouse!
@@ -78,7 +81,7 @@ function drawStroke(ctx, S) {
         if (e.state === 'dead' || e.gone) continue;
         const ey = e.y - ENEMY_TYPES[e.type].height * 0.55;
         if (Math.hypot(e.x - wx, ey - preview.y) <= 138) {
-          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4;
+          ctx.strokeStyle = INKS.tool.glow; ctx.lineWidth = 2.4;
           ctx.beginPath(); ctx.arc(e.x - S.camX, ey, 26, 0, Math.PI * 2); ctx.stroke();
         }
       }
@@ -95,11 +98,10 @@ function drawStroke(ctx, S) {
     ctx.strokeStyle = hexToRgba(glowColor, 0.28);
     ctx.lineWidth = w + 7;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-    if (ghost) {
-      ctx.strokeStyle = 'rgba(15,23,42,0.9)';
-      ctx.lineWidth = w + 3.4;
-      ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-    }
+    // A dark edge keeps light inks (env) readable on paper.
+    ctx.strokeStyle = hexToRgba(borderColor, 0.9);
+    ctx.lineWidth = w + 3.4;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
     ctx.strokeStyle = baseColor;
     ctx.lineWidth = w;
     ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
@@ -107,7 +109,7 @@ function drawStroke(ctx, S) {
 
   // A quality drawing shimmers with white light instead of turning gold.
   if (preview && preview.gold && !ghost) {
-    ctx.strokeStyle = '#f8fafc';
+    ctx.strokeStyle = INKS.env.glow;
     ctx.globalAlpha = 0.3 + 0.5 * ((Math.sin(S.time * 8) + 1) / 2);
     ctx.lineWidth = 2.6;
     ctx.setLineDash([14, 22]);
@@ -134,21 +136,21 @@ function drawStroke(ctx, S) {
   const tw = ctx.measureText(txt).width + 20;
   const tx = clamp(tip.x - tw / 2, 10, VIEW.width - tw - 10);
   const ty = clamp(tip.y - 40, 12, VIEW.height - 34);
-  ctx.fillStyle = ghost ? 'rgba(87,83,78,0.92)' : (affordable ? 'rgba(15,23,42,0.9)' : 'rgba(127,29,29,0.92)');
+  ctx.fillStyle = ghost ? inkRgba('self', 0.72) : (affordable ? inkRgba('self', 0.9) : inkRgba('command', 0.92));
   ctx.strokeStyle = glowColor; ctx.lineWidth = 1.6;
   roundRectPath(ctx, tx, ty, tw, 24, 12); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = INKS.env.glow; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
   ctx.fillText(txt, tx + tw / 2, ty + 12.5);
 
   if (S.pending) {
     const box = PENDING_UI;
-    ctx.fillStyle = 'rgba(15,23,42,0.9)';
-    ctx.strokeStyle = '#ef4444';
+    ctx.fillStyle = inkRgba('self', 0.9);
+    ctx.strokeStyle = INKS.command.color;
     ctx.lineWidth = 2;
     roundRectPath(ctx, box.x, box.y, box.w, box.h, 9);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = INKS.env.glow;
     ctx.font = 'bold 18px Tahoma, Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('✕', box.x + box.w / 2, box.y + box.h / 2 + 1);
@@ -157,12 +159,12 @@ function drawStroke(ctx, S) {
     ctx.font = 'bold 12px Tahoma, Arial, sans-serif';
     const hw = ctx.measureText(hint).width + 24;
     const hx = clamp(VIEW.width / 2 - hw / 2, 10, VIEW.width - hw - 10);
-    ctx.fillStyle = 'rgba(15,23,42,0.9)';
+    ctx.fillStyle = inkRgba('self', 0.9);
     ctx.strokeStyle = ink.glow;
     ctx.lineWidth = 1.4;
     roundRectPath(ctx, hx, 158, hw, 26, 13);
     ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = INKS.env.glow;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(hint, hx + hw / 2, 171);
   }
@@ -175,30 +177,30 @@ function drawPickup(ctx, pk, time) {
   const y = pk.y + bob;
   ctx.save();
   if (pk.type === 'heart') {
-    ctx.shadowColor = 'rgba(239,68,68,0.55)'; ctx.shadowBlur = 10;
-    drawHeartShape(ctx, pk.x, y, 11.5, '#ef4444', '#7f1d1d');
+    ctx.shadowColor = inkRgba('command', 0.55); ctx.shadowBlur = 10;
+    drawHeartShape(ctx, pk.x, y, 11.5, INKS.command.color, INKS.command.glow);
   } else if (pk.type === 'black') {
     // A black droplet: the only picked-up food for the black ink.
     ctx.translate(pk.x, y);
     ctx.rotate(Math.sin(time * 2.2 + pk.x * 0.02) * 0.14);
-    ctx.shadowColor = 'rgba(15,23,42,0.65)'; ctx.shadowBlur = 12;
-    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.shadowColor = inkRgba('self', 0.65); ctx.shadowBlur = 12;
+    ctx.fillStyle = INKS.self.color; ctx.strokeStyle = INKS.self.glow; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, -15);
     ctx.bezierCurveTo(9, -4, 9, 9, 0, 9);
     ctx.bezierCurveTo(-9, 9, -9, -4, 0, -15);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(226,232,240,0.85)';
+    ctx.fillStyle = inkRgba('env', 0.85);
     ctx.beginPath(); ctx.ellipse(-2.6, -1.5, 2, 3.4, -0.4, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.translate(pk.x, y);
     ctx.rotate(Math.sin(time * 2.2 + pk.x * 0.02) * 0.18);
-    ctx.shadowColor = 'rgba(139,92,246,0.65)'; ctx.shadowBlur = 12;
-    ctx.fillStyle = '#8b5cf6'; ctx.strokeStyle = '#3b0764'; ctx.lineWidth = 2.4;
+    ctx.shadowColor = inkRgba('magic', 0.65); ctx.shadowBlur = 12;
+    ctx.fillStyle = INKS.magic.color; ctx.strokeStyle = INKS.magic.border; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(9.5, 0); ctx.lineTo(0, 13); ctx.lineTo(-9.5, 0);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.shadowBlur = 0; ctx.fillStyle = '#fde68a';
+    ctx.shadowBlur = 0; ctx.fillStyle = INKS.tool.glow;
     ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(4.5, -1); ctx.lineTo(0, 2); ctx.lineTo(-4.5, -1);
     ctx.closePath(); ctx.fill();
   }
@@ -210,20 +212,15 @@ function drawOrb(ctx, pr) {
   const reflected = Boolean(pr.fromHero);
   ctx.save();
   const grd = ctx.createRadialGradient(pr.x, pr.y, 0, pr.x, pr.y, r * 2.6);
-  if (reflected) {
-    grd.addColorStop(0, 'rgba(224,242,254,0.95)');
-    grd.addColorStop(0.5, 'rgba(56,189,248,0.55)');
-    grd.addColorStop(1, 'rgba(56,189,248,0)');
-  } else {
-    grd.addColorStop(0, 'rgba(240,171,252,0.92)');
-    grd.addColorStop(0.5, 'rgba(192,132,252,0.48)');
-    grd.addColorStop(1, 'rgba(192,132,252,0)');
-  }
+  const orbInk = inkFor(reflected ? 'command' : 'magic');
+  grd.addColorStop(0, inkGlowRgba(orbInk.id, 0.92));
+  grd.addColorStop(0.5, inkRgba(orbInk.id, 0.52));
+  grd.addColorStop(1, inkRgba(orbInk.id, 0));
   ctx.fillStyle = grd;
   ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 2.6, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = reflected ? '#0284c7' : '#7c3aed';
+  ctx.fillStyle = orbInk.color;
   ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = INKS.env.glow;
   ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 0.45, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
@@ -234,8 +231,8 @@ function drawShockwave(ctx, w, time) {
   ctx.scale(w.dir, 1);
   const h = 36 + Math.sin(time * 30 + w.x * 0.05) * 3.5;
   const grad = ctx.createLinearGradient(0, 0, 0, -h);
-  grad.addColorStop(0, 'rgba(153,27,27,0.96)');
-  grad.addColorStop(1, 'rgba(249,115,22,0.38)');
+  grad.addColorStop(0, inkRgba('command', 0.96));
+  grad.addColorStop(1, inkRgba('command', 0.38));
   ctx.globalAlpha = w.life < 0.15 ? clamp01(w.life / 0.15) : 1;
   ctx.fillStyle = grad;
   ctx.beginPath();
@@ -243,8 +240,8 @@ function drawShockwave(ctx, w, time) {
   ctx.quadraticCurveTo(-6, -h * 1.05, 22, -h * 0.9);
   ctx.quadraticCurveTo(4, -h * 0.42, 12, 0);
   ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = 'rgba(254,215,170,0.8)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = INKS.command.border; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = inkRgba('command', 0.8); ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-4, -h * 0.6); ctx.quadraticCurveTo(4, -h * 0.9, 16, -h * 0.78); ctx.stroke();
   ctx.restore();
 }
@@ -284,7 +281,7 @@ function drawParticles(ctx, particles) {
       ctx.font = `bold ${pt.size || 16}px Tahoma, Arial, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.direction = /^[+-]?\d/.test(String(pt.text)) ? 'ltr' : 'rtl';
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12,10,9,0.86)';
+      ctx.lineWidth = 4; ctx.strokeStyle = inkRgba('self', 0.86);
       ctx.strokeText(pt.text, pt.x, pt.y);
       ctx.fillStyle = pt.color;
       ctx.fillText(pt.text, pt.x, pt.y);
@@ -300,7 +297,7 @@ function drawSpeedLines(ctx, S) {
   if (!active) return;
   const intensity = p.state === 'dash' ? 0.24 : p.state === 'spin' ? 0.22 : clamp01((S.combo - 6) / 14) * 0.14;
   ctx.save();
-  ctx.strokeStyle = `rgba(30,41,59,${intensity})`;
+  ctx.strokeStyle = inkRgba('self', intensity);
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   for (let i = 0; i < 10; i++) {
@@ -322,10 +319,10 @@ function drawOffscreenIndicators(ctx, S) {
   const drawChip = (x, label) => {
     ctx.save();
     ctx.globalAlpha = 0.72 + 0.2 * Math.sin(S.time * 6);
-    ctx.fillStyle = 'rgba(127,29,29,0.9)';
-    ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.6;
+    ctx.fillStyle = inkRgba('command', 0.9);
+    ctx.strokeStyle = INKS.command.glow; ctx.lineWidth = 1.6;
     roundRectPath(ctx, x - 16, 265, 32, 32, 16); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
+    ctx.fillStyle = INKS.env.glow; ctx.font = 'bold 16px Tahoma, Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
     ctx.fillText(label, x, 281);
     ctx.restore();

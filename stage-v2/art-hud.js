@@ -176,12 +176,12 @@ function drawHud(ctx, S) {
     ctx.beginPath(); ctx.moveTo(mapX(seg.x1), sy); ctx.lineTo(mapX(seg.x2), sy); ctx.stroke();
   }
   // Drawn bridges & walls on minimap.
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+  ctx.strokeStyle = inkRgba('env', 0.9); ctx.lineWidth = 2.5;
   for (const b of S.bridges) {
     ctx.beginPath(); ctx.moveTo(mapX(b.x), sy - 5); ctx.lineTo(mapX(b.x + b.w), sy - 5); ctx.stroke();
   }
   if (S.walls) {
-    ctx.strokeStyle = '#60a5fa';
+    ctx.strokeStyle = INKS.env.glow;
     for (const wl of S.walls) {
       ctx.beginPath(); ctx.moveTo(mapX(wl.x), sy - 10); ctx.lineTo(mapX(wl.x), sy); ctx.stroke();
     }

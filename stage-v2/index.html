@@ -156,6 +156,18 @@
       height: 9px;
       border-radius: 999px;
       flex: none;
+      background: var(--ink);
+      border: 2px solid var(--ink-border);
+      box-shadow: 0 0 8px var(--ink-glow);
+    }
+
+    .controls .item .dot[data-glow="true"] {
+      background: var(--ink-glow);
+    }
+
+    .controls .item .dot[data-soft="true"] {
+      background: var(--ink-glow);
+      opacity: 0.65;
     }
 
     .cmdbar .hint {
@@ -299,12 +311,13 @@
       width: 56px;
       height: 56px;
       padding: 0;
-      border: 2px solid #0f172a;
+      border: 2px solid var(--ink-border);
       border-radius: 14px;
-      background: var(--ink, #334155);
+      background: var(--ink);
       color: #ffffff;
       font: 700 0.78rem/1 Tahoma, Arial, sans-serif;
       text-shadow: 0 1px 2px rgb(0 0 0 / 60%);
+      box-shadow: inset 0 0 0 1px var(--ink-glow), 0 0 10px color-mix(in srgb, var(--ink-glow) 45%, transparent);
       cursor: pointer;
       touch-action: manipulation;
       user-select: none;
@@ -639,11 +652,11 @@
       <canvas id="stage" width="960" height="540" tabindex="0" aria-label="مرحلة وادي الحبر: البطل يقاتل تلقائيًا. اختر حبرًا من 1 إلى 5 ثم ارسم: شكل مغلق حول البطل = درع، شكل مغلق في مكان آخر = صخرة تسقط، خط مستقيم يمر عبر عدو = قطع، خط منخفض الميل = سطح صلب، خط شبه عمودي = جدار، خربشة = صعقة. بعد رفع الإصبع انقر للتأكيد، أو ألغِ بـ Esc أو زر ✕."></canvas>
 
       <div class="inkbar" id="inkbar" data-side="left" role="group" aria-label="أحبار الرسم">
-        <button type="button" class="ink" id="ink-magic" aria-pressed="true" style="--ink:#7c3aed" title="حبر السحر (1)">سحر<span class="ink-count" id="ink-count-magic">100</span></button>
-        <button type="button" class="ink" id="ink-env" aria-pressed="false" style="--ink:#0e7490" title="حبر البيئة (2)">بيئة<span class="ink-count" id="ink-count-env">100</span></button>
-        <button type="button" class="ink" id="ink-tool" aria-pressed="false" aria-disabled="true" style="--ink:#b45309" title="حبر الأدوات — مقفل">أدوات<span class="ink-count" id="ink-count-tool">100</span></button>
-        <button type="button" class="ink" id="ink-command" aria-pressed="false" aria-disabled="true" style="--ink:#15803d" title="حبر الأمر — مقفل">أمر<span class="ink-count" id="ink-count-command">100</span></button>
-        <button type="button" class="ink" id="ink-self" aria-pressed="false" style="--ink:#0f172a" title="الحبر الأسود (5): يزيد بالقتل والقطرات">أسود<span class="ink-count" id="ink-count-self">40</span></button>
+        <button type="button" class="ink" id="ink-magic" data-ink="magic" aria-pressed="true" title="حبر السحر (1)">سحر<span class="ink-count" id="ink-count-magic">100</span></button>
+        <button type="button" class="ink" id="ink-env" data-ink="env" aria-pressed="false" title="حبر البيئة (2)">بيئة<span class="ink-count" id="ink-count-env">100</span></button>
+        <button type="button" class="ink" id="ink-tool" data-ink="tool" aria-pressed="false" title="حبر الأدوات (3)">أدوات<span class="ink-count" id="ink-count-tool">100</span></button>
+        <button type="button" class="ink" id="ink-command" data-ink="command" aria-pressed="false" title="حبر الأمر (4)">أمر<span class="ink-count" id="ink-count-command">100</span></button>
+        <button type="button" class="ink" id="ink-self" data-ink="self" aria-pressed="false" title="الحبر الأسود (5): يزيد بالقتل والقطرات">أسود<span class="ink-count" id="ink-count-self">40</span></button>
         <button type="button" class="ink-side" id="btn-ink-side" title="انقل أزرار الأحبار إلى اليمين">⇄</button>
       </div>
 
@@ -713,13 +726,13 @@
     </section>
 
     <section class="controls" aria-label="رسم القدرات">
-      <span class="item"><span class="dot" style="background:#7c3aed"></span>حبر السحر: درع أو صخرة أو قطع أو صعقة</span>
-      <span class="item"><span class="dot" style="background:#0e7490"></span>حبر البيئة: سطح صلب أو جدار</span>
-      <span class="item"><span class="dot" style="background:#b45309"></span>حبر الأدوات — مقفل</span>
-      <span class="item"><span class="dot" style="background:#15803d"></span>حبر الأمر — مقفل</span>
-      <span class="item"><span class="dot" style="background:#0f172a;border:1px solid #94a3b8"></span>الحبر الأسود: علاج أو قوة أو انسياب</span>
-      <span class="item"><span class="dot" style="background:#f8fafc;border:1px solid #0f172a"></span>خط أملس أو دائرة محكمة = وميض جودة</span>
-      <span class="item"><span class="dot" style="background:#a8a29e"></span>رسمة غير مفهومة = رمادية بلا حبر</span>
+      <span class="item"><span class="dot" data-ink="magic"></span>حبر السحر: درع أو صخرة أو قطع أو صعقة أو نار</span>
+      <span class="item"><span class="dot" data-ink="env"></span>حبر البيئة: سطح صلب أو جدار</span>
+      <span class="item"><span class="dot" data-ink="tool"></span>حبر الأدوات: قوس أو خطاف أو زنبرك</span>
+      <span class="item"><span class="dot" data-ink="command"></span>حبر الأمر: أمر البطل</span>
+      <span class="item"><span class="dot" data-ink="self"></span>الحبر الأسود: علاج أو قوة أو انسياب</span>
+      <span class="item"><span class="dot" data-ink="env" data-glow="true"></span>خط أملس أو دائرة محكمة = وميض جودة</span>
+      <span class="item"><span class="dot" data-ink="self" data-soft="true"></span>رسمة غير مفهومة = رمادية بلا حبر</span>
       <span class="item"><kbd>1</kbd>-<kbd>5</kbd> حبر <span class="sep">•</span> <kbd>P</kbd> إيقاف <span class="sep">•</span> <kbd>R</kbd> إعادة <span class="sep">•</span> <kbd>M</kbd> صوت</span>
     </section>
   </main>

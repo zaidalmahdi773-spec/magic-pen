@@ -50,47 +50,6 @@ function cancelPending() {
   S.strokePreview = null;
 }
 
-canvas.addEventListener('pointerdown', (event) => {
-  if ((S.status !== 'playing' && S.status !== 'tracing') || event.button > 0) return;
-  if (typeof AudioFx !== 'undefined') AudioFx.unlock();
-  event.preventDefault();
-  const pt = canvasPoint(event);
-  if (S.pending) {
-    if (isPendingCancel(pt)) { cancelPending(); return; }
-    // A tap confirms the pending drawing; a drag replaces it below.
-    S.pointerStart = { x: pt.x, y: pt.y, t: nowMs() };
-    return;
-  }
-  if (typeof canvas.setPointerCapture === 'function') {
-    try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
-  }
-  S.pointerStart = null;
-  S.stroke = { points: [pt] };
-  S.strokePreview = null;
-});
-
-canvas.addEventListener('pointermove', (event) => {
-  if (!S.stroke && S.pending && S.pointerStart) {
-    const pt = canvasPoint(event);
-    if (Math.hypot(pt.x - S.pointerStart.x, pt.y - S.pointerStart.y) >= PENDING_UI.move) {
-      const start = S.pointerStart;
-      S.pending = null;
-      S.pointerStart = null;
-      if (typeof canvas.setPointerCapture === 'function') {
-        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* ignore */ }
-      }
-      S.stroke = { points: [{ x: start.x, y: start.y, t: S.time }] };
-      S.strokePreview = null;
-      addStrokePoint(pt);
-    }
-    return;
-  }
-  if (!S.stroke) return;
-  event.preventDefault();
-  addStrokePoint(canvasPoint(event));
-});
-
-// Releasing the finger keeps the drawing pending with its type already fixed.
 function endStroke() {
   const stroke = S.stroke;
   S.stroke = null;
@@ -121,6 +80,7 @@ function endStroke() {
     }
     S.pendingBow = null;
   }
+  if (handleDictionaryStroke(stroke, power)) return;
   if (power && power.kind === 'bow') {
     S.pending = null;
     S.pendingBow = { x: power.x, y: power.y, points: stroke.points, length: power.length, perimeter: power.perimeter, ink: 'tool' };
@@ -143,6 +103,12 @@ function confirmPending() {
     if (typeof logDrawingRejected === 'function') logDrawingRejected('unlearned', pending.power);
     S.pending = null;
     S.toast = { text: 'لم تتعلمها بعد — ابحث عن صفحتها في المرحلة', t: 0 };
+    return false;
+  }
+  if (pending.power && pending.power.rejected) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('missing-part', pending.power);
+    S.toast = { text: pending.power.missing || 'غير مفهوم — أعد الرسم', t: 0 };
+    S.pending = null;
     return false;
   }
   if (pending.power && pending.power.noNeed) {
@@ -201,9 +167,11 @@ function strokeInkCost(kind, info) {
   const CAST_LABEL = Object.freeze({
   bridge: 'سطح حبر صلب! اعبر عليه', wall: 'جدار حبر! يصدّ القذائف',
   shield: 'درع بمحيط رسمتك!', slash: 'قطع!', rock: 'صخرة حبر!', strike: 'صعقة متسلسلة!',
-  heal: 'علاج! صحة +25%', power: 'قوة! ضرر ×1.3 لـ30ث', flow: 'انسياب! سحر ×1.5 لـ20ث',
+  heal: 'علاج! صحة +25%', power: 'قوة! ضرر ×1.3 لـ30ث',
   bow: 'قوس! ثلاثة أسهم', bowStorm: 'قوس الصاعقة!', bowBurn: 'قوس ناري!', bowCoil: 'قوس لولبي!',
   hook: 'خطّاف!', spring: 'زنبرك! يقذفك', fire: 'نار! تحرق الطريق',
+  sword: 'سيف! قريب ولمدة', glider: 'طائرة ورقية! يبطئ السقوط', wind: 'ريح! تدفع وتنشر',
+  shadow: 'ظل! اختفاء قصير', door: 'فُتح الباب!', direction: 'اتجاه!', stealth: 'تسلل!',
 });
 
 function castPower(kind, info) {
@@ -239,8 +207,9 @@ function castPower(kind, info) {
     return false;
   }
   // Black ink effects have fixed costs, not a cost measured from the drawing.
-  const fixedCost = { heal: SELF.healCost, power: SELF.powerCost, flow: SELF.flowCost }[kind];
-  const cost = fixedCost !== undefined ? fixedCost : strokeInkCost(kind, info);
+  const fixedCost = { heal: SELF.healCost, power: SELF.powerCost, heart: SELF.healCost, plus: SELF.powerCost }[kind];
+  const cost = fixedCost !== undefined ? fixedCost
+    : (info.element && typeof info.cost === 'number' ? info.cost : strokeInkCost(kind, info));
   const inkId = info.ink || INK_BY_KIND[kind] || 'magic';
   if (inkAmount(inkId) < cost) {
     const inkName = INKS[inkId] ? INKS[inkId].name : 'حبر';
@@ -269,6 +238,8 @@ function castPower(kind, info) {
 function activateCast(cast) {
   const kind = cast.kind, info = cast.info, p = S.hero;
   const boost = cast.gold ? DRAW.goldBoost : 1;
+  if (kind === 'strike' || kind === 'fire') chargeEquippedWeapon(kind);
+  if (kind === 'door' && info.element) info.cost = info.cost || 15;
   if (kind === 'bridge') {
     const pts = info.points
       .map((pt) => ({ x: clamp(pt.x + S.camX, 8, WORLD.width - 8), y: clamp(pt.y, 150, WORLD.floorY) }))
@@ -327,12 +298,9 @@ function activateCast(cast) {
     spawnRing(p.x, p.y - 46, INKS.self.glow, 14, 70);
     spawnBurst(p.x, p.y - 46, INKS.self.color, 12, 170);
     sfx('slash');
-  } else if (kind === 'flow') {
-    S.buffs.flow = SELF.flowTime;
-    spawnDamageText(p.x, p.y - 96, `انسياب ${SELF.flowTime}ث`, INKS.self.glow);
-    spawnRing(p.x, p.y - 46, INKS.self.glow, 14, 70);
-    spawnBurst(p.x, p.y - 46, INKS.self.color, 12, 170);
-    sfx('shield');
+  } else if (kind === 'sword' || kind === 'glider' || kind === 'wind' || kind === 'shadow'
+    || kind === 'door' || kind === 'direction' || kind === 'stealth') {
+    activateDictionaryCast(kind, info, p);
   } else if (kind === 'order') {
     activateOrderCast(info, cast, p);
   } else if (kind === 'bow' || kind === 'bowStorm' || kind === 'bowBurn' || kind === 'bowCoil' || kind === 'hook' || kind === 'spring' || kind === 'fire') {
@@ -529,8 +497,7 @@ function updateDraws(dt) {
   for (const id of INK_ORDER) {
     if (!inkIsUnlocked(id) || INKS[id].refill === false) continue;
     if (S.inkLock && S.inkLock.ink === id) continue;
-    const flow = id === 'magic' && S.buffs.flow > 0 ? SELF.flowMul : 1;
-    addInk(id, inkFillRate(inkAmount(id)) * flow * dt);
+    addInk(id, inkFillRate(inkAmount(id)) * dt);
   }
   // The ink runs along the line, then the shape becomes real.
   for (const cast of S.casts) cast.age += dt;
@@ -557,6 +524,7 @@ function updateDraws(dt) {
   updateOrder(dt);
   updateElements(dt);
   const p = S.hero;
+  updateDictionaryEffects(dt, p);
   if (S.hookLine) {
     if (p) { S.hookLine.x1 = p.x; S.hookLine.y1 = p.y - 46; }
     S.hookLine.life -= dt;

@@ -93,7 +93,13 @@ const S = {
   breath: 4,
   command: 'forward', // 'forward' | 'back' | 'stop'
   // Timed black ink buffs. A new drawing refreshes the time, it never stacks.
-  buffs: { power: 0, flow: 0 },
+  buffs: { power: 0 },
+  // Task 21: equipped weapon, glider, wind zones and stealth/shadow.
+  weapon: null,
+  glider: null,
+  winds: [],
+  shadowT: 0,
+  stealthOn: false,
   // Saved black ink across stages. It never feeds the simulation.
   bank: 0,
   selfAtCheckpoint: INKS.self.start,
@@ -173,6 +179,10 @@ function addInk(id, amount) {
 function inkFillRate(amount) {
   const regen = S.inkRegen || INK.regen;
   return amount < INK.costMin ? regen : regen * INK_FILL.share;
+}
+
+function heroHidden() {
+  return Boolean(S.hero && ((S.shadowT || 0) > 0 || S.stealthOn));
 }
 
 function inkIsUnlocked(id) {

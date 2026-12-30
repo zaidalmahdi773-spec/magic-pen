@@ -657,6 +657,7 @@
         <button type="button" class="ink" id="ink-tool" data-ink="tool" aria-pressed="false" title="حبر الأدوات (3)">أدوات<span class="ink-count" id="ink-count-tool">100</span></button>
         <button type="button" class="ink" id="ink-command" data-ink="command" aria-pressed="false" title="حبر الأمر (4)">أمر<span class="ink-count" id="ink-count-command">100</span></button>
         <button type="button" class="ink" id="ink-self" data-ink="self" aria-pressed="false" title="الحبر الأسود (5): يزيد بالقتل والقطرات">أسود<span class="ink-count" id="ink-count-self">40</span></button>
+        <button type="button" class="ink-side" id="btn-undo-stroke" title="تراجع عن آخر ضربة">↶</button>
         <button type="button" class="ink-side" id="btn-ink-side" title="انقل أزرار الأحبار إلى اليمين">⇄</button>
       </div>
 
@@ -738,6 +739,7 @@
   </main>
 
   <script src="../rng.js"></script>
+  <script src="../recognizer.js"></script>
   <script src="shapes.js"></script>
   <script src="gestures.js"></script>
   <script src="editor-core.js"></script>
@@ -747,6 +749,9 @@
   <script src="level-format.js"></script>
   <script src="validate.js"></script>
   <script src="data.js"></script>
+  <script src="dictionary-core.js"></script>
+  <script src="dictionary.js"></script>
+  <script src="reactions.js"></script>
   <script src="enemies-data.js"></script>
   <script src="ui-texts.js"></script>
   <script src="progress.js"></script>
@@ -771,6 +776,7 @@
   <script src="shell.js"></script>
   <script src="debug-log.js"></script>
   <script src="stage-cast.js"></script>
+  <script src="stage-cast-dict.js"></script>
   <script src="stage-tools.js"></script>
   <script src="enemy-behaviors.js"></script>
   <script src="world-elements.js"></script>

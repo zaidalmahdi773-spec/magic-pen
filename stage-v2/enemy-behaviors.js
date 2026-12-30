@@ -51,7 +51,7 @@ function enemyInLight(e) {
 function kindMove(e, kind, dt, p) {
   const dir = p.x >= e.x ? 1 : -1;
   const dist = Math.abs(p.x - e.x);
-  const aggro = p.state !== 'dead' && dist < 560;
+  const aggro = p.state !== 'dead' && !heroHidden() && dist < 560;
   e.aggro = aggro;
   e.facing = dir;
   if (kindHas(kind, 'fly')) {

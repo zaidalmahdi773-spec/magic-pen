@@ -122,7 +122,6 @@ function drawHud(ctx, S) {
   if (S.buffs) {
     const BUFF_UI = [
       { id: 'power', label: 'قوة', color: '#ef4444' },
-      { id: 'flow', label: 'انسياب', color: '#3b82f6' },
     ];
     let bx = hudX + 380 + 8;
     for (const buff of BUFF_UI) {

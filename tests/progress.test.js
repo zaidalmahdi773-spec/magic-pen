@@ -114,7 +114,7 @@ function line(x1, y1, x2, y2, n = 21) {
   check(G.elements['sketchbook'].hidden === false, 'the sketchbook opens from the pause menu');
   check(G.elements['devmenu'].hidden === true, 'the dev menu gives way to the book');
   const rows = JSON.parse(G.elements['sketch-list'].getAttribute('data-states'));
-  check(rows.length === 14, `the book has a page per drawing (${rows.length})`);
+  check(rows.length === 20, `the book has a page per drawing (${rows.length})`);
   const byId = Object.fromEntries(rows.map((row) => [row.id, row]));
   check(byId.bridge.state === 'learned' && byId.rock.state === 'seen' && byId.heal.state === 'unknown',
     'the book shows the three states');
@@ -146,7 +146,7 @@ function line(x1, y1, x2, y2, n = 21) {
 {
   const G = fresh('?seed=1&unlock=all');
   const progress = G.state().progress;
-  check(progress.learned.length === 14, `unlock=all learns every drawing (${progress.learned.length})`);
+  check(progress.learned.length === 20, `unlock=all learns every drawing (${progress.learned.length})`);
   check(G.state().pages === 0, 'unlock=all removes every page from the level');
   check(G.elements['ink-self'].hidden === false, 'unlock=all shows every ink button');
 

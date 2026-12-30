@@ -87,7 +87,7 @@ function fireArrow(bow) {
     damage: TOOL.arrowDamage * (combo && combo.damageMul ? combo.damageMul : 1) * (bow.gold ? DRAW.goldBoost : 1),
     pierce: combo && combo.pierce ? combo.pierce : TOOL.arrowPierce,
     chain: combo && combo.chain ? combo.chain : 0, chainDamage: combo && combo.chainDamage ? combo.chainDamage : 0,
-    burn: Boolean(combo && combo.burn),
+    burn: Boolean(combo && combo.burn) || (typeof reactionThen === 'function' && reactionThen({ weapon: 'bow', spell: combo ? combo.modifier : 'none' }) === 'burning'),
     life: TOOL.arrowLife, hit: [], dead: false,
   });
   sfx('slash');

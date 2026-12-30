@@ -70,11 +70,6 @@ const DRAWINGS = Object.freeze({
     effect: 'ضرر الضربات ×1.3 لمدة 30 ثانية',
     motion: 'خط فيه زاوية واحدة يبدأ على البطل', path: [[0.35, 0.8], [0.35, 0.25], [0.75, 0.75]],
   },
-  flow: {
-    id: 'flow', gesture: 'flow', label: 'انسياب', ink: 'self',
-    effect: 'تعبئة حبر السحر ×1.5 لمدة 20 ثانية',
-    motion: 'خربشة تبدأ على البطل', path: [[0.3, 0.3], [0.55, 0.4], [0.35, 0.55], [0.6, 0.65], [0.4, 0.8]],
-  },
   // Tool ink (task 12).
   bow: {
     id: 'bow', gesture: 'bow', label: 'قوس', ink: 'tool',
@@ -100,6 +95,42 @@ const DRAWINGS = Object.freeze({
     id: 'fire', gesture: 'fire', label: 'نار', ink: 'magic',
     effect: 'بقعة نار تحرق من يمر بها',
     motion: 'لولب يلفّ 540 درجة أو أكثر', path: [[0.5, 0.5], [0.6, 0.45], [0.62, 0.58], [0.48, 0.62], [0.4, 0.5], [0.5, 0.4], [0.66, 0.48], [0.6, 0.66]],
+  },
+  // Dictionary elements (task 21).
+  sword: {
+    id: 'sword', gesture: 'sword', label: 'سيف', ink: 'tool',
+    effect: 'سلاح قريب مجهز لمدة، وتشحنه أي تعويذة',
+    motion: 'نصل ثم واقية ثم مقبض', path: [[0.5, 0.85], [0.5, 0.15], [0.3, 0.15], [0.7, 0.15]],
+  },
+  glider: {
+    id: 'glider', gesture: 'glider', label: 'طائرة ورقية', ink: 'tool',
+    effect: 'يبطئ السقوط ويحمله تيار الريح',
+    motion: 'مثلث عريض', path: [[0.5, 0.25], [0.85, 0.7], [0.15, 0.7], [0.5, 0.25]],
+  },
+  wind: {
+    id: 'wind', gesture: 'wind', label: 'ريح', ink: 'magic',
+    effect: 'تيار يدفع القذائف ويرفع الطائرة وينشر النار',
+    motion: 'ضربتان تنعطفان في اتجاهين متعاكسين', path: [[0.1, 0.3], [0.6, 0.3], [0.8, 0.2], [0.7, 0.1]],
+  },
+  shadow: {
+    id: 'shadow', gesture: 'shadow', label: 'ظل', ink: 'magic',
+    effect: 'اختفاء قصير عن أعين الأعداء',
+    motion: 'هلال برأسين حادين', path: [[0.6, 0.1], [0.25, 0.35], [0.25, 0.65], [0.6, 0.9], [0.45, 0.5], [0.6, 0.1]],
+  },
+  door: {
+    id: 'door', gesture: 'door', label: 'باب', ink: 'env',
+    effect: 'يفتح بابًا على سطح معلم drawable',
+    motion: 'مستطيل قائم بأربع زوايا', path: [[0.3, 0.8], [0.3, 0.2], [0.7, 0.2], [0.7, 0.8], [0.3, 0.8]],
+  },
+  direction: {
+    id: 'direction', gesture: 'direction', label: 'اتجاه', ink: 'command',
+    effect: 'زاوية واحدة ورأسها هو اتجاه البطل',
+    motion: 'زاوية حادة أو قائمة', path: [[0.15, 0.75], [0.5, 0.25], [0.85, 0.75]],
+  },
+  stealth: {
+    id: 'stealth', gesture: 'stealth', label: 'تسلل', ink: 'command',
+    effect: 'تشغيل التسلل وإيقافه',
+    motion: 'دائرة في أي مكان', path: [[0.5, 0.2], [0.78, 0.35], [0.78, 0.65], [0.5, 0.8], [0.22, 0.65], [0.22, 0.35], [0.5, 0.2]],
   },
 });
 

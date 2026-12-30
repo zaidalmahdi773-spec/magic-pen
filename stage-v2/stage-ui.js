@@ -28,6 +28,10 @@ function handleMetaKey(code) {
     resetLevel();
     return;
   }
+  if ((code === 'KeyZ' || code === 'Backspace') && S.pending && typeof undoPendingStroke === 'function') {
+    undoPendingStroke();
+    return;
+  }
   if (code === 'Escape' && S.pending) {
     cancelPending();
     return;

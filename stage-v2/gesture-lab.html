@@ -127,7 +127,13 @@
           <option value="order">أمر</option>
           <option value="heal">علاج</option>
           <option value="power">قوة</option>
-          <option value="flow">انسياب</option>
+          <option value="sword">سيف</option>
+          <option value="glider">طائرة ورقية</option>
+          <option value="wind">ريح</option>
+          <option value="shadow">ظل</option>
+          <option value="door">باب</option>
+          <option value="direction">اتجاه</option>
+          <option value="stealth">تسلل</option>
           <option value="null">غير مفهوم</option>
         </select>
         <div class="actions">
@@ -144,8 +150,8 @@
           <span>حبر السحر: درع/صخرة/قطع/صعقة/نار</span>
           <span>حبر البيئة: سطح/جدار</span>
           <span>حبر الأدوات: قوس/خطاف/زنبرك</span>
-          <span>حبر الأمر: خط من البطل إلى هدف</span>
-          <span>الحبر الأسود: علاج/قوة/انسياب ويبدأ على البطل</span>
+          <span>حبر الأمر: خط من البطل إلى هدف/اتجاه/تسلل</span>
+          <span>الحبر الأسود: علاج/قوة ويبدأ على البطل</span>
         </div>
         <textarea id="sample" readonly placeholder="ستظهر العينة هنا بعد الرسم."></textarea>
       </div>
@@ -153,10 +159,14 @@
   </main>
 
   <script src="../rng.js"></script>
+  <script src="../recognizer.js"></script>
   <script src="shapes.js"></script>
   <script src="gestures.js"></script>
   <script src="levels/manifest.js"></script>
   <script src="data.js"></script>
+  <script src="dictionary-core.js"></script>
+  <script src="dictionary.js"></script>
+  <script src="reactions.js"></script>
   <script>
     (function () {
       var canvas = document.getElementById('lab');
@@ -169,6 +179,7 @@
       var points = [];
       var drawing = false;
       var lastInfo = null;
+      var lastRaw = null;
 
       var CONTEXT = {
         hero: { x: 84, y: 416 },
@@ -177,6 +188,7 @@
         enemies: [{ x: 760, y: 462, height: 76, state: 'idle', gone: false }],
         projectiles: [],
         ropes: [],
+        drawable: true,
       };
 
       var NAMES = {
@@ -184,7 +196,8 @@
         wall: 'جدار', strike: 'صعقة', fire: 'نار', 'null': 'غير مفهوم',
         bow: 'قوس', bowStorm: 'قوس الصاعقة', bowBurn: 'قوس ناري', bowCoil: 'قوس لولبي',
         hook: 'خطاف', spring: 'زنبرك', order: 'أمر',
-        heal: 'علاج', power: 'قوة', flow: 'انسياب',
+        heal: 'علاج', power: 'قوة',
+        sword: 'سيف', glider: 'طائرة ورقية', wind: 'ريح', shadow: 'ظل', door: 'باب', direction: 'اتجاه', stealth: 'تسلل',
       };
 
       function point(event) {
@@ -206,6 +219,25 @@
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, DRAW.hudBand); ctx.lineTo(960, DRAW.hudBand); ctx.stroke();
 
+        // Ghost of the intended template in the 0-100 box.
+        if (typeof dictionaryGuide === 'function' && intendedEl.value !== 'null') {
+          var guide = dictionaryGuide(intendedEl.value);
+          if (guide) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(15,23,42,0.18)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([7, 7]);
+            ctx.lineCap = 'round';
+            for (var gi = 0; gi < guide.length; gi++) {
+              if (guide[gi].length < 2) continue;
+              ctx.beginPath();
+              ctx.moveTo(40 + guide[gi][0].x * 4, 40 + guide[gi][0].y * 2.2);
+              for (var gj = 1; gj < guide[gi].length; gj++) ctx.lineTo(40 + guide[gi][gj].x * 4, 40 + guide[gi][gj].y * 2.2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
         ctx.fillStyle = '#0284c7';
         ctx.beginPath(); ctx.arc(CONTEXT.hero.x, CONTEXT.hero.y, 8, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#b91c1c';
@@ -223,16 +255,20 @@
         }
       }
 
-      function show(info, metrics) {
+      function show(info, metrics, raw) {
         lastInfo = info;
+        lastRaw = raw || null;
         var kind = info ? info.kind : 'null';
         var cost = info ? info.cost : 0;
         resultEl.className = 'result ' + (info ? 'ok' : 'none');
+        var why = raw && !raw.accepted ? (raw.missing || raw.reason || null) : null;
         resultEl.textContent = info
-          ? (info.noNeed ? 'لا حاجة — لا يستهلك حبرًا'
+          ? (info.rejected ? (info.missing || info.label || 'ناقص') + ' — لا يستهلك حبرًا'
+            : info.noNeed ? 'لا حاجة — لا يستهلك حبرًا'
             : info.noTarget ? 'لا هدف — لا يستهلك حبرًا'
-            : NAMES[kind] + ' — ' + cost + ' حبر ' + (INKS[info.ink] ? INKS[info.ink].label : 'سحر'))
-          : 'غير مفهوم — لا يستهلك حبرًا';
+            : (NAMES[info.element] || NAMES[kind] || kind) + ' — ' + cost + ' حبر ' + (INKS[info.ink] ? INKS[info.ink].label : 'سحر')
+              + (info.distance !== undefined ? ' — مسافة ' + info.distance.toFixed(2) + ' هامش ' + info.margin.toFixed(2) : ''))
+          : (why ? why + ' — لا يستهلك حبرًا' : 'غير مفهوم — لا يستهلك حبرًا');
         if (!info && metrics && metrics.length < DRAW.minLength) {
           resultEl.textContent = 'قصير جدًا — غير مفهوم';
         }
@@ -245,9 +281,13 @@
           ['المساحة', metrics.area.toFixed(1)],
           ['الزوايا', gestureCountCorners(points)],
           ['التكلفة', info ? info.cost : 0],
+          ['القالب', lastRaw && lastRaw.suggestedId ? lastRaw.suggestedId : (intendedEl.value !== 'null' ? intendedEl.value : '—')],
+          ['المسافة', lastRaw && lastRaw.distance !== undefined ? lastRaw.distance.toFixed(3) : (lastRaw && lastRaw.best ? lastRaw.best.distance.toFixed(3) : '—')],
+          ['الهامش', lastRaw && lastRaw.margin !== undefined ? lastRaw.margin.toFixed(3) : '—'],
+          ['سبب الرفض', lastRaw && !lastRaw.accepted ? (lastRaw.missing || lastRaw.reason || '—') : '—'],
         ].map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') : '';
 
-        if (info && !info.noTarget && !info.noNeed) intendedEl.value = kind;
+        if (info && !info.noTarget && !info.noNeed && !info.rejected) intendedEl.value = info.element || kind;
         var sample = {
           ink: inkEl.value,
           expected: intendedEl.value === 'null' ? null : intendedEl.value,
@@ -290,8 +330,9 @@
           return;
         }
         var metrics = strokeMetrics(points);
+        var raw = typeof dictionaryRecognize === 'function' ? dictionaryRecognize(points, CONTEXT, inkEl.value, { limit: 24 }) : null;
         var info = classifyStroke(points, CONTEXT, inkEl.value);
-        show(info, metrics);
+        show(info, metrics, raw);
       }
 
       canvas.addEventListener('pointerup', finish);
@@ -327,8 +368,12 @@
         }
       });
 
+      intendedEl.addEventListener('change', function () { draw(); });
       inkEl.addEventListener('change', function () {
-        if (points.length > 2) show(classifyStroke(points, CONTEXT, inkEl.value), strokeMetrics(points));
+        if (points.length > 2) {
+          var raw = typeof dictionaryRecognize === 'function' ? dictionaryRecognize(points, CONTEXT, inkEl.value, { limit: 24 }) : null;
+          show(classifyStroke(points, CONTEXT, inkEl.value), strokeMetrics(points), raw);
+        }
         draw();
       });
 

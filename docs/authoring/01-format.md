@@ -36,7 +36,7 @@ LEVELS.push(Object.freeze({
   gate: Object.freeze({ x: 2280, w: 26, top: 296 }),
   goalX: 2340,
   plates: Object.freeze([{ x: 1500, w: 90, door: 'door-7' }]),
-  doors: Object.freeze([{ id: 'door-7', x: 1700, top: 296 }]),
+  doors: Object.freeze([{ id: 'door-7', x: 1700, top: 296, drawable: true }]),
   elements: Object.freeze([{ id: 'lamp-7', type: 'lamp', x: 260, y: 462, on: true }]),
   ink: Object.freeze({ max: 100, regen: 14 }),
   next: null,

@@ -22,6 +22,7 @@ function spawnPlates() {
 function spawnDoors() {
   return DOORS.map((d) => ({
     id: d.id, x: d.x, top: d.top, w: d.w || MECH.doorW,
+    drawable: d.drawable === true,
     open: false, openTime: -10,
   }));
 }

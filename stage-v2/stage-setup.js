@@ -239,7 +239,11 @@ function resetLevel() {
   updateInkUi();
   S.command = 'forward';
   S.buffs.power = 0;
-  S.buffs.flow = 0;
+  S.weapon = null;
+  S.glider = null;
+  S.winds = [];
+  S.shadowT = 0;
+  S.stealthOn = false;
   S.bridges = [];
   S.walls = [];
   S.slashes = [];

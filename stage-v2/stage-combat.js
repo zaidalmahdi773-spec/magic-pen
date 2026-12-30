@@ -189,7 +189,8 @@ function attackShape() {
 function applyAttackHits(hitSet, crateSet, projSet) {
   const p = S.hero;
   const def = ATTACKS[p.attackIndex];
-  const damage = Math.round(def.damage * (S.buffs.power > 0 ? SELF.powerMul : 1));
+  const weaponMul = S.weapon && S.weapon.life > 0 ? DICT.swordBase : 1;
+  const damage = Math.round(def.damage * (S.buffs.power > 0 ? SELF.powerMul : 1) * weaponMul);
   applyShapeHits(attackShape(), damage, hitSet, crateSet, projSet, { knockback: def.knockback, launch: def.launch, heavy: def.spin });
 }
 
@@ -529,6 +530,7 @@ function moveHero(dt) {
   else {
     const gScale = p.state === 'spin' ? (p.onGround ? 0 : 0.35) : 1;
     p.vy += WORLD.gravity * dt * gScale;
+    if (S.glider && S.glider.life > 0 && p.vy > 0) p.vy -= WORLD.gravity * dt * gScale * (1 - DICT.gliderFall);
     if (p.vy > WORLD.maxFall) p.vy = WORLD.maxFall;
     if (p.state === 'air' && !(p.jumpHoldT > 0) && p.vy < -330) p.vy = -330;
   }

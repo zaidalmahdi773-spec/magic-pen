@@ -371,19 +371,9 @@ const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24),
   const plainHit = G.run('(() => { S.enemies = spawnEnemies(); const e = S.enemies[0]; e.x = S.hero.x + 40; e.y = WORLD.floorY; e.state = "idle"; S.hero.attackIndex = 0; const before = e.hp; applyAttackHits(new Set(), new Set(), new Set()); return before - e.hp; })()');
   check(poweredHit === 10 && plainHit === 8, `the power raises hero hit damage by 1.3 (${poweredHit} vs ${plainHit})`);
 
-  G.run('S.inks.self = 100; S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0');
-  const flowInfo = classify(G, flowShape, 'self');
-  check(flowInfo && flowInfo.kind === 'flow' && flowInfo.cost === 30, `a scribble from the hero is a 30 flow (${flowInfo && flowInfo.kind})`);
-  const flowing = G.stroke(pts(flowShape), { ink: 'self' });
-  check(flowing.accepted && G.state().inks.self === 70, 'the flow spends 30 black ink');
-  G.step(14, 1 / 60);
-  check(G.state().buffs.flow > 19 && G.state().buffs.flow <= 20, `the flow lasts 20 seconds (${G.state().buffs.flow})`);
-
-  // The same buff refreshes its time and never stacks.
-  G.run('S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0; S.inks.self = 100; S.buffs.flow = 3');
-  G.stroke(pts(flowShape), { ink: 'self' });
-  G.step(14, 1 / 60);
-  check(G.state().buffs.flow > 19.9 && G.state().buffs.flow <= 20, `a second flow refreshes the time and does not stack (${G.state().buffs.flow})`);
+  // Flow was removed by the task 21 dictionary.
+  check(classify(G, flowShape, 'self') === null, 'the old flow scribble is no longer understood');
+  check(G.run('typeof GESTURES.flow') === 'undefined', 'flow is gone from the gesture table');
 
   // A black drawing away from the hero is not understood.
   const farShape = powerShape.map(([x, y]) => [x + 500, y]);
@@ -393,30 +383,17 @@ const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24),
 }
 
 {
-  // Magic fills 1.5x faster while the flow is active.
-  const A = blackStage();
-  A.run('S.inks.magic = 10; S.buffs.flow = 0');
-  A.step(60, 1 / 60);
-  const plain = A.state().inks.magic - 10;
-  const B = blackStage();
-  B.run('S.inks.magic = 10; S.buffs.flow = 20');
-  B.step(60, 1 / 60);
-  const fast = B.state().inks.magic - 10;
-  check(plain > 0 && Math.abs(fast / plain - 1.5) < 0.01, `the flow refills magic at 1.5x (${fast.toFixed(2)} / ${plain.toFixed(2)})`);
-}
-
-{
   // The HUD shows an icon and a timer for each active buff, near the health bar.
   const G = blackStage();
-  G.run('S.buffs.power = 20; S.buffs.flow = 10; S.time = 1');
+  G.run('S.buffs.power = 20; S.time = 1');
   G.ctx.calls.length = 0;
   G.render();
   const texts = G.ctx.calls.filter((c) => c.name === 'fillText').map((c) => String(c.args[0]));
-  check(texts.includes('قوة') && texts.includes('انسياب'), 'the HUD names each active buff near the health');
-  check(texts.includes('20ث') && texts.includes('10ث'), 'the buff badges show a live timer');
+  check(texts.includes('قوة') && !texts.includes('انسياب'), 'the HUD names the power buff near the health');
+  check(texts.includes('20ث'), 'the buff badge shows a live timer');
 
   // An active buff draws an ink aura on the hero.
-  G.run('S.buffs.power = 0; S.buffs.flow = 0; S.time = 1');
+  G.run('S.buffs.power = 0; S.time = 1');
   G.ctx.calls.length = 0;
   G.render();
   const plainArcs = G.ctx.calls.filter((c) => c.name === 'arc').length;

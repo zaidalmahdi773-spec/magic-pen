@@ -64,7 +64,13 @@ function checkGoal() {
 
 function updateBuffs(dt) {
   if (S.buffs.power > 0) S.buffs.power = Math.max(0, S.buffs.power - dt);
-  if (S.buffs.flow > 0) S.buffs.flow = Math.max(0, S.buffs.flow - dt);
+  if (S.weapon) {
+    S.weapon.life -= dt;
+    if (S.weapon.chargeT > 0) S.weapon.chargeT = Math.max(0, S.weapon.chargeT - dt);
+    if (S.weapon.life <= 0) S.weapon = null;
+  }
+  if (S.glider) { S.glider.life -= dt; if (S.glider.life <= 0) S.glider = null; }
+  if (S.shadowT > 0) S.shadowT = Math.max(0, S.shadowT - dt);
 }
 
 function updatePlaying(dt) {
@@ -312,6 +318,9 @@ window.__stage = {
       pending: S.pending ? {
         kind: S.pending.kind,
         label: S.pending.power ? S.pending.power.label : 'غير مفهوم',
+        missing: S.pending.power ? (S.pending.power.missing || null) : null,
+        rejected: Boolean(S.pending.power && S.pending.power.rejected),
+        strokes: S.pending.strokes ? S.pending.strokes.length : 1,
         noNeed: Boolean(S.pending.power && S.pending.power.noNeed),
         ink: S.pending.power ? S.pending.power.ink : S.inkSelected,
         cost: S.pending.cost,
@@ -319,7 +328,7 @@ window.__stage = {
       } : null,
       pickups: S.pickups.length, crates: S.crates.filter((c) => !c.dead).length,
       ink: S.ink, inks: { ...S.inks }, inkSelected: S.inkSelected, command: S.command,
-      buffs: { power: S.buffs.power, flow: S.buffs.flow }, bank: S.bank, selfAtCheckpoint: S.selfAtCheckpoint,
+      buffs: { power: S.buffs.power }, bank: S.bank, selfAtCheckpoint: S.selfAtCheckpoint,
       progress: typeof progressSnapshot === 'function' ? progressSnapshot() : null,
       trace: S.trace ? { id: S.trace.id, gesture: S.trace.gesture, reps: S.trace.reps, need: S.trace.need, misses: S.trace.misses } : null,
       pages: S.pages.filter((pg) => !pg.taken).length,
@@ -328,6 +337,10 @@ window.__stage = {
       bridges: S.bridges.length, walls: S.walls.length, slashes: S.slashes.length,
       combo: S.combo, maxCombo: S.maxCombo, powerHits: S.powerHits,
       shield: p.shieldT, rng: S.rng ? S.rng.getState() : 0, fxRng: S.fxRng ? S.fxRng.getState() : 0,
+      weapon: S.weapon ? { kind: S.weapon.kind, life: S.weapon.life, charge: S.weapon.charge, chargeT: S.weapon.chargeT } : null,
+      glider: S.glider ? { life: S.glider.life } : null,
+      winds: (S.winds || []).map((w) => ({ x: w.x, y: w.y, r: w.r, life: w.life })),
+      shadow: S.shadowT, stealth: Boolean(S.stealthOn),
     };
   },
   step(dt, input = null) {

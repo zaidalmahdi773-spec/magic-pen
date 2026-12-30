@@ -52,7 +52,7 @@ function updateCrawler(e, type, dt, p) {
   if (e.state === 'recover') { applyEnemyKnock(e, dt); if (e.stateTime >= type.recover) { e.state = 'idle'; e.stateTime = 0; } return; }
   applyEnemyKnock(e, dt);
   const dx = p.x - e.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
-  const target = p.state !== 'dead';
+  const target = p.state !== 'dead' && !heroHidden();
   if (target && adx < type.aggroRange && Math.abs(e.y - p.y) < 110) e.aggro = true;
   if (!target || adx > type.dropAggro) e.aggro = false;
   if (e.aggro && target) {
@@ -98,7 +98,7 @@ function updateThrower(e, type, dt, p) {
   if (e.state === 'recover') { applyEnemyKnock(e, dt); if (e.stateTime >= type.recover) { e.state = 'idle'; e.stateTime = 0; } return; }
   applyEnemyKnock(e, dt);
   const dx = p.x - e.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
-  const inRange = p.state !== 'dead' && adx < type.aggroRange && Math.abs((p.y - 44) - (e.y - 45)) < 250;
+  const inRange = p.state !== 'dead' && !heroHidden() && adx < type.aggroRange && Math.abs((p.y - 44) - (e.y - 45)) < 250;
   if (inRange) {
     e.aggro = true; e.facing = dir;
     if (adx < type.keepAway) {

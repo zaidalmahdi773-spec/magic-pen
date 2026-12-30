@@ -288,3 +288,41 @@
 - الاختبارات المضافة: `tests/tools.test.js` (75/0)، `tests/shell.test.js` (58/0)، `tests/authoring.test.js` (30/0)، `tests/levels.test.js` (77/0)، `tests/validate.test.js` (27/0).
 - `npm test` كامل بعد الإصلاحات: **TOTAL PASS 53738 / 0** في 225 ثانية؛ بصمات `stage-golden` و`stage-v2-golden` 637/0 بلا تغيير.
 - لم يُشاهد المتصفح؛ التغييرات المرئية (ألوان الأزرار والشبح) لم تُعاين بالعين.
+
+## المهمة 21 — القاموس الكامل للرسمات (20 عنصرًا)
+
+الفرع: `task/21-dictionary` من `ecc5b67` (رأس المهمة 20). خط الأساس قبل التعديل: `npm test` = **TOTAL PASS 53738 / 0**.
+
+### ما أُضيف
+
+| الملف | المحتوى |
+|---|---|
+| `stage-v2/dictionary.js` + `stage-v2/dictionary-core.js` | `DICTIONARY`: 20 عنصرًا بالحقول `{id, ink, label, strokes, templates, require, context, cost, effect}`. لكل عنصر قالب أساسي و3 نسخ (نقاط 0–100). `dictionaryRecognize` يصفّي بالحبر وعدد الضربات وشروط `require` والسياق، ثم يرتب بالمسافة ويعيد القبول فقط تحت `maxDistance` وبهامش ≥ `minMargin`. |
+| `stage-v2/reactions.js` | قراءة جدول `REACTIONS` فقط: `reactionThen`، `weaponChargeFor`، `materialReaction`، `applyTag`، `hasTag`. |
+| `stage-v2/data.js` | `DICT` (أرقام اللعب)، و`REACTIONS` (الوسوم والمواد والقواعد)، وتحديث `INK_BY_KIND` و`SELF` بعد حذف `flow`. |
+| `stage-v2/gestures.js` | `DICTIONARY_NEW_IDS` ودمج القاموس أولًا في `classifyStroke`، وإضافة `drawable` و`stealth` إلى سياق الضربة. حُذف `flow` من `GESTURES`. |
+| `stage-v2/stage-cast.js` + `stage-v2/stage-cast-dict.js` | تجميع الضربات المتعددة قبل التأكيد، `undoPendingStroke` وزر التراجع والاختصاران `KeyZ`/`Backspace`، ورسالة الجزء الناقص كشبح بلا خصم حبر. تفعيل `sword` و`glider` و`wind` و`shadow` و`door` و`direction` و`stealth`، وشحن السلاح بالتعويذة. |
+| `stage-v2/stage-combat.js` | السيف يزيد ضرر الضربة القريبة، والطائرة تخفف السقوط. |
+| `stage-v2/mechanics.js` + `stage-v2/levels/level2.js` + `docs/authoring/01-format.md` | تمرير خاصية `drawable` من بيانات المرحلة إلى الأبواب، وتعليم بابين في المرحلة 2 كسطحين قابلين للرسم ليعمل عنصر `door` في اللعب. |
+| `stage-v2/stage-main.js`، `stage-setup.js`، `stage-core.js`، `stage-enemies.js`، `enemy-behaviors.js` | مؤقتات السلاح والطائرة والظل والريح، إعادة الضبط، و`heroHidden` لإخفاء البطل عن الأعداء. |
+| `stage-v2/progress.js` | `DRAWINGS`: 20 مدخلًا بلا `flow`؛ بقيت المعرّفات القديمة (`bridge`، `heal`، `power`، `order`) مع ربط القاموس بـ`effect`. |
+| `stage-v2/index.html`، `stage-v2/gesture-lab.html` | تحميل السكربتات الجديدة، زر التراجع، خيارات مخبر الرسم الجديدة، وعرض القالب ورسالة النقص. |
+| `docs/authoring/04-drawings.md` | جدول الرسمات العشرين وجدول التفاعلات وحذف `flow`. |
+| `tests/dictionary.test.js` | 261 فحصًا: 20 عنصرًا، 20 صحيحًا و20 خاطئًا لكل عنصر، مصفوفة ارتباك لكل حبر (صفر)، الثبات تجاه نقطة البداية والاتجاه وترتيب الضربات، رسائل النقص والتكلفة صفر، جدول التفاعلات، تدفق الضربات والتراجع، دفتر الرسم، مخبر الإيماءات والوثائق. |
+
+### قرارات
+
+- حُذف `flow` من القاموس والدفتر ومخبر الإيماءات؛ العناصر الجديدة الفعّالة في اللعب: `glider`، `wind`، `shadow`، `door`، `direction`، `stealth`، مع سلاح `sword` يتشحن بالتعويذة.
+- قواعد القاموس تقبل الشكل الأقرب فقط ضمن حدود المسافة والهامش، وترفض القطع الناقصة برسالة الجزء الناقص وتكلفة صفر.
+- لا تعديل على منطق المراحل؛ التغيير الوحيد في `level2.js` هو وسم بابين بـ`drawable: true` ليعمل عنصر `door`.
+
+### ما تحققت منه
+
+- `node tests/dictionary.test.js`: 261 ناجحًا، 0 فاشل؛ ومولّد العيّنات يعطي 20/20 صحيحًا و20/20 خاطئًا لكل عنصر من العناصر العشرين.
+- `node tests/gestures.test.js`: 584/0، و`node tests/stage-v2.test.js`: 108/0، و`node tests/progress.test.js`: 45/0، و`node tests/tools.test.js`: 75/0، و`node tests/authoring.test.js`: 30/0، و`node tests/level-format.test.js`: 52/0، و`node tests/recognizer.test.js`: 167/0.
+- `npm test` الكامل بعد التعديلات: **TOTAL PASS 53892 / 0** (913.9 ثانية)؛ منها `stage-golden` 637/0 و`stage-v2-golden` 637/0 و`tests/dictionary.test.js` 261/0.
+
+### ما لم يتحقق منه
+
+- لم يُشغَّل المتصفح ولم يُلعب يدويًا؛ تأثيرات العناصر الجديدة، زر التراجع، واللمس لم تُعاين بالعين.
+- لم تُعاين جودة الرسم البصري للعناصر الجديدة خارج اختبارات العيّنات.

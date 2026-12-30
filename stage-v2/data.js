@@ -137,7 +137,6 @@ const SELF_INK = Object.freeze({ killGain: 8, dropGain: 25 });
 const SELF = Object.freeze({
   healCost: 40, healShare: 0.25,
   powerCost: 30, powerMul: 1.3, powerTime: 30,
-  flowCost: 30, flowMul: 1.5, flowTime: 20,
   reach: 56,
   bankKey: 'magicpen.stageV2.bank',
 });
@@ -145,10 +144,40 @@ const SELF = Object.freeze({
 // What each drawn element spends.
 const INK_BY_KIND = Object.freeze({
   shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic', fire: 'magic',
-  bridge: 'env', wall: 'env',
-  heal: 'self', power: 'self', flow: 'self',
+  bridge: 'env', wall: 'env', surface: 'env', door: 'env',
+  heal: 'self', power: 'self', heart: 'self', plus: 'self',
   bow: 'tool', bowStorm: 'tool', bowBurn: 'tool', bowCoil: 'tool', hook: 'tool', spring: 'tool',
-  order: 'command',
+  sword: 'tool', glider: 'tool',
+  wind: 'magic', shadow: 'magic',
+  order: 'command', attack: 'command', direction: 'command', stealth: 'command',
+});
+
+// Full dictionary tuning (task 21).
+const DICT = Object.freeze({
+  pointCount: 32, epsilon: 0.5, maxDistance: 0.24, minMargin: 0.08,
+  swordBase: 1.25, swordLife: 14, swordChargeTime: 8,
+  gliderLife: 12, gliderFall: 0.42,
+  windRadius: 140, windLife: 1.6, windPush: 460, windLift: 520,
+  shadowTime: 3.2, stealthSpeed: 0.8,
+  directionReach: 80,
+});
+
+// Reaction rules (task 21). Tags and materials are plain names; the table maps
+// a cause to a tag or an effect. Every value lives here, not in the rules code.
+const REACTIONS = Object.freeze({
+  tags: Object.freeze(['burning', 'electrified', 'wet', 'hidden']),
+  materials: Object.freeze(['flammable', 'conductive', 'breakable']),
+  rules: Object.freeze([
+    Object.freeze({ when: { weapon: 'sword', spell: 'strike' }, then: 'electrified' }),
+    Object.freeze({ when: { weapon: 'sword', spell: 'fire' }, then: 'burning' }),
+    Object.freeze({ when: { weapon: 'bow', spell: 'fire' }, then: 'burning' }),
+    Object.freeze({ when: { weapon: 'bow', spell: 'strike' }, then: 'electrified' }),
+    Object.freeze({ when: { material: 'flammable', tag: 'burning' }, then: 'spread' }),
+    Object.freeze({ when: { material: 'conductive', tag: 'electrified' }, then: 'shock' }),
+    Object.freeze({ when: { material: 'breakable', tag: 'electrified' }, then: 'break' }),
+    Object.freeze({ when: { tag: 'electrified', on: 'wet' }, then: 'shock' }),
+    Object.freeze({ when: { tag: 'burning', on: 'wet' }, then: 'extinguish' }),
+  ]),
 });
 
 // Every drawing and HUD colour comes from the ink table above (task 20).

@@ -216,6 +216,8 @@ function buildStrokeContext(points) {
     hero: { x: S.hero.x - S.camX, y: S.hero.y - 46 },
     heroHp: S.hero.hp, heroMaxHp: HERO.maxHp,
     camX: S.camX,
+    drawable: (S.doors || []).some((d) => !d.open && d.drawable === true),
+    stealth: Boolean(S.stealthOn),
     enemies: (S.enemies || []).map((e) => ({
       x: e.x, y: e.y, height: ENEMY_TYPES[e.type] ? ENEMY_TYPES[e.type].height : 70,
       state: e.state, gone: e.gone,
@@ -318,15 +320,6 @@ const GESTURES = Object.freeze([
     cost() { return SELF.powerCost; },
   },
   {
-    id: 'flow', ink: 'self', label: 'انسياب', priority: 9,
-    match(m, context) {
-      if (gestureCountCorners(context.points) < 2) return null;
-      if (!gestureOnHero(m, context)) return null;
-      return {};
-    },
-    cost() { return SELF.flowCost; },
-  },
-  {
     // Command ink (task 13): a straight line that starts on the hero.
     id: 'order', ink: 'command', label: 'أمر', priority: 14,
     match(m, context) {
@@ -387,6 +380,10 @@ const GESTURES = Object.freeze([
 
 // Measure once, then ask the entries of one ink. `ink` undefined searches every
 // ink, which the lab and the tests use; the live stage always passes its ink.
+// Elements that live only in the full dictionary (task 21). The legacy
+// entries above keep their own behaviour and names.
+const DICTIONARY_NEW_IDS = Object.freeze(['sword', 'glider', 'wind', 'shadow', 'door', 'direction', 'stealth']);
+
 function classifyStroke(points, context, ink) {
   if (!points || points.length < 3) return null;
   const m = strokeMetrics(points);
@@ -394,6 +391,16 @@ function classifyStroke(points, context, ink) {
   if (m.cy < DRAW.hudBand) return null;
   const ctx = context ? { ...context, points } : buildStrokeContext(points);
   const base = { points, x: m.cx, y: m.cy, length: m.length, area: m.area, perimeter: m.length };
+  // Step 1-4 of the dictionary (task 21): new elements first, through $P.
+  if (typeof dictionaryRecognize === 'function') {
+    const found = dictionaryRecognize([points], ctx, ink || null, { fast: true });
+    if (found.accepted && DICTIONARY_NEW_IDS.includes(found.element)) {
+      return {
+        ...base, ...found, kind: found.kind, element: found.element, ink: found.ink,
+        label: found.label, cost: found.cost, gold: false, x2: m.last.x, y2: m.last.y,
+      };
+    }
+  }
   for (const gesture of GESTURES) {
     if (ink && gesture.ink !== ink) continue;
     const extra = gesture.match(m, ctx);

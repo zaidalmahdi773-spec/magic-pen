@@ -72,8 +72,8 @@ LEVELS.push(Object.freeze({
     { x: 3850, w: 90, door: 'door-4' },
   ]),
   doors: Object.freeze([
-    { id: 'door-2', x: 1800, top: 296 },
-    { id: 'door-4', x: 3980, top: 296 },
+    { id: 'door-2', x: 1800, top: 296, drawable: true },
+    { id: 'door-4', x: 3980, top: 296, drawable: true },
   ]),
   ropes: Object.freeze([
     { x: 2450, ropeTop: 120, y: 230, r: 30, damage: 60 },

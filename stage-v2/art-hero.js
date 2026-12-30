@@ -457,12 +457,11 @@ function drawHero(ctx, p, S) {
 
   // Black ink effects: a dark ink aura and droplets while a buff is active.
   const buffPower = S.buffs && S.buffs.power > 0;
-  const buffFlow = S.buffs && S.buffs.flow > 0;
-  if (p.state !== 'dead' && (buffPower || buffFlow)) {
+  if (p.state !== 'dead' && buffPower) {
     const cy = p.y - 44;
     const radius = 46 + Math.sin(time * 4) * 4;
     const aura = ctx.createRadialGradient(p.x, cy, 6, p.x, cy, radius);
-    aura.addColorStop(0, buffPower ? 'rgba(127,29,29,0.34)' : 'rgba(30,58,138,0.34)');
+    aura.addColorStop(0, 'rgba(127,29,29,0.34)');
     aura.addColorStop(1, 'rgba(15,23,42,0)');
     ctx.save();
     ctx.globalAlpha = alpha * 0.9;

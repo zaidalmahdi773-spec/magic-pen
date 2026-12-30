@@ -286,5 +286,5 @@
 | 9 | `stage-combat.js` صار 597 سطرًا (حذف أسطر فارغة فقط). | لا شيء. |
 
 - الاختبارات المضافة: `tests/tools.test.js` (75/0)، `tests/shell.test.js` (58/0)، `tests/authoring.test.js` (30/0)، `tests/levels.test.js` (77/0)، `tests/validate.test.js` (27/0).
-- `npm test` كامل بعد الإصلاحات: **TOTAL PASS 53722 / 0** (انظر آخر تشغيل).
+- `npm test` كامل بعد الإصلاحات: **TOTAL PASS 53738 / 0** في 225 ثانية؛ بصمات `stage-golden` و`stage-v2-golden` 637/0 بلا تغيير.
 - لم يُشاهد المتصفح؛ التغييرات المرئية (ألوان الأزرار والشبح) لم تُعاين بالعين.

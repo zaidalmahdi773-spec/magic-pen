@@ -150,4 +150,37 @@ function withStore(G) {
   check(G.run('shellResultsModel().level') === 1, 'the results keep their level');
 }
 
+// ---------- 8. every shell screen pauses the simulation (task 20) ----------
+{
+  const M = loadStage({ dir: 'stage-v2', search: '?seed=1&menu=1' });
+  withStore(M);
+  check(M.run('shellScreen()') === 'menu', '?menu=1 opens the menu first');
+  const t0 = M.state().time;
+  M.step(30, 1 / 60);
+  check(M.state().time === t0, 'a menu-first start pauses the simulation');
+  M.run('closeShell()');
+  M.step(30, 1 / 60);
+  check(M.state().time > t0, 'closing the menu resumes the simulation');
+
+  for (const screen of ['map', 'pause', 'book', 'upgrades', 'settings', 'results']) {
+    const G = start();
+    withStore(G);
+    if (screen === 'results') G.run('shellRecordWin({ stars: 1, rank: "B", time: 30, damage: 0, combo: 1 })');
+    G.run(`openShell("${screen}")`);
+    const before = G.state().time;
+    G.step(12, 1 / 60);
+    check(G.state().time === before, `the ${screen} screen pauses the simulation`);
+  }
+}
+
+// ---------- 9. interface words (task 20) ----------
+{
+  const root = path.join(__dirname, '..', 'stage-v2');
+  const ui = fs.readFileSync(path.join(root, 'stage-ui.js'), 'utf8');
+  const progress = fs.readFileSync(path.join(root, 'progress.js'), 'utf8');
+  check(!ui.includes('مقفل'), 'the open-ink message does not say "مقفل"');
+  check(ui.includes('غير مفتوح الآن'), 'an unavailable ink says it is not open now');
+  check(!progress.includes('خط سريع'), 'the slash drawing does not say "خط سريع"');
+}
+
 asserter.summary();

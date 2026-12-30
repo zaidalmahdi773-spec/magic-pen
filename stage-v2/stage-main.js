@@ -98,6 +98,8 @@ function slowScale(breath) {
 }
 
 function update(dt) {
+  // Any shell screen pauses the simulation, including a menu-first start.
+  if (typeof shellIsOpen === 'function' && shellIsOpen()) return;
   // While a drawing is live or held, the world starts at 0.15x and climbs back
   // to normal at the end of the four-second breath. Nothing else changes.
   const holding = S.status === 'playing' && Boolean(S.stroke || S.pending);

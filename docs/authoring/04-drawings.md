@@ -50,6 +50,7 @@ pages: Object.freeze([{ id: 'rock', gesture: 'rock', x: 320, y: 430 }]),
 - السهم مع `fire` يصبح سهمًا حارقًا، ومع `strike` يصبح سهمًا صاعقًا.
 - الوسوم: `burning`، `electrified`، `wet`، `hidden`. المواد: `flammable`، `conductive`، `breakable`.
 - الماء يطفئ الحرق ويوصّل الصعقة؛ المادة القابلة للكسر تتشقق بالكهرباء.
+- الريح تنشر الحرق (`{ spell: 'wind', tag: 'burning' }`)، والباب لا يفتح إلا على سطح معلّم `drawable: true`.
 
 ضع الصفحة قريبة من أول موضع يحتاج الرسمة. لا تضع صفحة بعد لغزها.
 

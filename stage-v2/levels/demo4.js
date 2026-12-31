@@ -98,8 +98,7 @@ LEVELS.push(Object.freeze({
     { id: 'dark-coral', type: 'dark', x: 2960, y: 462, w: 300 },
   ]),
   ink: Object.freeze({ max: 110, regen: 13 }),
-  // Task 07 sets this to 105 when demo5.js joins the campaign.
-  next: null,
+  next: 105,
   texts: Object.freeze({
     intro: 'درع أسود يحبس النفس، وصعقة تجري في الماء وتضيء المصباح.',
     win: 'انفتح باب الطوارئ وخرجت من الأرشيف الغارق.',

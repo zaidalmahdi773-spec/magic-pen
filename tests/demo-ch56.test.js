@@ -78,7 +78,7 @@ function quiet(G) {
   check(c5.doors.length === 1 && c5.doors[0].drawable === true, 'chapter 5 has one drawable crucible door');
   check(c5.movers === 1 && c5.winds === 4, 'chapter 5 has one gear platform and four updrafts');
   check(c5.plates === 0 && c5.ropes === 0, 'chapter 5 needs no rock plate or rope cut');
-  for (const type of ['ironback', 'shieldBearer', 'sapper', 'caller']) {
+  for (const type of ['ironback', 'shieldBearer', 'sapper', 'caller', 'inkmage']) {
     check(c5.types.includes(type), `chapter 5 spawns ${type}`);
   }
 

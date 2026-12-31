@@ -2,8 +2,8 @@
 
 // Chapter 5 (task 07) — «مسبك المداد»: courtyard pipes, the Gear Bridge over a
 // gear chasm, and the molten foundry. Introduces Plus (the 16th core ability)
-// in a calm opening shrine. Data only; base palettes for now (zone art is task 09).
-// NOTE: the Ink Mage spawn waits for task 04 (inkmage record in enemies-data.js).
+// in a calm opening shrine. The Ink Mage (task 04) guards the foundry heart.
+// Data only; base palettes for now (zone art is task 09).
 LEVELS.push(Object.freeze({
   id: 105,
   title: 'مسبك المداد',
@@ -44,6 +44,7 @@ LEVELS.push(Object.freeze({
   enemySpawns: Object.freeze([
     { type: 'sapper', x: 2450, y: 462, min: 2350, max: 2600, tag: 'foundry' },
     { type: 'caller', x: 2750, y: 462, min: 2700, max: 2850, tag: 'foundry' },
+    { type: 'inkmage', x: 3050, y: 462, min: 2950, max: 3250, tag: 'foundry' },
     { type: 'shieldBearer', x: 3450, y: 462, min: 3380, max: 3560, tag: 'foundry' },
     { type: 'ironback', x: 4310, y: 462, min: 4240, max: 4400, tag: 'crucible' },
   ]),

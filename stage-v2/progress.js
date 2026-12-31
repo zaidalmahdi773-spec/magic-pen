@@ -393,7 +393,13 @@ function progressLastLevel() {
 function progressCompleteLevel(id, results) {
   const level = Math.max(1, Math.floor(Number(id) || 1));
   if (!PROGRESS.completed.includes(level)) PROGRESS.completed.push(level);
-  const next = (LEVELS || []).find((lv) => lv.id > level);
+  const next = typeof levelAfter === 'function'
+    ? levelAfter(level, LEVELS || [])
+    : (() => {
+      const current = (LEVELS || []).find((lv) => lv.id === level);
+      if (!current || current.next === undefined || current.next === null) return null;
+      return (LEVELS || []).find((lv) => lv.id === current.next) || null;
+    })();
   PROGRESS.lastLevel = next ? next.id : level;
   if (results && typeof results === 'object') {
     PROGRESS.results = {

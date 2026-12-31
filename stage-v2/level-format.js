@@ -84,7 +84,12 @@ function validateLevel(level, options = {}) {
   if (!Array.isArray(level.checkpoints)) {
     fail('checkpoints', 'must be an array');
   } else {
-    level.checkpoints.forEach((x, i) => inside(`checkpoints[${i}]`, x));
+    level.checkpoints.forEach((cp, i) => {
+      if (isNum(cp)) { inside(`checkpoints[${i}]`, cp); return; }
+      if (!cp || typeof cp !== 'object') { fail(`checkpoints[${i}]`, 'must be a number or { x, y? }'); return; }
+      inside(`checkpoints[${i}].x`, cp.x);
+      if (cp.y !== undefined && !isNum(cp.y)) fail(`checkpoints[${i}].y`, 'must be a number');
+    });
   }
 
   if (!Array.isArray(level.enemySpawns)) {

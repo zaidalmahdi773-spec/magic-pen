@@ -16,7 +16,7 @@
 | `movers` | لا | `[{ x, y, w, amp, speed, phase }]` | منصات متحركة أفقيًا؛ `x` المركز. |
 | `spikes` | لا | `[{ x1, x2 }]` | أشواك على الأرض. |
 | `crates` | لا | `[{ x, drop }]` | صناديق؛ `drop` هو `heart` أو `ink`. |
-| `checkpoints` | نعم | `[x, ...]` | نقاط حفظ. |
+| `checkpoints` | نعم | `[x \| { x, y? }, ...]` | نقاط حفظ؛ الرقم على الأرض، والكائن يقبل ارتفاعًا `y` على منصة. |
 | `start` | نعم | `{ x, y }` | موضع البطل. |
 | `pickupSpawns` | لا | `[{ x, y, type }]` | قطرات ثابتة؛ `type` هو `ink` أو `black` أو `heart`. |
 | `pages` | لا | `[{ id, gesture, x, y }]` | صفحات الدفتر؛ `gesture` من `DRAWINGS`. |

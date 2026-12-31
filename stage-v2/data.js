@@ -171,6 +171,22 @@ const SIG = Object.freeze({
   swordWaterMul: 2, liftShare: 0.85,
 });
 
+// Demo campaign tuning (task 01). Starting hypotheses only, not fixed rules;
+// task 08 adjusts these values from playtest findings.
+const DEMO_TUNING = Object.freeze({
+  underwaterShieldDuration: 10,
+  underwaterShieldDrain: 0,
+  waterElectricMultiplier: 2.0,
+  silverMaxActive: 3,
+  doorProximityPx: 180,
+  fig8Tolerance: 0.22,
+  plusMultiplier: 1.3,
+  plusDuration: 30,
+  blackInkKillGain: 8,
+  blackInkVialGain: 25,
+  bossMagicLockSec: 6,
+});
+
 // Reaction rules (task 21). Tags and materials are plain names; the table maps
 // a cause to a tag or an effect. Every value lives here, not in the rules code.
 const REACTIONS = Object.freeze({

@@ -113,7 +113,21 @@ function spawnEnemyGroup(name) {
   const list = ENEMY_GROUPS[name];
   if (!Array.isArray(list) || list.length === 0) return 0;
   let added = 0;
+  let addedPlain = 0;
+  let maxEnemyId = 0;
+  for (const e of S.enemies) if (Number.isFinite(e.id) && e.id > maxEnemyId) maxEnemyId = e.id;
+  if (S.nextId <= maxEnemyId) S.nextId = maxEnemyId + 1;
   for (const sp of list) {
+    const kind = typeof ENEMY_KIND_BY_ID !== 'undefined' ? ENEMY_KIND_BY_ID[sp.type] : null;
+    if (kind) {
+      if (typeof spawnKindEnemy !== 'function') continue;
+      const ke = spawnKindEnemy(sp.type, sp.x, sp.y, sp.tag);
+      if (!ke) continue;
+      if (Number.isFinite(sp.min)) ke.min = sp.min;
+      if (Number.isFinite(sp.max)) ke.max = sp.max;
+      added += 1;
+      continue;
+    }
     if (!ENEMY_TYPES[sp.type]) continue;
     const e = makeEnemy(sp, S.enemies.length, S.nextId++);
     S.enemies.push(e);
@@ -121,8 +135,9 @@ function spawnEnemyGroup(name) {
     S.enemiesAlive += 1;
     spawnRing(e.x, e.y - 40, '#a78bfa', 12, 90);
     added += 1;
+    addedPlain += 1;
   }
-  if (added) sfx('summon');
+  if (addedPlain) sfx('summon');
   return added;
 }
 
@@ -193,6 +208,7 @@ function applyLevelInk() {
 }
 
 function resetLevel() {
+  resetInks();
   applyLevelInk();
   S.time = 0;
   S.tick = 0;
@@ -205,7 +221,7 @@ function resetLevel() {
   S.enemiesAlive = S.enemies.length;
   S.kills = 0;
   S.crates = CRATES.map((c, i) => ({ id: i + 1, x: c.x, y: WORLD.floorY, drop: c.drop, hp: 2, hitFlash: 0, dead: false }));
-  S.checkpoints = CHECKPOINTS.map((x, i) => ({ id: i + 1, x, active: false, flash: 0 }));
+  S.checkpoints = CHECKPOINTS.map(checkpointState);
   S.pickups = [];
   for (const pk of PICKUP_SPAWNS) spawnPickup(pk.x, pk.y, pk.type, true);
   // A page is only in the world while its drawing is still unknown.
@@ -234,8 +250,7 @@ function resetLevel() {
   S.zoneBlend = 1;
   S.banner = null;
   S.toast = null;
-  resetInks();
-  S.selfAtCheckpoint = INKS.self.start;
+  S.selfAtCheckpoint = inkAmount('self');
   updateInkUi();
   S.command = 'forward';
   S.buffs.power = 0;
@@ -552,20 +567,31 @@ function updatePickups(dt) {
   }
 }
 
+// A checkpoint is an x number on the floor, or { x, y? } on a platform.
+function checkpointState(def, index) {
+  const plain = typeof def === 'number' && Number.isFinite(def);
+  const x = plain ? def : (def && Number.isFinite(def.x) ? def.x : 0);
+  const y = !plain && def && Number.isFinite(def.y) ? def.y : WORLD.floorY;
+  return { id: index + 1, x, y, active: false, flash: 0 };
+}
+
 function updateCheckpoints(dt) {
   const p = S.hero;
   for (const cp of S.checkpoints) {
     if (cp.flash > 0) cp.flash = Math.max(0, cp.flash - dt);
-    if (!cp.active && p.state !== 'dead' && Math.abs(p.x - cp.x) < 38 && Math.abs(p.y - WORLD.floorY) < 32) {
+    const cpY = Number.isFinite(cp.y) ? cp.y : WORLD.floorY;
+    if (!cp.active && p.state !== 'dead' && Math.abs(p.x - cp.x) < 38 && Math.abs(p.y - cpY) < 32) {
       cp.active = true; cp.flash = 0.6;
-      S.respawn = { x: cp.x, y: WORLD.floorY };
+      S.respawn = { x: cp.x, y: cpY };
       S.checkpoint = cp.id;
       S.selfAtCheckpoint = inkAmount('self');
       S.toast = { text: 'نقطة حفظ! +15 حبر', t: 0 };
-      addInk('magic', 15);
-      spawnRing(cp.x, 400, '#3b82f6', 14, 96);
-      spawnStar(cp.x, 380, '#fbbf24', 10);
-      spawnStar(cp.x - 16, 392, '#60a5fa', 7);
+      for (const id of INK_ORDER) {
+        if (id !== 'self' && inkIsUnlocked(id) && INKS[id].refill !== false) addInk(id, 15);
+      }
+      spawnRing(cp.x, cpY - 62, '#3b82f6', 14, 96);
+      spawnStar(cp.x, cpY - 82, '#fbbf24', 10);
+      spawnStar(cp.x - 16, cpY - 70, '#60a5fa', 7);
       sfx('checkpoint');
     }
   }

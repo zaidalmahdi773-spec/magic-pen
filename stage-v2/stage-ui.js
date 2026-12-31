@@ -106,7 +106,8 @@ function showLevelError(errors) {
 }
 
 function goToLevel(id) {
-  const url = `?level=${id}`;
+  const campaign = typeof CAMPAIGN !== 'undefined' && CAMPAIGN && CAMPAIGN.id ? CAMPAIGN.id : null;
+  const url = `?level=${id}${campaign ? `&campaign=${encodeURIComponent(campaign)}` : ''}`;
   if (typeof location === 'undefined' || !location) return;
   try {
     if (typeof location.assign === 'function') location.assign(url);

@@ -30,6 +30,18 @@ var MANIFEST = Object.freeze({
       starters: Object.freeze(['bridge', 'slash']),
       saveKey: 'magicpen.stageV2.progress.example.v1',
     }),
+    // Demo campaign shell (task 01). Chapters 101-106 (levels/demo1.js through
+    // levels/demo6.js) are added by tasks 05-07. Until then the lists stay
+    // empty on purpose, so the campaign cannot load a missing file.
+    Object.freeze({
+      id: 'demo',
+      title: 'النسخة التجريبية — وادي الحبر',
+      files: Object.freeze([]),
+      levelIds: Object.freeze([]),
+      starters: Object.freeze(['bridge']),
+      saveKey: 'magicpen.demo.v1',
+      specMode: 'demo',
+    }),
   ]),
 });
 

@@ -1,0 +1,2118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>وادي الحبر — كومبو السيف الأكروباتي (بكلتا اليدين)</title>
+  <style>
+    :root {
+      --bg: #120f0d;
+      --surface: #1e1815;
+      --border: #3d332c;
+      --text: #f5ecdc;
+      --muted: #bcae98;
+      --accent: #f59e0b;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px 14px 32px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .beats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: #2e2620; border-color: #6b5848; }
+    button.active {
+      background: var(--accent);
+      color: #140f0c;
+      border-color: var(--accent);
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 470px;
+    }
+
+    @media (max-width: 720px) {
+      canvas { height: 340px; }
+    }
+
+    .controls {
+      padding: 12px 15px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .phase-bar {
+      padding: 10px 15px 13px;
+      border-top: 1px solid var(--border);
+      background: #171210;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .phase-label {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .phase-meta {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>كومبو السيف الأكروباتي — قبضة بكلتا اليدين</h1>
+        <div class="subtitle">نسخة مستقلة خاصة بالسيف فقط · جسد منحوت بحركة ثانوية · 5 ضربات متصلة + ركوع بطولي</div>
+      </div>
+    </header>
+
+    <div class="beats" id="beatBtns">
+      <button type="button" data-u="0.05">1. STANCE</button>
+      <button type="button" data-u="0.18">2. LOW SLIDE</button>
+      <button type="button" data-u="0.34">3. BACKFLIP CUT</button>
+      <button type="button" data-u="0.50">4. AIR THRUST</button>
+      <button type="button" data-u="0.65">5. CYCLONE 360°</button>
+      <button type="button" data-u="0.82">6. METEOR SLAM</button>
+      <button type="button" data-u="0.93">7. HERO KNEEL</button>
+    </div>
+
+    <div class="stage-card">
+      <canvas id="cv" width="1020" height="470"></canvas>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <button type="button" id="btnPlay" class="active">إيقاف مؤقت</button>
+          <button type="button" id="btnSlow">بطيء (0.25×)</button>
+          <button type="button" id="btnOnion" class="active">أطياف الحركة</button>
+        </div>
+        <div class="scrubber-wrap">
+          <span style="color:var(--muted);">الإطار:</span>
+          <input type="range" id="scrubber" min="0" max="1000" value="0" />
+          <span id="timeTxt" style="font-variant-numeric:tabular-nums;min-width:48px;text-align:left;color:var(--muted);">0.00s</span>
+        </div>
+      </div>
+
+      <div class="phase-bar">
+        <div class="phase-label" id="phaseTxt">انطلاق منخفض: تحفّز كامل للجسد</div>
+        <div class="phase-meta">المدة الكاملة: 4.2 ثانية · انقر أي زر أعلاه للقفز مباشرة للوضعية</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+window.Motion = (() => {
+  const M = { smooth: true, cine: true };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // [الأجزاء، تأخير الجزء، نعومة الانتقال] : الورك يقود ثم الجذع ثم الرأس (overlapping action)
+  const GROUPS = [['position hip feet scale bodyRot', 0, .03], ['torso shoulders', .022, .045],
+    ['head', .06, .065], ['hands arms sword', .008, .022], ['glider', .03, .08]];
+  const ANG = /^(angle|bodyRot|frontAngle|rearAngle|handAng|aimAngle)$/, W = [1, 4, 6, 4, 1];
+  function mix(ref, list, key) {
+    if (typeof ref === 'number') {
+      let s = 0;
+      list.forEach((v, i) => s += W[i] * (ANG.test(key) ? wrap(v - ref) : v - ref));
+      return ref + s / 16;
+    }
+    if (ref && typeof ref === 'object') for (const k in ref)
+      if (k !== 'kneeOverride' && list.every(v => v && typeof v[k] === typeof ref[k])) ref[k] = mix(ref[k], list.map(v => v[k]), k);
+    return ref;
+  }
+  M.pose = (key, lt, w, h, D, ik) => {
+    const frame = key(lt, w, h);
+    if (!M.smooth) return frame;
+    const cache = {}, at = t => { t = clamp(t, 0, D - .001); return cache[t.toFixed(3)] || (cache[t.toFixed(3)] = key(t, w, h).pose); };
+    const p = frame.pose;
+    const knee = (q, side, dx) => q.feet[side].kneeOverride || (r => ({ x: r.jx, y: r.jy }))(ik(q.hip.shiftX + dx, q.hip.y, q.feet[side].x, q.feet[side].y, 19, 19, -1));
+    for (const [names, lag, soft] of GROUPS) {
+      const taps = [-1, -.5, 0, .5, 1].map(k => at(lt - lag + k * soft));
+      for (const n of names.split(' ')) if (n in p) p[n] = mix(p[n], taps.map(q => q[n]), n);
+      if (names.includes('feet')) for (const [side, dx] of [['left', -2], ['right', 2]])
+        if (taps.some(q => q.feet[side].kneeOverride)) {
+          const ks = taps.map(q => knee(q, side, dx));
+          p.feet[side].kneeOverride = mix({ ...ks[2] }, ks, 'knee');
+        }
+    }
+    // تمدد مع السرعة وانضغاط مرتد عند الهبوط (squash & stretch)
+    const vy = t => (at(t).position.y - at(t - .03).position.y) / .03;
+    let s = clamp(Math.abs(vy(lt)) / 2800, 0, .13);
+    for (let u = .03; u < .36; u += .03) {
+      const fall = vy(lt - u);
+      if (fall > 260 && Math.abs(vy(lt - u + .03)) < 90) { s -= Math.min(.2, fall / 1500) * Math.exp(-u * 8) * Math.cos((u - .03) * 17); break; }
+    }
+    p.scale.y *= 1 + s; p.scale.x *= 1 - s * .7;
+    // سحب الرأس خلف الجذع + تنفّس أثناء الثبات
+    p.head.tilt += clamp((at(lt - .11).torso.lean - at(lt).torso.lean) * .45, -.22, .22);
+    if (Math.abs(at(lt).position.x - at(lt - .08).position.x) < 1.5) {
+      const b = Math.sin(lt * 3.3);
+      p.hip.y += b * .7; p.shoulders.liftY = (p.shoulders.liftY || 0) + b * .6;
+    }
+    return frame;
+  };
+  // كاميرا تتبع البطل بنعومة وتستبق حركته
+  M.camera = (key, lt, w, h, D, z) => {
+    if (!M.cine) return { x: w / 2, y: h / 2, z };
+    let x = 0, y = 0;
+    const offs = [-.45, -.3, -.15, 0, .12, .24];
+    for (const o of offs) { const p = key(clamp(lt + o, 0, D - .001), w, h).pose; x += p.position.x; y += p.position.y; }
+    const n = offs.length, Z = z * 1.14, mx = w / 2 * (1 - 1 / Z), my = h / 2 * (1 - 1 / Z);
+    return { z: Z, x: w / 2 + clamp((x / n - w / 2) * .5, -mx, mx), y: h / 2 + clamp((y / n - h * .72) * .5 + my * .6, -my, my) };
+  };
+  M.bars = (c, w, h) => { if (M.cine) { c.fillStyle = '#070505'; c.fillRect(0, 0, w, h * .035); c.fillRect(0, h * .965, w, h * .035 + 1); } };
+  M.buttons = after => {
+    for (const [label, k] of [['الكاميرا السينمائية', 'cine'], ['تحسين الحركة', 'smooth']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'active';
+      b.onclick = () => b.classList.toggle('active', M[k] = !M[k]); after.after(b);
+    }
+  };
+  return M;
+})();
+</script>
+  <script>
+window.InkFX = (() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const F = { on: true }, pats = new WeakMap();
+  let prev = 0, t0 = -1e9, power = 0, hold = 0, px = 0, py = 0, audio = null;
+  const rnd = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5; return s - Math.floor(s); };
+  const age = () => (performance.now() - t0) / 1000;
+  const noise = document.createElement('canvas'); noise.width = noise.height = 160;
+  const nx = noise.getContext('2d');
+  for (let i = 0; i < 2600; i++) {
+    nx.fillStyle = `rgba(40,28,18,${rnd(i) * .22})`;
+    nx.fillRect(rnd(i + 1) * 160, rnd(i + 2) * 160, i % 40 ? 1.2 : 7, 1);
+  }
+  function thud(p) {
+    if (!audio) return;
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + .18);
+    g.gain.setValueAtTime(.45 * p, t); g.gain.exponentialRampToValueAtTime(.001, t + .22);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .23);
+    const b = audio.createBuffer(1, audio.sampleRate * .09, audio.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const s = audio.createBufferSource(), v = audio.createGain();
+    s.buffer = b; v.gain.value = .3 * p; s.connect(v).connect(audio.destination); s.start(t);
+  }
+  // يلتقط لحظة الاصطدام (ارتفاع مفاجئ في القيمة)
+  F.sense = (v, x, y, live) => {
+    if (live && F.on && v - prev > .3) {
+      power = Math.min(1, v); t0 = performance.now(); px = x; py = y;
+      hold = t0 + (calm ? 0 : 55 + 65 * power); thud(power);
+    }
+    prev = v;
+  };
+  F.at = (x, y) => { px = x; py = y; };
+  F.frozen = () => F.on && performance.now() < hold;
+  F.punch = () => F.on && !calm ? 1 + .06 * power * Math.exp(-age() * 10) : 1;
+  F.impact = (c, w, h) => {
+    const a = age(); if (!F.on || a > .45) return;
+    c.save(); c.translate(px, py);
+    if (a < .05 && !calm) { c.fillStyle = `rgba(255,246,224,${.55 * power})`; c.fillRect(-px, -py, w, h); }
+    c.strokeStyle = `rgba(14,10,8,${(1 - a / .45) * .8})`;
+    c.lineWidth = 7 * (1 - a / .45); c.beginPath(); c.arc(0, 0, 14 + Math.sqrt(a) * 110 * power, 0, 7); c.stroke();
+    c.fillStyle = '#0c0a09';
+    for (let i = 0; i < 18; i++) {
+      const r = rnd(i + 5) * 6.28, q = 45 + rnd(i) * 45 + a * 320, len = (60 + rnd(i + 9) * 90) * Math.max(0, 1 - a / .25);
+      if (!len) break;
+      c.save(); c.rotate(r); c.beginPath(); c.moveTo(q, 0); c.lineTo(q + len, -3); c.lineTo(q + len, 3); c.fill(); c.restore();
+    }
+    c.restore();
+  };
+  const KIND = { motes: ['#fff1c9', -8, 12], leaves: ['#1d2b22', 22, -26], fireflies: ['#d9ff8a', -6, 6],
+    embers: ['#ff9a3c', -34, 10], pages: ['#f6ead0', 14, -18], bubbles: ['#bff4ff', -28, 3], sand: ['#f3d59a', 8, -90], snow: ['#e8fbff', 20, -8] };
+  F.atmos = (c, w, h, t, kind = 'motes', grass = false) => {
+    if (!F.on) return;
+    const [col, vy, vx] = KIND[kind] || KIND.motes, wrap = (v, m) => ((v % m) + m) % m;
+    c.save();
+    // أشعة ضوء
+    c.globalCompositeOperation = 'soft-light'; c.fillStyle = '#ffe9b8';
+    for (let i = 0; i < 3; i++) {
+      const x = w * (.3 + i * .24) + Math.sin(t * .4 + i * 2) * 22;
+      c.globalAlpha = .3 + .12 * Math.sin(t * .9 + i);
+      c.beginPath(); c.moveTo(x, -10); c.lineTo(x + 45 + i * 14, -10); c.lineTo(x - w * .14, h); c.lineTo(x - w * .28, h); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = col;
+    for (let i = 0; i < 46; i++) {
+      const z = .35 + rnd(i) * .95, x = wrap(rnd(i + 50) * w + t * vx * z + Math.sin(t + i) * 9, w), y = wrap(rnd(i + 90) * h + t * vy * z, h);
+      const flat = kind === 'leaves' || kind === 'pages';
+      c.globalAlpha = (.25 + .5 * rnd(i + 7)) * (kind === 'fireflies' ? .5 + .5 * Math.sin(t * 3 + i) : 1);
+      c.shadowColor = col; c.shadowBlur = kind === 'embers' || kind === 'fireflies' ? 9 : 0;
+      c.beginPath(); c.ellipse(x, y, z * (flat ? 4.5 : 2), z * (flat ? 1.8 : 2), flat ? t * 1.6 + i : 0, 0, 7); c.fill();
+    }
+    c.shadowBlur = 0; c.globalAlpha = 1;
+    if (grass) {
+      c.fillStyle = '#0c0a09';
+      for (let i = 0; i < 70; i++) {
+        const x = i / 69 * w, edge = Math.abs(i / 69 - .5) * 2, tall = 8 + rnd(i) * 14 + edge ** 4 * 58;
+        const sway = Math.sin(t * 1.7 + i * .35) * tall * .18;
+        c.beginPath(); c.moveTo(x - 4, h); c.quadraticCurveTo(x, h - tall * .6, x + sway, h - tall); c.quadraticCurveTo(x + 3, h - tall * .5, x + 5, h); c.fill();
+      }
+    }
+    // تدرّج لوني سينمائي وتعتيم الأطراف وملمس الورق
+    const v = c.createRadialGradient(w / 2, h * .46, h * .3, w / 2, h / 2, w * .7);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(14,9,20,.3)');
+    c.fillStyle = v; c.fillRect(0, 0, w, h);
+    if (!pats.has(c)) pats.set(c, c.createPattern(noise, 'repeat'));
+    c.restore();
+  };
+  F.buttons = (after, sound) => {
+    const mk = (label, on, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.classList.toggle('active', on); b.onclick = () => b.classList.toggle('active', fn()); after.after(b);
+    };
+    if (sound) mk('صوت الضربات', false, () => { if (audio) { audio.close(); audio = null; } else audio = new AudioContext(); return !!audio; });
+    mk('التأثيرات السينمائية', true, () => (F.on = !F.on));
+  };
+  return F;
+})();
+</script>
+  <script>
+    (function () {
+      const DURATION = 4.8;
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnSlow = document.getElementById('btnSlow');
+      const btnOnion = document.getElementById('btnOnion');
+      const scrubber = document.getElementById('scrubber');
+      const timeTxt = document.getElementById('timeTxt');
+      const phaseTxt = document.getElementById('phaseTxt');
+
+      let playing = true;
+      let slowMo = false;
+      let onion = true;
+      let time = 0;
+      let lastTs = null;
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      //Unified easing toolkit (each motion type uses a dedicated curve)
+      const Easing = {
+        linear: (t) => clamp(t, 0, 1),
+        // انطلاق سريع (explosive launch)
+        burst: (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4),
+        // تسارع تدريجي (gradual acceleration / gravity fall)
+        accel: (t) => Math.pow(clamp(t, 0, 1), 2.2),
+        // تباطؤ طبيعي (natural deceleration / settle)
+        decel: (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3),
+        // منحنى انسيابي متماثل للانتقالات المعلّقة
+        smooth: (t) => {
+          const k = clamp(t, 0, 1);
+          return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        },
+        // توقف قصير (brief impact / pose hold window mapped 0..1)
+        hold: (t, start, end) => {
+          if (t <= start) return 0;
+          if (t >= end) return 1;
+          return 0.5;
+        },
+        // استمرار الحركة بعد نقطة الاصطدام (overshoot & settle)
+        followThrough: (t, overshoot) => {
+          const k = clamp(t, 0, 1);
+          const s = overshoot === undefined ? 1.25 : overshoot;
+          return 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
+        }
+      };
+
+      function tween(a, b, t, curve) {
+        return lerp(a, b, (curve || Easing.decel)(t));
+      }
+
+      function solveIK(sx, sy, tx, ty, l1, l2, bendDir) {
+        let dx = tx - sx, dy = ty - sy;
+        let d = Math.hypot(dx, dy) || 0.001;
+        const maxD = Math.max(0.001, l1 + l2 - 0.1);
+        const minD = Math.max(0.001, Math.abs(l1 - l2) + 0.1);
+        if (d > maxD) { dx = (dx / d) * maxD; dy = (dy / d) * maxD; d = maxD; }
+        if (d < minD) { dx = (dx / d) * minD; dy = (dy / d) * minD; d = minD; }
+        const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+        const xm = sx + (a * dx) / d;
+        const ym = sy + (a * dy) / d;
+        const jx = xm + ((bendDir || 1) * (-dy * h)) / d;
+        const jy = ym + ((bendDir || 1) * (dx * h)) / d;
+        return { jx, jy, ex: sx + dx, ey: sy + dy };
+      }
+
+      function solveLimbWithOverride(sx, sy, tx, ty, l1, l2, bendDir, jointOverride) {
+        if (jointOverride) {
+          return { jx: jointOverride.x, jy: jointOverride.y, ex: tx, ey: ty };
+        }
+        return solveIK(sx, sy, tx, ty, l1, l2, bendDir);
+      }
+
+      function drawTaperedSeg(x1, y1, x2, y2, r1, r2, fill, rim) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
+        ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
+        ctx.arc(x2, y2, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx), false);
+        ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+        ctx.arc(x1, y1, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx), false);
+        ctx.closePath();
+        ctx.fill();
+        if (rim) {
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x1 + nx * r1 * 0.85, y1 + ny * r1 * 0.85);
+          ctx.lineTo(x2 + nx * r2 * 0.85, y2 + ny * r2 * 0.85);
+          ctx.stroke();
+        }
+      }
+
+      function drawBackdrop(w, h, groundY) {
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#f3e7ce');
+        sky.addColorStop(0.56, '#d9c39e');
+        sky.addColorStop(1, '#7c6248');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle manuscript ruled lines
+        ctx.strokeStyle = 'rgba(110,82,48,0.08)';
+        ctx.lineWidth = 1;
+        for (let y = 34; y < groundY; y += 30) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Distant silhouette hills
+        ctx.fillStyle = 'rgba(92, 70, 50, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        for (let x = 0; x <= w; x += 60) {
+          ctx.lineTo(x, groundY - 46 - Math.sin(x * 0.008) * 26 - Math.cos(x * 0.017) * 12);
+        }
+        ctx.lineTo(w, groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ground stone slab
+        const gg = ctx.createLinearGradient(0, groundY, 0, h);
+        gg.addColorStop(0, '#3e2d22');
+        gg.addColorStop(0.24, '#241a14');
+        gg.addColorStop(1, '#120d0a');
+        ctx.fillStyle = gg;
+        ctx.fillRect(-100, groundY, w + 200, h - groundY + 120);
+
+        ctx.strokeStyle = '#d9a45b';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(-100, groundY); ctx.lineTo(w + 100, groundY); ctx.stroke();
+      }
+
+      function drawTargetDummy(tx, y, hit, knockX, dizzy, animTime) {
+        ctx.save();
+        ctx.translate(tx + knockX, y);
+        const tilt = hit > 0 ? Math.min(0.45, hit * 0.38) : (dizzy ? Math.sin(animTime * 8) * 0.14 : 0);
+        ctx.rotate(tilt);
+
+        const bodyCol = hit > 0.35 ? '#fff3d1' : '#3a2c25';
+        ctx.strokeStyle = '#140f0c';
+        ctx.lineWidth = 2.2;
+
+        // Post
+        ctx.fillStyle = '#5c3c22';
+        ctx.fillRect(-6, -46, 12, 46);
+        ctx.strokeRect(-6, -46, 12, 46);
+
+        // Armored torso
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.moveTo(-18, -68); ctx.lineTo(18, -68); ctx.lineTo(13, -32); ctx.lineTo(-13, -32);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Shoulders
+        ctx.fillStyle = '#8b5e34';
+        ctx.fillRect(-25, -66, 50, 9);
+        ctx.strokeRect(-25, -66, 50, 9);
+
+        // Head
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath(); ctx.arc(0, -80, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        if (dizzy) {
+          ctx.strokeStyle = '#ff9e2c';
+          ctx.lineWidth = 1.9;
+          for (let i = 0; i < 3; i++) {
+            const a = animTime * 6.5 + i * 2.09;
+            ctx.beginPath(); ctx.arc(Math.cos(a) * 15, -98 + Math.sin(a) * 4, 2.2, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function inkHash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function drawInkSplatter(cx, cy, age, count, spread, seed, dirAngle, coneWidth) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        const fade = Math.pow(1 - age, 0.9);
+        const useCone = typeof dirAngle === 'number';
+        const cone = coneWidth || Math.PI * 0.9;
+        for (let i = 0; i < count; i++) {
+          const h1 = inkHash(seed + i * 3.17);
+          const h2 = inkHash(seed + i * 7.31 + 11.4);
+          const h3 = inkHash(seed + i * 13.7 + 5.2);
+          const ang = useCone ? dirAngle + (h1 - 0.5) * cone : h1 * Math.PI * 2;
+          const spd = 0.45 + h2 * 0.85;
+          const dist = spread * spd * (0.14 + Math.pow(age, 0.65) * 0.92);
+          const grav = age * age * 38 * (0.55 + h3 * 0.7);
+          const px = cx + Math.cos(ang) * dist;
+          const py = cy + Math.sin(ang) * dist + grav;
+          // Delicate sumi-e flecks (smaller, sharper, more varied)
+          const r = (0.95 + h3 * 2.55) * (1 - age * 0.42);
+          ctx.globalAlpha = fade * (0.58 + h2 * 0.36);
+          ctx.fillStyle = h1 > 0.25 ? '#0c0a09' : '#241e1a';
+          ctx.beginPath();
+          ctx.ellipse(px, py, Math.max(0.7, r * (1.35 + spd * 0.65)), Math.max(0.55, r * 0.62), ang, 0, Math.PI * 2);
+          ctx.fill();
+          if (h2 > 0.66 && age < 0.68) {
+            ctx.strokeStyle = '#0c0a09';
+            ctx.lineWidth = Math.max(0.6, r * 0.34);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(px - Math.cos(ang) * (r * 2.8), py - Math.sin(ang) * (r * 2.8));
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawDust(x, y, age, dir, col) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        ctx.globalAlpha = (1 - age) * 0.58;
+        ctx.fillStyle = col || '#14100e';
+        for (let i = 0; i < 5; i++) {
+          const sx = x + (i - 2) * 9 + dir * age * 32;
+          const sy = y - age * (11 + i * 4) - 2.5;
+          const r = (3.4 + i * 1.25) * (1 - age * 0.38);
+          ctx.beginPath(); ctx.ellipse(sx, sy, Math.max(0.8, r * 1.35), Math.max(0.6, r * 0.68), 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        drawInkSplatter(x, y - 5, age, 8, 58, 41 + dir * 13, dir >= 0 ? -0.45 : Math.PI + 0.45, 1.25);
+      }
+
+      function drawSparks(x, y, age, count, color) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        ctx.globalAlpha = (1 - age) * 0.9;
+        ctx.strokeStyle = color || '#0c0a09';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < count; i++) {
+          const h = inkHash(97 + i * 4.7);
+          const a = (i / count) * Math.PI * 2 + (h - 0.5) * 0.35;
+          const r1 = 6 + age * (36 + h * 18);
+          const r2 = r1 + (13 + h * 10) * (1 - age * 0.45);
+          ctx.lineWidth = (1.1 + h * 1.4) * (1 - age * 0.48);
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+          ctx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawInkSplatter(x, y, age, Math.max(6, Math.round(count * 0.7)), 68, 211);
+      }
+
+      // True tapered Japanese sumi-e brush arc (razor-sharp ends, slender body, dry-brush hairline)
+      function drawSmearArc(cx, cy, r, a1, a2, maxThick, color, alpha, ccw) {
+        const steps = 22;
+        const dir = ccw ? -1 : 1;
+        const span = ccw ? (a1 - a2) : (a2 - a1);
+        if (span <= 0.02) return;
+        const al = alpha === undefined ? 0.92 : alpha;
+
+        ctx.save();
+        // Main tapered ink brush polygon
+        ctx.fillStyle = color || '#0c0a09';
+        ctx.globalAlpha = al;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const ang = a1 + dir * span * t;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78) * (0.28 + 0.72 * Math.sin(t * Math.PI * 0.85));
+          const px = cx + Math.cos(ang) * (r + w * 0.55);
+          const py = cy + Math.sin(ang) * (r + w * 0.55);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const ang = a1 + dir * span * t;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78) * (0.28 + 0.72 * Math.sin(t * Math.PI * 0.85));
+          const px = cx + Math.cos(ang) * (r - w * 0.45);
+          const py = cy + Math.sin(ang) * (r - w * 0.45);
+          ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Slender dry-brush companion hairline (kasure feel)
+        ctx.strokeStyle = '#1f1916';
+        ctx.globalAlpha = al * 0.55;
+        ctx.lineWidth = Math.max(0.9, maxThick * 0.14);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + maxThick * 0.65 + 2.5, a1 + dir * span * 0.08, a2 - dir * span * 0.06, Boolean(ccw));
+        ctx.stroke();
+
+        // Inner dry-brush whisker
+        ctx.globalAlpha = al * 0.36;
+        ctx.lineWidth = Math.max(0.75, maxThick * 0.1);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r - maxThick * 0.65 - 2.2, a1 + dir * span * 0.2, a2 - dir * span * 0.12, Boolean(ccw));
+        ctx.stroke();
+
+        // Crisp ink flecks flung tangentially off the brush
+        ctx.globalAlpha = al * 0.82;
+        ctx.fillStyle = '#0c0a09';
+        for (let i = 0; i < 6; i++) {
+          const t = 0.25 + (i / 6) * 0.72;
+          const h = inkHash(r * 1.3 + i * 6.7);
+          const ang = a1 + dir * span * t;
+          const dr = r + (h - 0.15) * (maxThick * 1.35 + 10);
+          const rad = 0.9 + h * 1.9;
+          ctx.beginPath();
+          ctx.ellipse(cx + Math.cos(ang) * dr, cy + Math.sin(ang) * dr, rad * 1.75, rad * 0.55, ang + Math.PI * 0.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Tapered Japanese sumi-e thrust stroke
+      function drawCalligraphyLine(x1, y1, x2, y2, maxThick, alpha) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 4) return;
+        const nx = -dy / len, ny = dx / len;
+        const steps = 16;
+        ctx.save();
+        ctx.fillStyle = '#0c0a09';
+        ctx.globalAlpha = alpha === undefined ? 0.92 : alpha;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.72) * (0.25 + 0.75 * t);
+          const px = x1 + dx * t + nx * w * 0.5;
+          const py = y1 + dy * t + ny * w * 0.5;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.72) * (0.25 + 0.75 * t);
+          const px = x1 + dx * t - nx * w * 0.5;
+          const py = y1 + dy * t - ny * w * 0.5;
+          ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Companion dry-brush speed whiskers
+        ctx.strokeStyle = '#1c1714';
+        ctx.globalAlpha = (alpha === undefined ? 0.92 : alpha) * 0.5;
+        ctx.lineWidth = 1.05;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1 + dx * 0.12 + nx * (maxThick + 3), y1 + dy * 0.12 + ny * (maxThick + 3));
+        ctx.lineTo(x1 + dx * 0.94 + nx * (maxThick * 0.6 + 2), y1 + dy * 0.94 + ny * (maxThick * 0.6 + 2));
+        ctx.moveTo(x1 + dx * 0.24 - nx * (maxThick + 2.5), y1 + dy * 0.24 - ny * (maxThick + 2.5));
+        ctx.lineTo(x1 + dx * 0.88 - nx * (maxThick * 0.5 + 1.5), y1 + dy * 0.88 - ny * (maxThick * 0.5 + 1.5));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function weaponSword(hx, hy, ang) {
+        ctx.save();
+        ctx.translate(hx, hy);
+        ctx.rotate(ang);
+        // Two-handed grip + pommel
+        ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 5.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(5, 0); ctx.stroke();
+        ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#1f1814'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(-20, 0, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Crossguard
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 4.6;
+        ctx.beginPath(); ctx.moveTo(5, -11); ctx.lineTo(5, 11); ctx.stroke();
+        // Glowing blade
+        ctx.shadowColor = '#ff9e2c'; ctx.shadowBlur = 14;
+        ctx.fillStyle = '#fff6db'; ctx.strokeStyle = '#1f1814'; ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(6, -5); ctx.lineTo(68, -2.6); ctx.lineTo(82, 0); ctx.lineTo(68, 4.4); ctx.lineTo(6, 5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(64, 0); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawHeroFromPose(pose, opts) {
+        const o = opts || {};
+        const x = pose.position.x + (o.offsetX || 0);
+        const y = pose.position.y + (o.offsetY || 0);
+        const groundY = pose.meta.groundY;
+        const facing = pose.facing;
+        const hipX = pose.hip.shiftX || 0;
+        const hipY = pose.hip.y;
+        const lean = pose.torso.lean + (pose.torso.chestLag || 0);
+        const shoulderLiftY = (pose.shoulders && pose.shoulders.liftY) || 0;
+        const shoulderRecoil = (pose.shoulders && pose.shoulders.recoil) || 0;
+        const shoulderTwist = (pose.shoulders && pose.shoulders.twist) || 0;
+        const headTilt = pose.head.tilt;
+        const sqX = pose.scale.x;
+        const sqY = pose.scale.y;
+        const footL = pose.feet.left;
+        const footR = pose.feet.right;
+        const handAng = pose.hands.front.angle;
+        const handDist = pose.hands.front.distance;
+        const rearOffset = pose.hands.rearOffset;
+        const swordAng = pose.sword.angle;
+        const elbowBendF = (pose.arms && pose.arms.elbowBendFront) || 1;
+        const elbowBendR = (pose.arms && pose.arms.elbowBendRear) || 1;
+        const scarfPhase = pose.scarfPhase + (o.scarfOffset || 0);
+        const speedX = pose.speedX;
+        const bodyRot = pose.bodyRot;
+        const alpha = o.alpha === undefined ? 1 : o.alpha;
+        const trailCol = o.trailCol || null;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (!trailCol) {
+          const sh = clamp(1 - Math.max(0, groundY - y) / 210, 0.28, 1);
+          ctx.fillStyle = 'rgba(20,14,10,0.34)';
+          ctx.beginPath(); ctx.ellipse(x, groundY, 24 * sh, 5.5 * sh, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.translate(x, y);
+        if (bodyRot) {
+          ctx.translate(0, hipY);
+          ctx.rotate(bodyRot);
+          ctx.translate(0, -hipY);
+        }
+        ctx.scale((facing || 1) * (sqX || 1), sqY || 1);
+
+        const isTrail = Boolean(trailCol);
+        const inkFront = trailCol || '#1b1614';
+        const inkBack = trailCol || '#100d0c';
+        const cloakCol = trailCol || '#1e3a5f';
+        const scarfCol = trailCol || '#2563eb';
+        const scarfHi = trailCol || '#60a5fa';
+        const rimWarm = isTrail ? null : 'rgba(255, 224, 165, 0.52)';
+        const rimSoft = isTrail ? null : 'rgba(190, 220, 255, 0.34)';
+
+        const neckX = hipX + Math.sin(lean) * 30;
+        const neckY = hipY - Math.cos(lean) * 30;
+        const headX = neckX + Math.sin(headTilt) * 13;
+        const headY = neckY - Math.cos(headTilt) * 13;
+        const sec = pose.secondary || { dragX: 0, dragY: 0, whip: 0, flare: 0 };
+        const vyLag = clamp((groundY - y) * 0.14 + sec.dragY, -18, 24);
+        const drag = clamp((speedX || 0) * 0.055 + sec.dragX + sec.flare * 0.6, -22, 42);
+        const whip = sec.whip || 0;
+
+        // Coat tails (momentum + whip + flare)
+        ctx.fillStyle = cloakCol;
+        ctx.beginPath();
+        ctx.moveTo(hipX - 5, hipY - 2);
+        ctx.quadraticCurveTo(-16 - drag * 0.55 + whip * 0.35, hipY + 12 + Math.sin(scarfPhase - 1.2) * (2.5 + Math.abs(sec.dragX) * 0.08) - vyLag * 0.45, -26 - drag * 0.88 + whip * 0.75, hipY + 26 + Math.cos(scarfPhase - 1.8) * (3 + Math.abs(sec.dragX) * 0.12) - vyLag * 0.72);
+        ctx.quadraticCurveTo(-10 - drag * 0.35 + whip * 0.25, hipY + 20 + Math.sin(scarfPhase - 0.8) * 2.5, hipX + 6, hipY + 3);
+        ctx.closePath();
+        ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.32)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Back leg (supports direct kneeOverride for slide/kneel)
+        const ikL = solveLimbWithOverride(hipX - 2, hipY, footL.x, footL.y, 19, 19, -1, footL.kneeOverride);
+        drawTaperedSeg(hipX - 2, hipY, ikL.jx, ikL.jy, 5.2, 3.8, inkBack, null);
+        drawTaperedSeg(ikL.jx, ikL.jy, ikL.ex, ikL.ey, 3.8, 2.7, inkBack, null);
+        ctx.fillStyle = inkBack;
+        ctx.beginPath();
+        ctx.moveTo(ikL.ex - 2, ikL.ey - 2.5);
+        ctx.lineTo(ikL.ex + 7.5, ikL.ey + 1);
+        ctx.lineTo(ikL.ex - 3, ikL.ey + 2.2);
+        ctx.closePath(); ctx.fill();
+
+        // Scarf ribbon (velocity drag + decel whip + jump lag + spin flare)
+        ctx.fillStyle = scarfCol;
+        const scPts = [{ x: neckX - 2, y: neckY + 2 }];
+        const waveAmp = 1.4 + clamp(Math.abs(drag) * 0.06 + Math.abs(vyLag) * 0.08 + sec.flare * 0.14, 0, 2.2);
+        for (let i = 1; i <= 5; i++) {
+          const segT = i / 5;
+          scPts.push({
+            x: neckX - i * (8.6 + drag * 0.22) + whip * segT * 1.15,
+            y: neckY + 3 + Math.sin(scarfPhase - i * 0.85) * (waveAmp + i * (0.9 + sec.flare * 0.08)) + i * 1.4 - vyLag * (i * 0.15)
+          });
+        }
+        ctx.beginPath();
+        ctx.moveTo(scPts[0].x, scPts[0].y - 3.6);
+        for (let i = 1; i < scPts.length; i++) ctx.lineTo(scPts[i].x, scPts[i].y - Math.max(0.8, 4.2 - i * 0.65));
+        for (let i = scPts.length - 1; i >= 0; i--) ctx.lineTo(scPts[i].x, scPts[i].y + Math.max(0.8, 4.2 - i * 0.65));
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = scarfHi; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(scPts[0].x, scPts[0].y - 2.6);
+          for (let i = 1; i < scPts.length; i++) ctx.lineTo(scPts[i].x, scPts[i].y - Math.max(0.6, 3.2 - i * 0.52));
+          ctx.stroke();
+        }
+
+        // Torso
+        const perpX = Math.cos(lean), perpY = Math.sin(lean);
+        ctx.fillStyle = inkFront;
+        ctx.beginPath();
+        ctx.moveTo(neckX - perpX * 8.5, neckY - perpY * 8.5);
+        ctx.lineTo(neckX + perpX * 9.2, neckY + perpY * 9.2);
+        ctx.lineTo(hipX + perpX * 5.8, hipY + perpY * 5.8);
+        ctx.lineTo(hipX - perpX * 5.6, hipY - perpY * 5.6);
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = rimWarm; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(neckX + perpX * 8.8, neckY + perpY * 8.8); ctx.lineTo(hipX + perpX * 5.6, hipY + perpY * 5.6); ctx.stroke();
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(hipX - perpX * 6, hipY - perpY * 6 - 1); ctx.lineTo(hipX + perpX * 6.2, hipY + perpY * 6.2 - 1); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(hipX + perpX * 2.5, hipY + perpY * 2.5 - 1, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Front leg (supports direct kneeOverride for slide/kneel)
+        const ikR = solveLimbWithOverride(hipX + 2, hipY, footR.x, footR.y, 19, 19, -1, footR.kneeOverride);
+        drawTaperedSeg(hipX + 2, hipY, ikR.jx, ikR.jy, 5.6, 4.0, inkFront, rimWarm);
+        drawTaperedSeg(ikR.jx, ikR.jy, ikR.ex, ikR.ey, 4.0, 2.8, inkFront, rimWarm);
+        ctx.fillStyle = inkFront;
+        ctx.beginPath();
+        ctx.moveTo(ikR.ex - 2.2, ikR.ey - 2.6);
+        ctx.lineTo(ikR.ex + 8.6, ikR.ey + 1);
+        ctx.lineTo(ikR.ex - 3, ikR.ey + 2.4);
+        ctx.closePath(); ctx.fill();
+
+        // Shoulders & two-handed IK (absorbs swing recoil + keeps hands strictly locked on hilt)
+        const shX = neckX + perpX * (4 + shoulderTwist) - Math.sin(lean) * 4 + shoulderRecoil;
+        const shY = neckY + perpY * (4 + shoulderTwist) + Math.cos(lean) * 4 + shoulderLiftY;
+        const rearShX = shX - perpX * (6 + shoulderTwist * 0.4);
+        const rearShY = shY + 1;
+        const hd = handDist === undefined ? 24 : handDist;
+        const tx = shX + Math.cos(handAng) * hd;
+        const ty = shY + Math.sin(handAng) * hd;
+        const ikA = solveIK(shX, shY, tx, ty, 15, 14, elbowBendF);
+        // Locked fixed distance along sword axis so hands NEVER separate from hilt
+        const backGripX = ikA.ex - Math.cos(swordAng) * rearOffset;
+        const backGripY = ikA.ey - Math.sin(swordAng) * rearOffset;
+
+        // Back arm gripping rear hilt
+        const ikB = solveIK(rearShX, rearShY, backGripX, backGripY, 15, 14, elbowBendR);
+        drawTaperedSeg(rearShX, rearShY, ikB.jx, ikB.jy, 4.2, 3.1, inkBack, null);
+        drawTaperedSeg(ikB.jx, ikB.jy, ikB.ex, ikB.ey, 3.1, 2.4, inkBack, null);
+
+        // Head + hood + glowing eye
+        ctx.fillStyle = inkFront;
+        ctx.beginPath(); ctx.arc(headX, headY, 10.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(headX - 3, headY - 9.5);
+        ctx.quadraticCurveTo(headX - 15 - drag * 0.16, headY - 6 + Math.sin(scarfPhase) * 2.5, headX - 13, headY + 4);
+        ctx.lineTo(headX - 2, headY + 6);
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = scarfCol; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(neckX, neckY + 2, 7.2, -0.35, Math.PI + 0.35); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 228, 175, 0.9)'; ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.arc(headX, headY, 10.5, -0.95, 0.68); ctx.stroke();
+          const eyeSquint = (speedX || 0) > 220 ? 0.58 : 0.92;
+          ctx.save(); ctx.translate(headX + 4.8, headY - 1.2); ctx.scale(1.15, eyeSquint);
+          ctx.fillStyle = '#fff8e0';
+          ctx.beginPath(); ctx.arc(0, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Sword between front & back hands (clip cleanly at groundY when planted in earth)
+        if (!isTrail) {
+          if (pose.sword && pose.sword.planted) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(-200, -240, 400, 240 - (y - groundY) + 2);
+            ctx.clip();
+            weaponSword(ikA.ex, ikA.ey, swordAng);
+            ctx.restore();
+            // Subtle earth notch right where blade enters the ground
+            const tipAtGroundX = ikA.ex + (Math.cos(swordAng) / Math.max(0.2, Math.sin(swordAng))) * (-ikA.ey);
+            ctx.fillStyle = 'rgba(20, 14, 10, 0.72)';
+            ctx.beginPath(); ctx.ellipse(tipAtGroundX, 0, 7, 2.1, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 194, 71, 0.55)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(tipAtGroundX - 6, 0); ctx.lineTo(tipAtGroundX + 6, 0); ctx.stroke();
+          } else {
+            weaponSword(ikA.ex, ikA.ey, swordAng);
+          }
+        }
+
+        // Front arm + shoulder pad
+        drawTaperedSeg(shX, shY, ikA.jx, ikA.jy, 4.6, 3.4, inkFront, rimWarm);
+        drawTaperedSeg(ikA.jx, ikA.jy, ikA.ex, ikA.ey, 3.4, 2.6, inkFront, rimSoft);
+        if (!isTrail) {
+          ctx.fillStyle = '#332924'; ctx.strokeStyle = rimWarm; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(shX, shY, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f3dfc0'; ctx.strokeStyle = '#151210'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(backGripX, backGripY, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ikA.ex, ikA.ey, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // Unified pose builder (deterministic from time lt — zero frame-to-frame accumulation)
+      function createPose(groundY) {
+        return {
+          position: { x: 0, y: groundY },
+          hip: { y: -34, shiftX: 0 },
+          torso: { lean: 0.14, chestLag: 0 },
+          shoulders: { twist: 0, liftY: 0, recoil: 0 },
+          bodyRot: 0,
+          head: { tilt: 0.161, counterTilt: 0 },
+          feet: { left: { x: -12, y: 0, kneeOverride: null }, right: { x: 12, y: 0, kneeOverride: null } },
+          hands: { front: { angle: -0.55, distance: 22 }, rearOffset: 11 },
+          arms: { frontAngle: -0.55, rearAngle: -0.55, elbowBendFront: 1, elbowBendRear: 1 },
+          sword: { angle: -0.55, angleOverride: null, gripSpan: 23, planted: false },
+          centerOfMass: { xOffset: 0, momentumLag: 0 },
+          scale: { x: 1, y: 1 },
+          speedX: 0,
+          facing: 1,
+          scarfPhase: 0,
+          secondary: { dragX: 0, dragY: 0, whip: 0, flare: 0 },
+          meta: { u: 0, groundY, phase: '', poseTag: '', comboCount: 0, comboPop: 0 }
+        };
+      }
+
+      // Pure animation computation: returns { pose, enemy, camera, lt }
+      function computeRawPose(lt, w, h) {
+        return Motion.pose(computeKeyPose, lt, w, h, DURATION, solveIK);
+      }
+
+      function computeKeyPose(lt, w, h) {
+        const groundY = h * 0.77;
+        const u = ((lt % DURATION) + DURATION) % DURATION / DURATION;
+        const tx = w * 0.62;
+        const startX = tx - 165;
+        const coilX = tx - 180;
+        const slideEndX = tx - 94;
+        const flipApexX = tx - 108;
+        const flipEndX = tx - 118;
+        const skewerEndX = tx - 72;
+        const spinEndX = tx - 86;
+        const vaultX = tx - 94;
+        const slamX = tx - 78;
+        const breath = Math.sin(lt * 6.5);
+
+        const pose = createPose(groundY);
+        pose.position.x = startX;
+        pose.scarfPhase = lt * 11;
+        pose.meta.u = u;
+
+        const enemy = { x: tx, hit: 0, knockX: 0, liftY: 0, dizzy: false };
+        const camera = { shakeX: 0, shakeY: 0, zoom: 1 };
+
+        if (u < 0.11) {
+          // 1. STANCE — gradual coil into spring-loaded launch
+          const k = u / 0.11;
+          pose.meta.phase = 'انطلاق منخفض: تحفّز كامل للجسد';
+          pose.meta.poseTag = 'STANCE';
+          pose.position.x = tween(startX, coilX, k, Easing.smooth);
+          pose.torso.lean = tween(0.14 + breath * 0.03, 0.52, k, Easing.accel);
+          pose.hands.front.angle = tween(-0.55 + breath * 0.05, -2.35, k, Easing.smooth);
+          pose.hands.front.distance = tween(22, 19, k, Easing.decel);
+          pose.hip.y = tween(-34 + breath * 2, -22, k, Easing.accel);
+          pose.scale.x = tween(1, 1.04, k, Easing.smooth);
+          pose.scale.y = tween(1, 0.96, k, Easing.smooth);
+          pose.feet.left = { x: tween(-12, -26, k, Easing.decel), y: 0 };
+          pose.feet.right = { x: tween(12, 14, k, Easing.decel), y: 0 };
+        } else if (u < 0.25) {
+          // 2. LOW SLIDE — 5 articulated sub-phases (readable at 0.25×):
+          //    Anticipation [0..0.18] -> Push-off [0.18..0.38] -> Slide [0.38..0.62]
+          //    -> Sword Cut [0.62..0.80] -> Follow-through [0.80..1.00]
+          const k = (u - 0.11) / 0.14;
+          pose.meta.poseTag = 'LOW SLIDE';
+          pose.scale.x = 1.04;
+          pose.scale.y = 0.96;
+
+          if (k < 0.18) {
+            // 2a. Anticipation: weight drops onto back foot, knees bend, sword coils back
+            const sk = k / 0.18;
+            pose.meta.phase = 'LOW SLIDE (1/5 — استعداد): نقل الوزن للخلف وثني الركبتين';
+            pose.position.x = coilX;
+            pose.speedX = 40;
+            pose.hip.shiftX = tween(0, -5, sk, Easing.decel);
+            pose.hip.y = tween(-22, -20, sk, Easing.smooth);
+            pose.torso.lean = tween(0.52, 0.58, sk, Easing.accel);
+            pose.torso.chestLag = -0.05 * sk;
+            pose.shoulders.twist = tween(0, -2.4, sk, Easing.decel);
+            pose.shoulders.recoil = tween(0, -2.2, sk, Easing.decel);
+            pose.bodyRot = 0;
+            pose.head.counterTilt = 0.08 * sk;
+            pose.hands.front.angle = tween(-2.35, -2.78, sk, Easing.decel);
+            pose.hands.front.distance = tween(19, 17, sk, Easing.decel);
+            // Grounded feet (no unwanted foot slide during anticipation)
+            pose.feet.left = { x: -26, y: 0, kneeOverride: { x: -18, y: -11 } };
+            pose.feet.right = { x: 14, y: 0, kneeOverride: { x: 15, y: -10 } };
+          } else if (k < 0.38) {
+            // 2b. Push-off: back foot drives body forward, rear heel lifts & leg extends
+            const sk = (k - 0.18) / 0.20;
+            const drive = Easing.accel(sk);
+            pose.meta.phase = 'LOW SLIDE (2/5 — دفع): اندفاع من الساق الخلفية وخفض المركز';
+            pose.position.x = lerp(coilX, coilX + 26, drive);
+            pose.speedX = lerp(80, 440, drive);
+            pose.hip.shiftX = tween(-5, 2, sk, Easing.burst);
+            pose.hip.y = tween(-20, -15.5, sk, Easing.accel);
+            pose.torso.lean = tween(0.58, 0.44, sk, Easing.decel);
+            pose.torso.chestLag = tween(-0.05, 0.10, sk, Easing.decel);
+            pose.shoulders.twist = tween(-2.4, -1.2, sk, Easing.decel);
+            pose.shoulders.recoil = tween(-2.2, -1.5, sk, Easing.decel);
+            pose.bodyRot = tween(0, -0.05, sk, Easing.decel);
+            pose.head.counterTilt = tween(0.08, 0.18, sk, Easing.decel);
+            pose.hands.front.angle = tween(-2.78, -3.85, sk, Easing.accel);
+            pose.hands.front.distance = tween(17, 19, sk, Easing.decel);
+            // Rear leg extends behind as heel lifts; front leg steps out to slide
+            const backFootLocalX = clamp(-26 - (pose.position.x - coilX) * 0.45, -36, -24);
+            pose.feet.left = {
+              x: backFootLocalX,
+              y: -4 * sk,
+              kneeOverride: { x: lerp(-18, -22, sk), y: lerp(-11, -10, sk) }
+            };
+            pose.feet.right = {
+              x: tween(14, 18, sk, Easing.burst),
+              y: -2 * Math.sin(sk * Math.PI),
+              kneeOverride: { x: lerp(15, 11, sk), y: lerp(-10, -9, sk) }
+            };
+          } else if (k < 0.62) {
+            // 2c. Slide: body skims close to ground, front leg extends forward, back leg folds
+            const sk = (k - 0.38) / 0.24;
+            pose.meta.phase = 'LOW SLIDE (3/5 — انزلاق): الجسد قريب من الأرض والساق الأمامية ممدودة';
+            pose.position.x = tween(coilX + 26, slideEndX - 18, sk, Easing.decel);
+            pose.speedX = lerp(480, 340, sk);
+            pose.hip.shiftX = tween(2, -3.5, sk, Easing.smooth);
+            pose.hip.y = tween(-15.5, -17.5, sk, Easing.decel);
+            pose.torso.lean = tween(0.44, -0.50, sk, Easing.burst);
+            pose.torso.chestLag = -Math.sin(sk * Math.PI) * 0.08;
+            pose.shoulders.twist = tween(-1.2, 0.8, sk, Easing.smooth);
+            pose.shoulders.recoil = tween(-1.5, 0.5, sk, Easing.decel);
+            pose.bodyRot = tween(-0.05, -0.11, sk, Easing.decel);
+            pose.head.counterTilt = 0.26;
+            pose.hands.front.angle = tween(-3.85, -5.43, sk, Easing.decel);
+            pose.hands.front.distance = tween(19, 23, sk, Easing.decel);
+            pose.feet.left = {
+              x: tween(-34, -22, sk, Easing.decel),
+              y: -2,
+              kneeOverride: { x: lerp(-22, -14, sk), y: lerp(-10, -8, sk) }
+            };
+            pose.feet.right = {
+              x: tween(18, 28, sk, Easing.burst),
+              y: 0,
+              kneeOverride: { x: lerp(11, 14, sk), y: lerp(-9, -8.5, sk) }
+            };
+          } else if (k < 0.80) {
+            // 2d. Sword Cut: hip leads -> chest & shoulders whip -> low sweeping two-handed arc
+            const sk = (k - 0.62) / 0.18;
+            pose.meta.phase = 'LOW SLIDE (4/5 — قطع صاعد): ضربة بالسيف من الأسفل إلى الأعلى!';
+            pose.position.x = tween(slideEndX - 18, slideEndX - 4, sk, Easing.decel);
+            pose.speedX = lerp(320, 210, sk);
+            pose.hip.shiftX = tween(-3.5, 1.5, sk, Easing.burst);
+            pose.hip.y = -17.5;
+            pose.torso.lean = tween(-0.50, -0.44, sk, Easing.decel);
+            pose.torso.chestLag = lerp(-0.10, 0.06, sk);
+            pose.shoulders.twist = tween(0.8, 2.8, sk, Easing.burst);
+            pose.shoulders.recoil = tween(0.5, 3.2, sk, Easing.burst);
+            pose.bodyRot = tween(-0.11, -0.14, sk, Easing.decel);
+            pose.head.counterTilt = 0.24;
+            pose.hands.front.angle = tween(-5.43, -6.73, sk, Easing.burst);
+            pose.hands.front.distance = tween(23, 27, sk, Easing.burst);
+            pose.feet.left = { x: lerp(-22, -23, sk), y: -2, kneeOverride: { x: -15, y: -8.5 } };
+            pose.feet.right = { x: lerp(28, 27.5, sk), y: 0, kneeOverride: { x: 13.5, y: -9 } };
+          } else {
+            // 2e. Follow-through: blade carries through slightly, torso settles into BACKFLIP CUT start
+            const sk = (k - 0.80) / 0.20;
+            pose.meta.phase = 'LOW SLIDE (5/5 — استمرار): تباطؤ الجذع واستعداد للشقلبة الخلفية';
+            pose.position.x = tween(slideEndX - 4, slideEndX, sk, Easing.decel);
+            pose.speedX = lerp(200, 120, sk);
+            pose.hip.shiftX = tween(1.5, 0, sk, Easing.decel);
+            pose.hip.y = tween(-17.5, -17, sk, Easing.decel);
+            pose.torso.lean = tween(-0.44, -0.56, sk, Easing.smooth);
+            pose.torso.chestLag = tween(0.06, 0, sk, Easing.decel);
+            pose.shoulders.twist = tween(2.8, 0, sk, Easing.decel);
+            pose.shoulders.recoil = tween(3.2, 0, sk, Easing.decel);
+            pose.bodyRot = tween(-0.14, -0.16, sk, Easing.decel);
+            pose.head.counterTilt = tween(0.24, 0.14, sk, Easing.smooth);
+            // Subtle overshoot past 0.26 then smooth settle right onto 0.14 for BACKFLIP CUT
+            pose.hands.front.angle = sk < 0.35
+              ? lerp(-6.73, -6.86, Easing.decel(sk / 0.35))
+              : lerp(-6.86, 0.14 - Math.PI * 2, Easing.smooth((sk - 0.35) / 0.65));
+            pose.hands.front.distance = tween(27, 26, sk, Easing.decel);
+            pose.feet.left = { x: lerp(-23, -24, sk), y: -2, kneeOverride: { x: -17, y: -9 } };
+            pose.feet.right = { x: lerp(27.5, 27, sk), y: 0, kneeOverride: { x: 11, y: -11 } };
+          }
+
+          // Compute actual sword blade tip position to trigger hit directly from contact!
+          const effLeanS = pose.torso.lean + (pose.torso.chestLag || 0);
+          const neckXS = pose.position.x + pose.hip.shiftX + Math.sin(effLeanS) * 30;
+          const handXS = neckXS + pose.shoulders.recoil + Math.cos(pose.hands.front.angle) * pose.hands.front.distance;
+          const bladeTipX = handXS + Math.cos(pose.hands.front.angle) * 82;
+          const bladeHit = k >= 0.62 && bladeTipX >= enemy.x - 18;
+          if (bladeHit || k >= 0.72) {
+            const hk = clamp((k - 0.68) / 0.32, 0, 1);
+            pose.meta.comboCount = 1;
+            pose.meta.comboPop = 1 - hk * 0.9;
+            enemy.hit = Math.max(0.2, 1 - hk * 1.15);
+            enemy.knockX = tween(0, 14, hk, Easing.decel);
+            camera.shakeX = Math.sin(lt * 135) * 6 * enemy.hit;
+            camera.zoom = 1 + 0.045 * enemy.hit;
+          }
+        } else if (u < 0.42) {
+          // 3. BACKFLIP CUT — 6 articulated acrobatic sub-phases:
+          //    Push-off [0..0.14] -> Takeoff [0.14..0.28] -> Tuck [0.28..0.46]
+          //    -> Rotation [0.46..0.68] -> Sword Cut [0.68..0.85] -> Extension [0.85..1.00]
+          const k = (u - 0.25) / 0.17;
+          pose.meta.poseTag = 'BACKFLIP CUT';
+          pose.scale.x = tween(1.04, 0.98, Math.min(1, k * 3.5), Easing.decel);
+          pose.scale.y = tween(0.96, 1.02, Math.min(1, k * 3.5), Easing.decel);
+
+          // Parabolic jump coupled to takeoff (stays grounded during Push-off, arcs smoothly to -40!)
+          const airT = clamp((k - 0.14) / 0.86, 0, 1);
+          const airHeight = k < 0.14 ? 0 : (40 * airT + Math.sin(airT * Math.PI) * 58);
+          pose.position.y = groundY - airHeight;
+
+          if (k < 0.14) {
+            // 3a. Push-off: feet drive downward from slide momentum while body stays grounded
+            const sk = k / 0.14;
+            pose.meta.phase = 'BACKFLIP (1/6 — دفع): ارتكاز ودفع قوي من القدمين';
+            pose.position.x = tween(slideEndX, slideEndX - 4, sk, Easing.decel);
+            pose.speedX = lerp(180, 260, sk);
+            pose.hip.y = tween(-17, -28, sk, Easing.burst);
+            pose.torso.lean = tween(-0.56, -0.34, sk, Easing.decel);
+            pose.torso.chestLag = -0.06 * sk;
+            pose.bodyRot = tween(-0.16, -0.28, sk, Easing.decel);
+            pose.shoulders.liftY = -1.5 * sk;
+            pose.head.counterTilt = 0.16;
+            pose.hands.front.angle = tween(0.14, 0.28, sk, Easing.decel);
+            pose.hands.front.distance = 26;
+            pose.feet.left = { x: lerp(-24, -18, sk), y: lerp(-2, 0, sk), kneeOverride: { x: lerp(-17, -14, sk), y: lerp(-9, -12, sk) } };
+            pose.feet.right = { x: lerp(27, 14, sk), y: 0, kneeOverride: { x: lerp(11, 12, sk), y: lerp(-11, -13, sk) } };
+          } else if (k < 0.28) {
+            // 3b. Takeoff: legs extend behind as hero launches onto airborne arc
+            const sk = (k - 0.14) / 0.14;
+            pose.meta.phase = 'BACKFLIP (2/6 — إقلاع): ارتفاع على مسار قوسي وتمدّد الساقين';
+            pose.position.x = tween(slideEndX - 4, flipApexX + 2, sk, Easing.burst);
+            pose.speedX = 340;
+            pose.hip.y = tween(-28, -36, sk, Easing.burst);
+            pose.torso.lean = tween(-0.34, -0.10, sk, Easing.decel);
+            pose.bodyRot = tween(-0.28, -1.10, sk, Easing.accel);
+            pose.shoulders.liftY = -2.4;
+            pose.head.counterTilt = 0.18;
+            pose.hands.front.angle = tween(0.28, 0.05, sk, Easing.decel);
+            pose.hands.front.distance = 25;
+            pose.scale.x = tween(0.98, 0.94, sk, Easing.decel);
+            pose.scale.y = tween(1.02, 1.08, sk, Easing.decel);
+            pose.feet.left = { x: tween(-18, -14, sk, Easing.decel), y: tween(0, -8, sk, Easing.decel) };
+            pose.feet.right = { x: tween(14, 6, sk, Easing.decel), y: tween(0, -10, sk, Easing.decel) };
+          } else if (k < 0.46) {
+            // 3c. Tuck: knees pull tightly toward chest to accelerate mid-air spin!
+            const sk = (k - 0.28) / 0.18;
+            pose.meta.phase = 'BACKFLIP (3/6 — انكماش): ضمّ الركبتين لتسريع الدوران';
+            pose.position.x = lerp(flipApexX + 2, flipApexX - 2, sk);
+            pose.speedX = 350;
+            pose.hip.y = tween(-36, -32, sk, Easing.decel);
+            pose.torso.lean = tween(-0.10, 0.18, sk, Easing.smooth);
+            pose.bodyRot = tween(-1.10, -2.35, sk, Easing.linear);
+            pose.shoulders.liftY = -2.0;
+            pose.shoulders.twist = 1.6 * sk;
+            pose.head.counterTilt = 0.22;
+            pose.hands.front.angle = tween(0.05, -0.35, sk, Easing.decel);
+            pose.hands.front.distance = tween(25, 23, sk, Easing.decel);
+            // Tight aerial tuck knee overrides
+            pose.feet.left = { x: tween(-14, -10, sk, Easing.decel), y: tween(-8, -16, sk, Easing.decel), kneeOverride: { x: -12, y: -24 } };
+            pose.feet.right = { x: tween(6, 5, sk, Easing.decel), y: tween(-10, -15, sk, Easing.decel), kneeOverride: { x: 10, y: -26 } };
+          } else if (k < 0.68) {
+            // 3d. Rotation: fast, readable inverted backflip spin
+            const sk = (k - 0.46) / 0.22;
+            pose.meta.phase = 'BACKFLIP (4/6 — دوران): شقلبة خلفية كاملة في الهواء';
+            pose.position.x = tween(flipApexX - 2, flipApexX - 6, sk, Easing.smooth);
+            pose.speedX = 360;
+            pose.hip.y = -32;
+            pose.torso.lean = tween(0.18, 0.24, sk, Easing.smooth);
+            pose.bodyRot = lerp(-2.35, -4.85, Easing.smooth(sk));
+            pose.shoulders.liftY = -2.0;
+            pose.shoulders.twist = tween(1.6, 2.2, sk, Easing.decel);
+            pose.head.counterTilt = 0.16;
+            pose.hands.front.angle = tween(-0.35, -0.92, sk, Easing.decel);
+            pose.hands.front.distance = tween(23, 26, sk, Easing.decel);
+            pose.feet.left = { x: -11, y: -15, kneeOverride: { x: -13, y: -23 } };
+            pose.feet.right = { x: 6, y: -14, kneeOverride: { x: 11, y: -25 } };
+          } else if (k < 0.85) {
+            // 3e. Sword Cut: blade whips open across enemy during late rotation!
+            const sk = (k - 0.68) / 0.17;
+            pose.meta.phase = 'BACKFLIP (5/6 — قطع): فتح السيف وضربة صاعدة متزامنة';
+            pose.position.x = tween(flipApexX - 6, flipEndX + 2, sk, Easing.decel);
+            pose.speedX = 380;
+            pose.hip.y = tween(-32, -34, sk, Easing.decel);
+            pose.torso.lean = tween(0.24, 0.30, sk, Easing.decel);
+            pose.torso.chestLag = -Math.sin(sk * Math.PI) * 0.08;
+            pose.bodyRot = lerp(-4.85, -5.92, Easing.decel(sk));
+            pose.shoulders.twist = tween(2.2, 0.8, sk, Easing.decel);
+            pose.shoulders.recoil = tween(-1.5, 2.2, sk, Easing.followThrough);
+            pose.head.counterTilt = 0.14;
+            pose.hands.front.angle = tween(-0.92, -1.58, sk, Easing.burst);
+            pose.hands.front.distance = tween(26, 28, sk, Easing.burst);
+            pose.feet.left = { x: lerp(-11, -15, sk), y: lerp(-15, -13, sk) };
+            pose.feet.right = { x: lerp(6, 11, sk), y: lerp(-14, -11, sk) };
+          } else {
+            // 3f. Extension: body opens cleanly onto AIR THRUST handoff (y=groundY-40, bodyRot=-2π)
+            const sk = (k - 0.85) / 0.15;
+            pose.meta.phase = 'BACKFLIP (6/6 — تمدّد): فتح الجسد والاستعداد للطعنة';
+            pose.position.x = tween(flipEndX + 2, flipEndX, sk, Easing.decel);
+            pose.speedX = 330;
+            pose.hip.y = -34;
+            pose.torso.lean = tween(0.30, 0.28, sk, Easing.decel);
+            pose.bodyRot = tween(-5.92, -Math.PI * 2, sk, Easing.decel);
+            pose.shoulders.twist = tween(0.8, 0, sk, Easing.decel);
+            pose.shoulders.recoil = tween(2.2, 0, sk, Easing.decel);
+            pose.head.counterTilt = 0.10;
+            pose.hands.front.angle = tween(-1.58, -1.65, sk, Easing.decel);
+            pose.hands.front.distance = tween(28, 26, sk, Easing.decel);
+            pose.feet.left = { x: lerp(-15, -16, sk), y: lerp(-13, -12, sk) };
+            pose.feet.right = { x: lerp(11, 12, sk), y: lerp(-11, -10, sk) };
+          }
+
+          // Hit synchronized directly with Sword Cut pass (k >= 0.66)
+          if (k >= 0.66) {
+            const hk = (k - 0.66) / 0.34;
+            pose.meta.comboCount = 2;
+            pose.meta.comboPop = 1 - hk * 0.85;
+            enemy.hit = Math.max(0.24, 1 - hk * 0.95);
+            enemy.knockX = tween(14, 26, hk, Easing.decel);
+            enemy.liftY = lerp(22, 8, Easing.decel(hk));
+            camera.shakeX = Math.sin(lt * 145) * 7 * enemy.hit;
+            camera.shakeY = Math.cos(lt * 120) * 5 * enemy.hit;
+            camera.zoom = 1 + 0.068 * enemy.hit;
+          } else {
+            pose.meta.comboCount = 1;
+            enemy.knockX = 14;
+            enemy.liftY = k >= 0.56 ? tween(0, 22, (k - 0.56) / 0.10, Easing.burst) : 0;
+          }
+        } else if (u < 0.57) {
+          // 4. AIR THRUST — 6 crisp sub-phases flowing straight from BACKFLIP CUT:
+          //    Chamber [0..0.22] -> Aim [0.22..0.38] -> Thrust Drive [0.38..0.58]
+          //    -> Impact Hold [0.58..0.72] -> Recoil [0.72..0.86] -> Lead-in [0.86..1.00]
+          const k = (u - 0.42) / 0.15;
+          pose.meta.poseTag = 'AIR THRUST';
+          pose.hip.y = -34;
+          pose.scale.x = tween(0.98, 1.03, Math.min(1, k * 4.5), Easing.decel);
+          pose.scale.y = tween(1.02, 0.97, Math.min(1, k * 4.5), Easing.decel);
+
+          if (k < 0.22) {
+            // 4a. Catch & Chamber: recover mid-air, pull sword tightly close to body
+            const sk = k / 0.22;
+            pose.meta.phase = 'AIR THRUST (1/6 — سحب): استعادة التوازن وتقريب السيف';
+            pose.position.x = tween(flipEndX, flipEndX + 8, sk, Easing.decel);
+            pose.speedX = 340;
+            pose.position.y = tween(groundY - 40, groundY - 38, sk, Easing.smooth);
+            pose.hip.shiftX = tween(0, -3, sk, Easing.decel);
+            pose.torso.lean = tween(0.28, 0.40, sk, Easing.smooth);
+            pose.bodyRot = tween(0, 0.06, sk, Easing.decel);
+            pose.shoulders.twist = tween(0, -2.0, sk, Easing.decel);
+            pose.shoulders.recoil = tween(0, -2.4, sk, Easing.decel);
+            pose.head.counterTilt = -0.10;
+            pose.hands.front.angle = tween(-1.65, -0.25, sk, Easing.decel);
+            pose.hands.front.distance = tween(26, 18, sk, Easing.decel);
+            pose.feet.left = { x: tween(-16, -20, sk, Easing.decel), y: -11 };
+            pose.feet.right = { x: tween(12, 4, sk, Easing.decel), y: -10 };
+          } else if (k < 0.38) {
+            // 4b. Aim & Align: chest & shoulders lock horizontally onto enemy
+            const sk = (k - 0.22) / 0.16;
+            pose.meta.phase = 'AIR THRUST (2/6 — تصويب): توجيه الصدر والكتفين نحو الخصم';
+            pose.position.x = tween(flipEndX + 8, flipEndX + 16, sk, Easing.accel);
+            pose.speedX = 420;
+            pose.position.y = groundY - 38;
+            pose.hip.shiftX = tween(-3, 0, sk, Easing.accel);
+            pose.torso.lean = tween(0.40, 0.56, sk, Easing.accel);
+            pose.bodyRot = tween(0.06, 0.14, sk, Easing.accel);
+            pose.shoulders.twist = tween(-2.0, 0, sk, Easing.accel);
+            pose.shoulders.recoil = tween(-2.4, -1.0, sk, Easing.accel);
+            pose.head.counterTilt = -0.16;
+            pose.hands.front.angle = tween(-0.25, -0.02, sk, Easing.decel);
+            pose.hands.front.distance = tween(18, 21, sk, Easing.decel);
+            pose.feet.left = { x: tween(-20, -26, sk, Easing.decel), y: -9 };
+            pose.feet.right = { x: tween(4, -6, sk, Easing.decel), y: -11 };
+          } else if (k < 0.58) {
+            // 4c. Full-Body Thrust Drive: hip, torso, arms, AND back leg extend as one lance!
+            const sk = (k - 0.38) / 0.20;
+            pose.meta.phase = 'AIR THRUST (3/6 — اندفاع): دفع السيف بالجسد كله بكلتا اليدين';
+            pose.position.x = tween(flipEndX + 16, skewerEndX, sk, Easing.burst);
+            pose.speedX = 560;
+            pose.position.y = tween(groundY - 38, groundY - 34, sk, Easing.decel);
+            pose.hip.shiftX = tween(0, 5, sk, Easing.burst);
+            pose.torso.lean = tween(0.56, 0.72, sk, Easing.burst);
+            pose.torso.chestLag = -Math.sin(sk * Math.PI) * 0.08;
+            pose.bodyRot = tween(0.14, 0.28, sk, Easing.burst);
+            pose.shoulders.recoil = tween(-1.0, 2.8, sk, Easing.burst);
+            pose.head.counterTilt = -0.18;
+            pose.hands.front.angle = -0.02;
+            pose.hands.front.distance = tween(21, 33, sk, Easing.burst);
+            pose.scale.x = tween(1.03, 1.08, sk, Easing.burst);
+            pose.scale.y = tween(0.97, 0.93, sk, Easing.burst);
+            // Extended back leg trailing horizontally behind body
+            pose.feet.left = { x: tween(-26, -34, sk, Easing.burst), y: -5, kneeOverride: { x: -17, y: -20 } };
+            pose.feet.right = { x: tween(-6, -18, sk, Easing.burst), y: -12 };
+          } else if (k < 0.72) {
+            // 4d. Impact & Brief Hold: crisp hit weight at maximum extension
+            const sk = (k - 0.58) / 0.14;
+            pose.meta.phase = 'AIR THRUST (4/6 — اصطدام): نقطة الاختراق وتوقف لحظي';
+            pose.position.x = skewerEndX;
+            pose.speedX = 320;
+            pose.position.y = groundY - 34;
+            pose.hip.shiftX = 5;
+            pose.torso.lean = 0.72;
+            pose.bodyRot = 0.28;
+            pose.shoulders.recoil = lerp(2.8, 3.6, Math.sin(sk * Math.PI));
+            pose.head.counterTilt = -0.18;
+            pose.hands.front.angle = -0.02;
+            pose.hands.front.distance = 33;
+            pose.scale.x = 1.07; pose.scale.y = 0.94;
+            pose.feet.left = { x: -34, y: -5, kneeOverride: { x: -17, y: -20 } };
+            pose.feet.right = { x: -18, y: -12 };
+          } else if (k < 0.86) {
+            // 4e. Recoil & Absorb: slight controlled bounce-back from target
+            const sk = (k - 0.72) / 0.14;
+            pose.meta.phase = 'AIR THRUST (5/6 — ارتداد): امتصاص الصدمة ببطء';
+            pose.position.x = lerp(skewerEndX, skewerEndX - 4, Math.sin(sk * Math.PI * 0.5));
+            pose.speedX = 280;
+            pose.position.y = tween(groundY - 34, groundY - 33, sk, Easing.decel);
+            pose.hip.shiftX = tween(5, 2, sk, Easing.decel);
+            pose.torso.lean = 0.72;
+            pose.torso.chestLag = Math.sin(sk * Math.PI) * 0.05;
+            pose.bodyRot = 0.28;
+            pose.shoulders.recoil = tween(3.2, 0.8, sk, Easing.decel);
+            pose.head.counterTilt = -0.16;
+            pose.hands.front.angle = -0.02;
+            pose.hands.front.distance = tween(33, 29, sk, Easing.decel);
+            pose.feet.left = { x: lerp(-34, -32.5, sk), y: -6 };
+            pose.feet.right = { x: -18, y: -12 };
+          } else {
+            // 4f. Lead-in to CYCLONE 360° (exact match: skewerEndX, y=groundY-32, lean=0.72, bodyRot=0.28)
+            const sk = (k - 0.86) / 0.14;
+            pose.meta.phase = 'AIR THRUST (6/6 — تحوّل): استعداد للدوران الإعصاري';
+            pose.position.x = tween(skewerEndX - 4, skewerEndX, sk, Easing.decel);
+            pose.speedX = 360;
+            pose.position.y = tween(groundY - 33, groundY - 32, sk, Easing.decel);
+            pose.hip.shiftX = tween(2, 0, sk, Easing.decel);
+            pose.torso.lean = 0.72;
+            pose.bodyRot = 0.28;
+            pose.shoulders.recoil = tween(0.8, 0, sk, Easing.decel);
+            pose.head.counterTilt = tween(-0.16, 0, sk, Easing.smooth);
+            pose.hands.front.angle = tween(-0.02, -0.06, sk, Easing.decel);
+            pose.hands.front.distance = tween(29, 28, sk, Easing.decel);
+            pose.feet.left = { x: lerp(-32.5, -32, sk), y: -6 };
+            pose.feet.right = { x: -18, y: -12 };
+          }
+
+          pose.meta.comboCount = k >= 0.56 ? 3 : 2;
+          if (k >= 0.56) {
+            const hk = (k - 0.56) / 0.44;
+            pose.meta.comboPop = 1 - hk * 0.75;
+            enemy.hit = Math.max(0.30, 1 - hk * 0.85);
+            enemy.knockX = tween(26, 40, hk, Easing.decel);
+            enemy.liftY = lerp(8, 0, hk);
+            camera.shakeX = Math.sin(lt * 165) * 9 * enemy.hit;
+            camera.zoom = 1 + 0.092 * enemy.hit;
+          } else {
+            enemy.knockX = 26;
+            enemy.liftY = 8;
+          }
+        } else if (u < 0.72) {
+          // 5. CYCLONE 360° — Single convincing 360° vertical-axis yaw turn (4 sub-phases):
+          //    Preparation [0..0.16] -> Initiation [0.16..0.34] -> Full Rotation [0.34..0.80] -> Recovery [0.80..1.00]
+          const k = (u - 0.57) / 0.15;
+          pose.meta.poseTag = 'CYCLONE 360°';
+          pose.bodyRot = tween(0.28, 0, Math.min(1, k * 2.8), Easing.decel);
+
+          let yaw = 0; // 0 -> 2π (EXACTLY ONE full turn around vertical axis!)
+          if (k < 0.16) {
+            // 5a. Preparation: land cleanly, gather sword close, shift weight onto pivot foot
+            const sk = k / 0.16;
+            pose.meta.phase = 'CYCLONE (1/4 — تحضير): جمع السيف ونقل الوزن لقدم الارتكاز';
+            pose.position.x = tween(skewerEndX, skewerEndX - 4, sk, Easing.decel);
+            pose.position.y = tween(groundY - 32, groundY, sk, Easing.accel);
+            pose.speedX = 240;
+            pose.hip.y = tween(-34, -27, sk, Easing.decel);
+            pose.hip.shiftX = tween(0, -3, sk, Easing.decel);
+            pose.torso.lean = tween(0.72, 0.28, sk, Easing.decel);
+            pose.torso.chestLag = -0.06 * sk;
+            pose.shoulders.twist = tween(0, -2.5, sk, Easing.decel);
+            pose.head.counterTilt = -0.10 * sk;
+            pose.hands.front.angle = tween(-0.06, -0.78, sk, Easing.decel);
+            pose.hands.front.distance = tween(28, 19, sk, Easing.decel);
+            // Pivot foot (left) plants firmly; free foot (right) draws in
+            pose.feet.left = { x: tween(-32, -14, sk, Easing.decel), y: tween(-6, 0, sk, Easing.decel), kneeOverride: { x: -16, y: -14 } };
+            pose.feet.right = { x: tween(-18, 12, sk, Easing.decel), y: tween(-12, 0, sk, Easing.decel) };
+            yaw = 0;
+          } else if (k < 0.34) {
+            // 5b. Initiation: pelvis leads the yaw turn first, shoulders & sword follow outward
+            const sk = (k - 0.16) / 0.18;
+            pose.meta.phase = 'CYCLONE (2/4 — انطلاق): دوران الحوض أولاً ثم الصدر والسيف';
+            pose.position.x = tween(skewerEndX - 4, skewerEndX - 6, sk, Easing.smooth);
+            pose.position.y = groundY;
+            pose.speedX = 320;
+            yaw = tween(0, 0.62, sk, Easing.accel);
+            pose.hip.y = tween(-27, -29, sk, Easing.decel);
+            pose.hip.shiftX = tween(-3, 2, sk, Easing.smooth);
+            pose.torso.lean = tween(0.28, 0.22, sk, Easing.decel);
+            pose.torso.chestLag = -0.10 * Math.sin(sk * Math.PI);
+            pose.shoulders.twist = tween(-2.5, 3.8, sk, Easing.accel);
+            pose.shoulders.recoil = 1.6 * sk;
+            pose.head.counterTilt = 0.08;
+            pose.hands.front.angle = tween(-0.78, -0.16, sk, Easing.burst);
+            pose.hands.front.distance = tween(19, 28, sk, Easing.burst);
+            // Pivot foot stays locked; free foot lifts slightly starting circular sweep
+            pose.feet.left = { x: -14, y: 0, kneeOverride: { x: -15, y: -14 } };
+            pose.feet.right = { x: tween(12, 20, sk, Easing.decel), y: -4 * Math.sin(sk * Math.PI) };
+          } else if (k < 0.80) {
+            // 5c. Full Rotation: ONE smooth, unmistakable 360° vertical-axis spin + wide sword orbit
+            const sk = (k - 0.34) / 0.46;
+            pose.meta.phase = 'CYCLONE (3/4 — دوران 360°): دورة كاملة بمسار سيف واسع';
+            pose.position.x = tween(skewerEndX - 6, spinEndX + 2, sk, Easing.smooth);
+            pose.position.y = groundY - Math.sin(sk * Math.PI) * 5;
+            pose.speedX = 430;
+            yaw = lerp(0.62, Math.PI * 2 - 0.38, Easing.smooth(sk));
+            pose.hip.y = -29;
+            pose.hip.shiftX = Math.sin(yaw) * 4;
+            pose.torso.lean = 0.20 + Math.cos(yaw) * 0.05;
+            pose.torso.chestLag = -Math.sin(yaw) * 0.07;
+            pose.shoulders.twist = Math.sin(yaw) * 4.4;
+            pose.shoulders.recoil = Math.cos(yaw) * 2.4;
+            pose.head.counterTilt = 0.06;
+            // Broad sweeping orbital sword arc around the body (NOT a tiny wobble!)
+            pose.hands.front.angle = -0.16 + Math.sin(sk * Math.PI) * 0.42;
+            pose.hands.front.distance = 31;
+            // Left pivot foot stays anchored on the ground; right foot orbits cleanly
+            pose.feet.left = { x: -14, y: 0, kneeOverride: { x: -15, y: -14 } };
+            pose.feet.right = { x: -4 + Math.cos(yaw) * 22, y: -3 * Math.abs(Math.sin(yaw)) };
+          } else {
+            // 5d. Recovery: finish facing enemy, decelerate body & sword into METEOR SLAM entry
+            const sk = (k - 0.80) / 0.20;
+            pose.meta.phase = 'CYCLONE (4/4 — استعادة): مواجهة الخصم والاستعداد للسقوط النيزكي';
+            pose.position.x = tween(spinEndX + 2, spinEndX, sk, Easing.decel);
+            pose.position.y = groundY;
+            pose.speedX = lerp(320, 180, sk);
+            yaw = tween(Math.PI * 2 - 0.38, Math.PI * 2, sk, Easing.decel);
+            pose.hip.y = tween(-29, -30, sk, Easing.decel);
+            pose.hip.shiftX = tween(-1.5, 0, sk, Easing.decel);
+            pose.torso.lean = 0.20;
+            pose.torso.chestLag = 0;
+            pose.shoulders.twist = tween(-1.6, 0, sk, Easing.decel);
+            pose.shoulders.recoil = tween(1.2, 0, sk, Easing.decel);
+            pose.head.counterTilt = tween(0.06, 0, sk, Easing.decel);
+            pose.hands.front.angle = tween(0.26, -0.06, sk, Easing.decel);
+            pose.hands.front.distance = tween(31, 28, sk, Easing.decel);
+            pose.feet.left = { x: lerp(-14, -16, sk), y: 0 };
+            pose.feet.right = { x: lerp(16, 18, sk), y: 0 };
+          }
+
+          // 2.5D vertical-axis perspective (smooth facing flip at 90° & 270°, NEVER collapses to 0!)
+          const spinCos = Math.cos(yaw);
+          pose.facing = spinCos >= 0 ? 1 : -1;
+          pose.scale.x = 0.34 + 0.66 * Math.abs(spinCos);
+          pose.scale.y = 0.98;
+
+          pose.meta.comboCount = 4;
+          pose.meta.comboPop = k >= 0.34 && k < 0.85 ? 0.78 + 0.22 * Math.abs(Math.sin(yaw)) : 0.4;
+          enemy.hit = k >= 0.34 && k < 0.86 ? 0.85 : 0.3;
+          enemy.knockX = tween(40, 50, k, Easing.decel);
+          enemy.liftY = Math.sin(k * Math.PI) * 10;
+          camera.shakeX = Math.sin(lt * 160) * 6.5 * enemy.hit;
+          camera.zoom = 1.08;
+        } else if (u < 0.88) {
+          // 6. METEOR SLAM — 10-phase aerial front-flip slam with joint-driven compression
+          const k = (u - 0.72) / 0.16;
+          pose.meta.poseTag = 'METEOR SLAM';
+          pose.sword.angleOverride = null;
+          pose.sword.planted = false;
+          pose.facing = 1;
+          const peakH = 128;
+
+          if (k < 0.10) {
+            // 6.1 Preparation: coil down right after CYCLONE recovery
+            const sk = k / 0.10;
+            pose.meta.phase = 'METEOR SLAM (1/10 — تحضير): انخفاض وتجميع طاقة القفز';
+            pose.position.x = spinEndX;
+            pose.position.y = groundY;
+            pose.speedX = lerp(180, 110, sk);
+            pose.hip.y = tween(-30, -22, sk, Easing.decel);
+            pose.hip.shiftX = tween(0, -2, sk, Easing.decel);
+            pose.torso.lean = tween(0.20, 0.42, sk, Easing.decel);
+            pose.torso.chestLag = tween(0, 0.06, sk, Easing.decel);
+            pose.shoulders.liftY = tween(0, 2, sk, Easing.decel);
+            pose.shoulders.recoil = tween(0, -2, sk, Easing.decel);
+            pose.head.counterTilt = tween(0, -0.14, sk, Easing.decel);
+            pose.hands.front.angle = tween(-0.06, 0.52, sk, Easing.decel);
+            pose.hands.front.distance = tween(28, 22, sk, Easing.decel);
+            pose.bodyRot = 0;
+            pose.scale.x = tween(1, 1.03, sk, Easing.decel);
+            pose.scale.y = tween(0.98, 0.96, sk, Easing.decel);
+            pose.feet.left = { x: tween(-16, -18, sk, Easing.decel), y: 0, kneeOverride: { x: -4, y: -12 } };
+            pose.feet.right = { x: tween(18, 16, sk, Easing.decel), y: 0, kneeOverride: { x: 22, y: -12 } };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = 1.08;
+          } else if (k < 0.22) {
+            // 6.2 Takeoff: explosive upward push from legs
+            const sk = (k - 0.10) / 0.12;
+            pose.meta.phase = 'METEOR SLAM (2/10 — انطلاق): قفزة قوية إلى الأعلى';
+            pose.position.x = tween(spinEndX, spinEndX + (vaultX - spinEndX) * 0.28, sk, Easing.burst);
+            pose.position.y = groundY - tween(0, 62, sk, Easing.decel);
+            pose.speedX = 280;
+            pose.hip.y = tween(-22, -36, sk, Easing.burst);
+            pose.hip.shiftX = tween(-2, 1, sk, Easing.decel);
+            pose.torso.lean = tween(0.42, 0.05, sk, Easing.decel);
+            pose.torso.chestLag = tween(0.06, -0.05, sk, Easing.decel);
+            pose.shoulders.liftY = tween(2, -2, sk, Easing.decel);
+            pose.shoulders.recoil = tween(-2, 0, sk, Easing.decel);
+            pose.head.counterTilt = tween(-0.14, 0.02, sk, Easing.decel);
+            pose.hands.front.angle = tween(0.52, -0.65, sk, Easing.decel);
+            pose.hands.front.distance = tween(22, 24, sk, Easing.decel);
+            pose.bodyRot = tween(0, Math.PI * 0.16, sk, Easing.accel);
+            pose.scale.x = tween(1.03, 0.94, sk, Easing.decel);
+            pose.scale.y = tween(0.96, 1.06, sk, Easing.decel);
+            pose.feet.left = { x: tween(-18, -14, sk, Easing.decel), y: tween(0, 8, sk, Easing.decel) };
+            pose.feet.right = { x: tween(16, 10, sk, Easing.decel), y: tween(0, 6, sk, Easing.decel) };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = tween(1.08, 1.11, sk, Easing.decel);
+          } else if (k < 0.36) {
+            // 6.3 Aerial Rotation: committed forward flip ascending toward apex
+            const sk = (k - 0.22) / 0.14;
+            pose.meta.phase = 'METEOR SLAM (3/10 — دوران أمامي): شقلبة أمامية متكاملة';
+            pose.position.x = lerp(spinEndX + (vaultX - spinEndX) * 0.28, spinEndX + (vaultX - spinEndX) * 0.62, sk);
+            pose.position.y = groundY - lerp(62, 122, Easing.decel(sk));
+            pose.speedX = 320;
+            pose.hip.y = tween(-36, -30, sk, Easing.smooth);
+            pose.hip.shiftX = 1;
+            pose.torso.lean = tween(0.05, 0.32, sk, Easing.smooth);
+            pose.torso.chestLag = -0.04;
+            pose.shoulders.liftY = -2;
+            pose.head.counterTilt = tween(0.02, 0.14, sk, Easing.smooth);
+            pose.hands.front.angle = tween(-0.65, -1.25, sk, Easing.smooth);
+            pose.hands.front.distance = tween(24, 21, sk, Easing.smooth);
+            pose.bodyRot = lerp(Math.PI * 0.16, Math.PI * 0.90, sk);
+            pose.scale.x = 0.94;
+            pose.scale.y = 1.04;
+            pose.feet.left = { x: tween(-14, -8, sk, Easing.decel), y: tween(8, -14, sk, Easing.decel) };
+            pose.feet.right = { x: tween(10, 6, sk, Easing.decel), y: tween(6, -16, sk, Easing.decel) };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = tween(1.11, 1.13, sk, Easing.decel);
+          } else if (k < 0.48) {
+            // 6.4 Tuck: compact body tuck at apex accelerates forward flip
+            const sk = (k - 0.36) / 0.12;
+            pose.meta.phase = 'METEOR SLAM (4/10 — انكماش): ضم الركبتين وتسريع الشقلبة';
+            pose.position.x = lerp(spinEndX + (vaultX - spinEndX) * 0.62, spinEndX + (vaultX - spinEndX) * 0.86, sk);
+            pose.position.y = groundY - (122 + Math.sin(sk * Math.PI) * 6);
+            pose.speedX = 330;
+            pose.hip.y = -28;
+            pose.hip.shiftX = 1;
+            pose.torso.lean = tween(0.32, 0.44, sk, Easing.smooth);
+            pose.torso.chestLag = 0.04;
+            pose.shoulders.liftY = -1;
+            pose.head.counterTilt = 0.18;
+            pose.hands.front.angle = tween(-1.25, -1.78, sk, Easing.smooth);
+            pose.hands.front.distance = 20;
+            pose.bodyRot = lerp(Math.PI * 0.90, Math.PI * 1.72, sk);
+            pose.scale.x = 0.95;
+            pose.scale.y = 0.99;
+            pose.feet.left = { x: -6, y: -18, kneeOverride: { x: 8, y: -22 } };
+            pose.feet.right = { x: 4, y: -20, kneeOverride: { x: 14, y: -24 } };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = 1.14;
+          } else if (k < 0.58) {
+            // 6.5 Weapon Raise: exit tuck & hoist sword high overhead with both hands
+            const sk = (k - 0.48) / 0.10;
+            pose.meta.phase = 'METEOR SLAM (5/10 — رفع السيف): رفع النصل فوق الرأس بكلتا اليدين';
+            pose.position.x = lerp(spinEndX + (vaultX - spinEndX) * 0.86, vaultX, sk);
+            pose.position.y = groundY - lerp(122, peakH, Easing.decel(sk));
+            pose.speedX = 260;
+            pose.hip.y = tween(-28, -34, sk, Easing.decel);
+            pose.hip.shiftX = tween(1, -1, sk, Easing.decel);
+            pose.torso.lean = tween(0.44, -0.22, sk, Easing.decel);
+            pose.torso.chestLag = tween(0.04, -0.08, sk, Easing.decel);
+            pose.shoulders.liftY = tween(-1, -4, sk, Easing.decel);
+            pose.head.counterTilt = tween(0.18, 0.08, sk, Easing.decel);
+            pose.hands.front.angle = tween(-1.78, -2.02, sk, Easing.decel);
+            pose.hands.front.distance = tween(20, 22, sk, Easing.decel);
+            pose.bodyRot = tween(Math.PI * 1.72, Math.PI * 2, sk, Easing.decel);
+            pose.scale.x = tween(0.95, 0.98, sk, Easing.decel);
+            pose.scale.y = tween(0.99, 1.03, sk, Easing.decel);
+            pose.feet.left = { x: tween(-6, -16, sk, Easing.decel), y: tween(-18, -8, sk, Easing.decel) };
+            pose.feet.right = { x: tween(4, 12, sk, Easing.decel), y: tween(-20, -10, sk, Easing.decel) };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = 1.15;
+          } else if (k < 0.66) {
+            // 6.6 Extension: open body & aim sword straight down toward ground target
+            const sk = (k - 0.58) / 0.08;
+            pose.meta.phase = 'METEOR SLAM (6/10 — فتح الجسم): توجيه السيف نحو الأرض';
+            pose.position.x = lerp(vaultX, vaultX + (slamX - vaultX) * 0.18, sk);
+            pose.position.y = groundY - lerp(peakH, 118, Easing.accel(sk));
+            pose.speedX = 360;
+            pose.hip.y = -34;
+            pose.hip.shiftX = tween(-1, 0, sk, Easing.decel);
+            pose.torso.lean = tween(-0.22, 0.34, sk, Easing.accel);
+            pose.torso.chestLag = tween(-0.08, -0.06, sk, Easing.decel);
+            pose.shoulders.liftY = tween(-4, -2, sk, Easing.decel);
+            pose.head.counterTilt = tween(0.08, -0.06, sk, Easing.decel);
+            pose.hands.front.angle = tween(-2.02, 0.18, sk, Easing.accel);
+            pose.hands.front.distance = tween(22, 26, sk, Easing.decel);
+            pose.bodyRot = Math.PI * 2;
+            pose.scale.x = 0.96;
+            pose.scale.y = 1.04;
+            pose.feet.left = { x: -16, y: tween(-8, -4, sk, Easing.decel) };
+            pose.feet.right = { x: 12, y: tween(-10, -2, sk, Easing.decel) };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = 1.15;
+          } else if (k < 0.76) {
+            // 6.7 Acceleration: accelerating meteor dive directly into ground impact
+            const sk = (k - 0.66) / 0.10;
+            const fall = Easing.accel(sk);
+            pose.meta.phase = 'METEOR SLAM (7/10 — تسارع الهبوط): سقوط نيزكي متسارع نحو الأرض';
+            pose.position.x = lerp(vaultX + (slamX - vaultX) * 0.18, slamX, fall);
+            pose.position.y = groundY - (1 - fall) * 118;
+            pose.speedX = lerp(360, 620, sk);
+            pose.hip.y = -34;
+            pose.hip.shiftX = 1;
+            pose.torso.lean = lerp(0.34, 0.50, fall);
+            pose.torso.chestLag = -0.08;
+            pose.shoulders.liftY = -2;
+            pose.shoulders.recoil = -2;
+            pose.head.counterTilt = -0.08;
+            pose.hands.front.angle = lerp(0.18, 0.72, fall);
+            pose.hands.front.distance = lerp(26, 27, fall);
+            pose.bodyRot = Math.PI * 2;
+            pose.scale.x = 0.96;
+            pose.scale.y = 1.04;
+            pose.feet.left = { x: -16, y: -4 * (1 - fall) };
+            pose.feet.right = { x: 12, y: -2 * (1 - fall) };
+            pose.meta.comboCount = 4;
+            enemy.knockX = 50;
+            camera.zoom = lerp(1.15, 1.13, sk);
+          } else if (k < 0.82) {
+            // 6.8 Impact: blade hits ground simultaneously with landing + hit-stop weight
+            const sk = (k - 0.76) / 0.06;
+            pose.meta.phase = 'METEOR SLAM (8/10 — اصطدام): ضربة السيف المتزامنة مع الهبوط!';
+            pose.position.x = slamX;
+            pose.position.y = groundY;
+            pose.speedX = 140;
+            pose.hip.y = tween(-34, -27, sk, Easing.burst);
+            pose.hip.shiftX = tween(1, 3, sk, Easing.burst);
+            pose.torso.lean = tween(0.50, 0.56, sk, Easing.burst);
+            pose.torso.chestLag = tween(-0.08, 0.08, sk, Easing.burst);
+            pose.shoulders.liftY = tween(-2, 2.5, sk, Easing.burst);
+            pose.shoulders.recoil = tween(-2, 4, sk, Easing.burst);
+            pose.head.counterTilt = tween(-0.08, 0.06, sk, Easing.burst);
+            pose.hands.front.angle = tween(0.72, 0.78, sk, Easing.burst);
+            pose.hands.front.distance = 27;
+            pose.bodyRot = Math.PI * 2;
+            pose.scale.x = 1.03;
+            pose.scale.y = 0.97;
+            pose.feet.left = { x: -24, y: 0, kneeOverride: { x: -12, y: -15 } };
+            pose.feet.right = { x: 24, y: 0, kneeOverride: { x: 28, y: -15 } };
+            pose.meta.comboCount = 5;
+            pose.meta.comboPop = 1;
+            enemy.hit = 1;
+            enemy.dizzy = true;
+            enemy.knockX = tween(50, 62, sk, Easing.burst);
+            enemy.liftY = Math.sin(sk * Math.PI * 0.5) * 14;
+            camera.shakeX = Math.sin(lt * 195) * 14;
+            camera.shakeY = Math.cos(lt * 165) * 10;
+            camera.zoom = 1.16;
+          } else if (k < 0.92) {
+            // 6.9 Compression: deep JOINT-DRIVEN absorption (hip drop, bent knees, delayed chest whip)
+            const sk = (k - 0.82) / 0.10;
+            pose.meta.phase = 'METEOR SLAM (9/10 — انضغاط): امتصاص الصدمة عبر ثني المفاصل';
+            pose.position.x = slamX;
+            pose.position.y = groundY;
+            pose.speedX = lerp(140, 40, sk);
+            pose.hip.y = tween(-27, -17, sk, Easing.decel);
+            pose.hip.shiftX = tween(3, 4, sk, Easing.decel);
+            pose.torso.lean = tween(0.56, 0.64, sk, Easing.decel);
+            pose.torso.chestLag = Math.sin(sk * Math.PI) * 0.12;
+            pose.shoulders.liftY = tween(2.5, 4.5, sk, Easing.decel);
+            pose.shoulders.recoil = tween(4, 1.5, sk, Easing.followThrough);
+            pose.head.counterTilt = tween(0.06, 0.16, sk, Easing.decel);
+            pose.hands.front.angle = tween(0.78, 0.84, sk, Easing.decel);
+            pose.hands.front.distance = tween(27, 25, sk, Easing.decel);
+            pose.bodyRot = Math.PI * 2;
+            pose.scale.x = lerp(1.03, 1.04, Math.sin(sk * Math.PI));
+            pose.scale.y = lerp(0.97, 0.96, Math.sin(sk * Math.PI));
+            pose.feet.left = { x: -24, y: 0, kneeOverride: { x: -10, y: -9 } };
+            pose.feet.right = { x: 24, y: 0, kneeOverride: { x: 28, y: -11 } };
+            pose.meta.comboCount = 5;
+            pose.meta.comboPop = 0.85;
+            enemy.hit = 0.9;
+            enemy.dizzy = true;
+            enemy.knockX = tween(62, 68, sk, Easing.decel);
+            enemy.liftY = tween(14, 18, sk, Easing.decel);
+            camera.shakeX = Math.sin(lt * 175) * 9 * (1 - sk * 0.45);
+            camera.shakeY = Math.cos(lt * 150) * 6 * (1 - sk * 0.45);
+            camera.zoom = lerp(1.16, 1.13, sk);
+          } else {
+            // 6.10 Recovery: gradual balance recovery feeding naturally into HERO KNEEL
+            const sk = (k - 0.92) / 0.08;
+            pose.meta.phase = 'METEOR SLAM (10/10 — استعادة): استعادة التوازن بعد الصدمة';
+            pose.position.x = slamX;
+            pose.position.y = groundY;
+            pose.speedX = lerp(40, 0, sk);
+            pose.hip.y = tween(-17, -23, sk, Easing.decel);
+            pose.hip.shiftX = tween(4, 2, sk, Easing.decel);
+            pose.torso.lean = tween(0.64, 0.38, sk, Easing.decel);
+            pose.torso.chestLag = tween(0.0, 0.04, sk, Easing.decel);
+            pose.shoulders.liftY = tween(4.5, 1.5, sk, Easing.decel);
+            pose.shoulders.recoil = tween(1.5, 0, sk, Easing.decel);
+            pose.head.counterTilt = tween(0.16, 0.06, sk, Easing.decel);
+            pose.hands.front.angle = tween(0.84, 0.56, sk, Easing.decel);
+            pose.hands.front.distance = tween(25, 22, sk, Easing.decel);
+            pose.bodyRot = Math.PI * 2;
+            pose.scale.x = tween(1.03, 1.0, sk, Easing.decel);
+            pose.scale.y = tween(0.97, 1.0, sk, Easing.decel);
+            pose.feet.left = { x: -24, y: 0, kneeOverride: { x: -9, y: -11 } };
+            pose.feet.right = { x: 24, y: 0, kneeOverride: { x: 25, y: -15 } };
+            pose.meta.comboCount = 5;
+            pose.meta.comboPop = 0.5;
+            enemy.hit = tween(0.9, 0.4, sk, Easing.decel);
+            enemy.dizzy = true;
+            enemy.knockX = 68;
+            enemy.liftY = tween(18, 8, sk, Easing.decel);
+            camera.shakeX = Math.sin(lt * 150) * 3.5 * (1 - sk);
+            camera.shakeY = 0;
+            camera.zoom = lerp(1.13, 1.09, sk);
+          }
+        } else {
+          // 7. HERO KNEEL — true grounded kneel with vertical sword planted in earth (STATIC END POSE — NO return to STANCE)
+          const k = (u - 0.88) / 0.12;
+          const settleEnd = 0.42;
+          const sk = Easing.decel(Math.min(1, k / settleEnd));
+          const hold = k > settleEnd;
+          const idleBreath = hold ? Math.sin((k - settleEnd) * Math.PI * 2.2) * 0.45 : 0;
+          const kneelX = tx - 92;
+
+          pose.meta.poseTag = 'HERO KNEEL';
+          pose.meta.phase = hold
+            ? 'وضعية النهاية البطولية: ركوع ثابت وسيف عمودي مغروس في الأرض'
+            : 'انتقال إلى الركوع البطولي: تثبيت الركبة وغرس السيف';
+          pose.facing = 1;
+          pose.bodyRot = Math.PI * 2;
+          pose.position.x = lerp(slamX, kneelX, sk);
+          pose.position.y = groundY;
+          pose.speedX = 0;
+
+          // Hip sits low & steady over base of support (one thigh-length = 19..20 above ground so back knee touches earth)
+          pose.hip.y = lerp(-23, -20, sk) + idleBreath * 0.35;
+          pose.hip.shiftX = lerp(2, 2, sk);
+
+          // Torso bows slightly forward then settles steadily; head lowered slightly
+          pose.torso.lean = lerp(0.38, 0.22, sk) + idleBreath * 0.015;
+          pose.torso.chestLag = lerp(0.04, 0, sk);
+          pose.shoulders.liftY = lerp(1.5, 0, sk) + idleBreath * 0.5;
+          pose.shoulders.recoil = 0;
+          pose.shoulders.twist = 0;
+          pose.head.counterTilt = lerp(0.06, 0.14, sk);
+
+          // Natural body proportions (no artificial squash)
+          pose.scale.x = 1;
+          pose.scale.y = 1;
+
+          // Both arms reach comfortably onto the vertical planted hilt (dF=17 <= 29, dR=27.7 <= 29)
+          pose.hands.front.angle = lerp(0.56, -0.92, sk);
+          pose.hands.front.distance = lerp(22, 17, sk);
+          pose.hands.rearOffset = lerp(11, 8, sk);
+
+          // Sword rotates cleanly to dead-vertical & plants tip into the ground
+          pose.sword.angleOverride = lerp(0.56, Math.PI * 0.5, sk);
+          pose.sword.planted = sk > 0.72;
+
+          // Back (left) knee touches ground cleanly; front (right) foot planted firmly forward
+          pose.feet.left = {
+            x: lerp(-24, -22, sk),
+            y: 0,
+            kneeOverride: { x: lerp(-9, -2, sk), y: lerp(-11, -1.8, sk) }
+          };
+          pose.feet.right = {
+            x: lerp(24, 20, sk),
+            y: 0,
+            kneeOverride: { x: lerp(25, 20, sk), y: lerp(-15, -18, sk) }
+          };
+
+          enemy.knockX = tween(68, 54, sk, Easing.decel);
+          enemy.liftY = tween(8, 0, sk, Easing.decel);
+          enemy.hit = tween(0.4, 0, sk, Easing.decel);
+          enemy.dizzy = true;
+          pose.meta.comboCount = 5;
+          pose.meta.comboPop = hold ? 0.18 : lerp(0.5, 0.18, sk);
+          camera.zoom = lerp(1.09, 1.04, sk);
+        }
+        // Sync derived joint angles with head stabilization & natural wrist alignment
+        const effectiveLean = pose.torso.lean + (pose.torso.chestLag || 0);
+        pose.head.tilt = effectiveLean * 0.92 + (pose.head.counterTilt || 0);
+        pose.centerOfMass.xOffset = pose.hip.shiftX + Math.sin(effectiveLean) * 10;
+        pose.centerOfMass.momentumLag = pose.torso.chestLag;
+        pose.arms.frontAngle = pose.hands.front.angle;
+        pose.arms.rearAngle = pose.hands.front.angle;
+        // Sword stays locked to hands with slight natural wrist carry clamped for spin safety
+        pose.sword.angle = pose.sword.angleOverride !== null ? pose.sword.angleOverride : pose.hands.front.angle;
+        pose.sword.gripSpan = pose.hands.rearOffset + 12;
+
+        return { pose, enemy, camera, lt };
+      }
+
+      // Pure deterministic wrapper adding damped momentum-based secondary motion (zero mutable state!)
+      function getAnimationPose(lt, w, h) {
+        const frame = computeRawPose(lt, w, h);
+        const p = frame.pose;
+        const dt1 = 0.04;
+        const dt2 = 0.095;
+        const f1 = computeRawPose(Math.max(0, lt - dt1), w, h).pose;
+        const f2 = computeRawPose(Math.max(0, lt - dt2), w, h).pose;
+        const vx = lt > 0.005 ? (p.position.x - f1.position.x) / dt1 : 0;
+        const vy = lt > 0.005 ? (p.position.y - f1.position.y) / dt1 : 0;
+        const vxPrev = lt > dt1 + 0.005 ? (f1.position.x - f2.position.x) / (dt2 - dt1) : vx;
+        const ax = (vx - vxPrev) / dt1;
+        const rotRate = lt > 0.005 ? Math.abs(p.bodyRot - f1.bodyRot) / dt1 : 0;
+        const scaleRate = lt > 0.005 ? Math.abs(p.scale.x - f1.scale.x) / dt1 : 0;
+        // Forward whip on hard deceleration / impact stop; centrifugal flare during spins/flips
+        const whip = clamp(-ax * 0.006, -12, 16);
+        const flare = clamp(rotRate * 1.4 + scaleRate * 5.2, 0, 18);
+        p.secondary = {
+          dragX: clamp(vx * 0.06, -16, 28),
+          dragY: clamp(-vy * 0.045, -14, 18),
+          whip,
+          flare
+        };
+        return frame;
+      }
+
+      // Dedicated VFX & combat HUD renderer (reads only the computed frame)
+      function drawCombatVFX(frame) {
+        const { pose, enemy, lt } = frame;
+        const u = pose.meta.u;
+        const groundY = pose.meta.groundY;
+        const hx = pose.position.x;
+        const hy = pose.position.y;
+        const tx = enemy.x;
+        const knockX = enemy.knockX;
+        const enemyY = enemy.liftY;
+        const hit = enemy.hit;
+        const comboCount = pose.meta.comboCount;
+        const comboPop = pose.meta.comboPop;
+        const poseTag = pose.meta.poseTag;
+
+        // 1. LOW SLIDE — ground spray during slide, slim rising calligraphy slash ONLY during 4/5 cut & fade
+        if (u >= 0.11 && u < 0.25) {
+          const lk = (u - 0.11) / 0.14;
+          if (lk >= 0.30 && lk < 0.92) {
+            drawDust(hx - 14, groundY, (lk - 0.30) / 0.62, -1, '#14100e');
+          }
+          if (lk >= 0.58 && lk < 0.98) {
+            const p = (lk - 0.58) / 0.40;
+            const prog = Easing.decel(Math.min(1, p / 0.58));
+            const fade = p < 0.55 ? 0.94 : 0.94 * (1 - (p - 0.55) / 0.45);
+            const aEnd = 0.82 - 1.27 * prog;
+            drawSmearArc(hx + 18, groundY - 30, 88, 0.82, aEnd, 9.5, '#0c0a09', fade, true);
+            drawInkSplatter(hx + 58, groundY - 36, p, 9, 64, 17, -0.7, 1.15);
+          }
+        }
+        // 2. BACKFLIP CUT — slim crescent slash strictly timed to sword cut & extension
+        if (u >= 0.25 && u < 0.42) {
+          const bk = (u - 0.25) / 0.17;
+          if (bk >= 0.56 && bk < 0.98) {
+            const p = (bk - 0.56) / 0.42;
+            const prog = Easing.decel(Math.min(1, p / 0.55));
+            const fade = p < 0.55 ? 0.93 : 0.93 * (1 - (p - 0.55) / 0.45);
+            const aEnd = -2.45 + 3.25 * prog;
+            drawSmearArc(hx + 4, hy - 36, 84, -2.45, aEnd, 10.5, '#0c0a09', fade, false);
+            drawInkSplatter(hx + 24, hy - 42, p, 10, 72, 53, -0.2, 1.65);
+          }
+        }
+        // 3. AIR THRUST — needle-sharp sumi-e thrust stroke strictly during drive & impact
+        if (u >= 0.42 && u < 0.57) {
+          const tk = (u - 0.42) / 0.15;
+          if (tk >= 0.38 && tk < 0.90) {
+            const p = (tk - 0.38) / 0.52;
+            const prog = Easing.burst(Math.min(1, p / 0.42));
+            const fade = p < 0.55 ? 0.93 : 0.93 * (1 - (p - 0.55) / 0.45);
+            const xStart = hx - 46;
+            const xEnd = lerp(hx + 24, tx + knockX + 38, prog);
+            drawCalligraphyLine(xStart, hy - 38, xEnd, hy - 38, 6.8, fade);
+            if (p > 0.22) {
+              drawInkSplatter(tx + knockX - 4, hy - 38, (p - 0.22) / 0.78, 11, 86, 89, 0, 0.78);
+            }
+          }
+        }
+        // 4. CYCLONE 360° — two broken slim rotating sumi-e crescent arcs (matches single 360° yaw)
+        if (u >= 0.57 && u < 0.72) {
+          const ck = (u - 0.57) / 0.15;
+          if (ck >= 0.20 && ck < 0.96) {
+            const p = (ck - 0.20) / 0.76;
+            const fade = p < 0.72 ? 0.9 : 0.9 * (1 - (p - 0.72) / 0.28);
+            const spinA = p * Math.PI * 2;
+            ctx.save();
+            ctx.translate(hx, hy - 38);
+            ctx.scale(1, 0.26);
+            drawSmearArc(0, 0, 96, spinA - 1.5, spinA + 1.1, 14, '#0c0a09', fade, false);
+            drawSmearArc(0, -34, 82, spinA + 1.9, spinA + 4.1, 8.5, '#1c1714', fade * 0.78, false);
+            ctx.restore();
+            drawInkSplatter(hx, hy - 38, (p * 1.35) % 1, 10, 94, 131 + Math.floor(p * 5));
+          }
+        }
+        // 5. METEOR SLAM — slim plunging overhead brush stroke synced to descent + delicate impact burst
+        if (u >= 0.813 && u < 0.935) {
+          const sk = clamp((u - 0.8416) / 0.095, 0, 1);
+          if (u < 0.858) {
+            const p = clamp((u - 0.813) / 0.045, 0, 1);
+            const prog = Easing.accel(Math.min(1, p * 1.25));
+            const aEnd = -2.2 + 3.0 * prog;
+            drawSmearArc(hx + 16, hy - 54, 110, -2.2, aEnd, 12, '#0c0a09', 0.94 * (1 - sk * 0.8), false);
+          }
+          if (sk > 0) {
+            ctx.save();
+            ctx.globalAlpha = (1 - sk) * 0.92;
+            ctx.strokeStyle = '#0c0a09';
+            ctx.lineWidth = 4.6 * (1 - sk) + 0.9;
+            ctx.beginPath(); ctx.ellipse(tx + knockX * 0.35, groundY, 24 + sk * 150, 8 + sk * 28, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = '#1f1916';
+            ctx.lineWidth = 1.6 * (1 - sk) + 0.5;
+            ctx.beginPath(); ctx.ellipse(tx + knockX * 0.35, groundY, 16 + sk * 116, 6 + sk * 18, 0, 0.25, 2.75); ctx.stroke();
+            ctx.restore();
+            drawCalligraphyLine(tx + knockX * 0.3, groundY + 2, tx + knockX * 0.3, groundY - 195 * (1 - sk * 0.25), 9.5 * (1 - sk) + 1.2, (1 - sk) * 0.65);
+            drawDust(tx + knockX * 0.3, groundY, sk, 1, '#14100e');
+            drawInkSplatter(tx + knockX * 0.3, groundY - 10, sk, 16, 116, 307, -Math.PI * 0.5, Math.PI * 0.88);
+          }
+        }
+        if (hit > 0.18) {
+          drawSparks(tx + knockX - 8, groundY - enemyY - 50, 0.25 + (1 - hit) * 0.2, comboCount >= 5 ? 14 : 9, '#0c0a09');
+        }
+
+        // Pose tag badge
+        if (poseTag) {
+          const bx = hx - 48, by = Math.max(18, hy - 118);
+          ctx.save();
+          ctx.fillStyle = 'rgba(20, 16, 12, 0.78)';
+          ctx.fillRect(bx, by, 96, 22);
+          ctx.strokeStyle = 'rgba(255, 194, 71, 0.65)'; ctx.lineWidth = 1.4;
+          ctx.strokeRect(bx, by, 96, 22);
+          ctx.font = '800 12px system-ui, sans-serif';
+          ctx.fillStyle = '#ffc247'; ctx.textAlign = 'center';
+          ctx.fillText(poseTag, hx, by + 15);
+          ctx.restore();
+        }
+
+        // Combo counter
+        if (comboCount > 0) {
+          const sc = 1 + Math.max(0, comboPop) * 0.32;
+          ctx.save();
+          ctx.translate(tx + 54, groundY - 126);
+          ctx.scale(sc, sc);
+          ctx.textAlign = 'center';
+          ctx.font = '900 22px system-ui, sans-serif';
+          ctx.fillStyle = '#140f0c';
+          ctx.fillText(`COMBO ×${comboCount}`, 2, 2);
+          ctx.fillStyle = comboCount >= 5 ? '#ffc247' : comboCount >= 3 ? '#ff5a1f' : '#ffbe4f';
+          ctx.fillText(`COMBO ×${comboCount}`, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      function renderScene(w, h, lt) {
+        const frame = getAnimationPose(lt, w, h);
+        const { pose, enemy, camera } = frame;
+
+        ctx.save();
+        ctx.translate(w * 0.5 + camera.shakeX, h * 0.5 + camera.shakeY);
+        const z = camera.zoom * InkFX.punch();
+        const cam = Motion.camera(computeKeyPose, lt, w, h, DURATION, z);
+        const sx = x => w/2 + camera.shakeX + (x - cam.x) * cam.z, sy = y => h/2 + camera.shakeY + (y - cam.y) * cam.z;
+        const e=frame.enemy, gy=frame.pose.meta.groundY; InkFX.sense(e.hit, sx(e.x), sy(gy-60-e.liftY), playing);
+        ctx.scale(cam.z, cam.z);
+        ctx.translate(-cam.x, -cam.y);
+
+        drawBackdrop(w, h, pose.meta.groundY);
+        drawTargetDummy(enemy.x, pose.meta.groundY - enemy.liftY, enemy.hit, enemy.knockX, enemy.dizzy, lt);
+
+        if (onion && pose.speedX > 220) {
+          drawHeroFromPose(pose, { offsetX: -22, scarfOffset: lt, alpha: 0.22, trailCol: '#1d6ec2' });
+        }
+        drawHeroFromPose(pose);
+
+        drawCombatVFX(frame);
+
+        ctx.restore();
+        InkFX.atmos(ctx, w, h, lt, 'motes', true);
+        InkFX.impact(ctx, w, h);
+        Motion.bars(ctx, w, h);
+        phaseTxt.textContent = pose.meta.phase;
+      }
+
+      function sizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const r = cv.getBoundingClientRect();
+        const w = r.width > 50 ? Math.round(r.width) : 1020;
+        const h = r.height > 50 ? Math.round(r.height) : 470;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+        }
+        return { w, h, dpr };
+      }
+
+      function loop(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (playing && !InkFX.frozen()) time = (time + dt * (slowMo ? 0.25 : 1)) % DURATION;
+
+        const dim = sizeCanvas();
+        ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+        renderScene(dim.w, dim.h, time);
+
+        scrubber.value = Math.round((time / DURATION) * 1000);
+        timeTxt.textContent = `${time.toFixed(2)}s`;
+        requestAnimationFrame(loop);
+      }
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        btnPlay.classList.toggle('active', playing);
+        btnPlay.textContent = playing ? 'إيقاف مؤقت' : 'تشغيل';
+      });
+      btnSlow.addEventListener('click', () => {
+        slowMo = !slowMo;
+        btnSlow.classList.toggle('active', slowMo);
+      });
+      btnOnion.addEventListener('click', () => {
+        onion = !onion;
+        btnOnion.classList.toggle('active', onion);
+      });
+      scrubber.addEventListener('input', () => {
+        time = Math.min(DURATION - 0.001, (Number(scrubber.value) / 1000) * DURATION);
+        playing = false;
+        btnPlay.classList.remove('active');
+        btnPlay.textContent = 'تشغيل';
+      });
+      document.querySelectorAll('#beatBtns button').forEach((b) => {
+        b.addEventListener('click', () => {
+          time = Number(b.dataset.u) * DURATION;
+          playing = false;
+          btnPlay.classList.remove('active');
+          btnPlay.textContent = 'تشغيل';
+        });
+      });
+
+      InkFX.buttons(btnOnion, true);
+      Motion.buttons(btnOnion);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

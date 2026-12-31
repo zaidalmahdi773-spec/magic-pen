@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>وادي الحبر — كومبو القوس والسهم (ثلاثة مستويات)</title>
+  <style>
+    :root {
+      --bg: #120f0d;
+      --surface: #1e1815;
+      --border: #3d332c;
+      --text: #f5ecdc;
+      --muted: #bcae98;
+      --accent: #f59e0b;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px 14px 32px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .wrap { max-width: 1080px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 { margin: 0; font-size: 1.32rem; font-weight: 700; }
+    .subtitle { font-size: 0.86rem; color: var(--muted); }
+
+    .beats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: #2e2620; border-color: #6b5848; }
+    button.active { background: var(--accent); color: #140f0c; border-color: var(--accent); }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
+    }
+
+    canvas { display: block; width: 100%; height: 470px; }
+    @media (max-width: 720px) { canvas { height: 340px; } }
+
+    .controls {
+      padding: 12px 15px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+    .phase-bar {
+      padding: 10px 15px 13px;
+      border-top: 1px solid var(--border);
+      background: #171210;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .phase-label { color: var(--accent); font-weight: 700; }
+    .phase-meta { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>القوس والسهم — السحب والإطلاق على ثلاثة مستويات</h1>
+        <div class="subtitle">نسخة مستقلة مطابقة لأسلوب السيف · أسفل / مستوى الشخصية / أعلى · تأثيرات حبر ياباني (Sumi-e)</div>
+      </div>
+    </header>
+
+    <div class="beats" id="beatBtns">
+      <button type="button" data-u="0.04">1. STANCE</button>
+      <button type="button" data-u="0.18">2. LOW DRAW (أسفل)</button>
+      <button type="button" data-u="0.28">3. LOW RELEASE</button>
+      <button type="button" data-u="0.46">4. MID DRAW (مستقيم)</button>
+      <button type="button" data-u="0.54">5. MID RELEASE</button>
+      <button type="button" data-u="0.72">6. HIGH DRAW (أعلى)</button>
+      <button type="button" data-u="0.81">7. HIGH RELEASE</button>
+      <button type="button" data-u="0.94">8. RECOVERY</button>
+    </div>
+
+    <div class="stage-card">
+      <canvas id="cv" width="1020" height="470"></canvas>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <button type="button" id="btnPlay" class="active">إيقاف مؤقت</button>
+          <button type="button" id="btnSlow">بطيء (0.25×)</button>
+          <button type="button" id="btnOnion" class="active">أطياف الحركة</button>
+        </div>
+        <div class="scrubber-wrap">
+          <span style="color:var(--muted);">الإطار:</span>
+          <input type="range" id="scrubber" min="0" max="1000" value="0" />
+          <span id="timeTxt" style="font-variant-numeric:tabular-nums;min-width:48px;text-align:left;color:var(--muted);">0.00s</span>
+        </div>
+      </div>
+
+      <div class="phase-bar">
+        <div class="phase-label" id="phaseTxt">وضعية الاستعداد: قوس جاهز للشد</div>
+        <div class="phase-meta">المدة الكاملة: 5.4 ثانية · انقر أي زر أعلاه للقفز مباشرة للمرحلة</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+window.Motion = (() => {
+  const M = { smooth: true, cine: true };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // [الأجزاء، تأخير الجزء، نعومة الانتقال] : الورك يقود ثم الجذع ثم الرأس (overlapping action)
+  const GROUPS = [['position hip feet scale bodyRot', 0, .03], ['torso shoulders', .022, .045],
+    ['head', .06, .065], ['hands arms sword', .008, .022], ['glider', .03, .08]];
+  const ANG = /^(angle|bodyRot|frontAngle|rearAngle|handAng|aimAngle)$/, W = [1, 4, 6, 4, 1];
+  function mix(ref, list, key) {
+    if (typeof ref === 'number') {
+      let s = 0;
+      list.forEach((v, i) => s += W[i] * (ANG.test(key) ? wrap(v - ref) : v - ref));
+      return ref + s / 16;
+    }
+    if (ref && typeof ref === 'object') for (const k in ref)
+      if (k !== 'kneeOverride' && list.every(v => v && typeof v[k] === typeof ref[k])) ref[k] = mix(ref[k], list.map(v => v[k]), k);
+    return ref;
+  }
+  M.pose = (key, lt, w, h, D, ik) => {
+    const frame = key(lt, w, h);
+    if (!M.smooth) return frame;
+    const cache = {}, at = t => { t = clamp(t, 0, D - .001); return cache[t.toFixed(3)] || (cache[t.toFixed(3)] = key(t, w, h).pose); };
+    const p = frame.pose;
+    const knee = (q, side, dx) => q.feet[side].kneeOverride || (r => ({ x: r.jx, y: r.jy }))(ik(q.hip.shiftX + dx, q.hip.y, q.feet[side].x, q.feet[side].y, 19, 19, -1));
+    for (const [names, lag, soft] of GROUPS) {
+      const taps = [-1, -.5, 0, .5, 1].map(k => at(lt - lag + k * soft));
+      for (const n of names.split(' ')) if (n in p) p[n] = mix(p[n], taps.map(q => q[n]), n);
+      if (names.includes('feet')) for (const [side, dx] of [['left', -2], ['right', 2]])
+        if (taps.some(q => q.feet[side].kneeOverride)) {
+          const ks = taps.map(q => knee(q, side, dx));
+          p.feet[side].kneeOverride = mix({ ...ks[2] }, ks, 'knee');
+        }
+    }
+    // تمدد مع السرعة وانضغاط مرتد عند الهبوط (squash & stretch)
+    const vy = t => (at(t).position.y - at(t - .03).position.y) / .03;
+    let s = clamp(Math.abs(vy(lt)) / 2800, 0, .13);
+    for (let u = .03; u < .36; u += .03) {
+      const fall = vy(lt - u);
+      if (fall > 260 && Math.abs(vy(lt - u + .03)) < 90) { s -= Math.min(.2, fall / 1500) * Math.exp(-u * 8) * Math.cos((u - .03) * 17); break; }
+    }
+    p.scale.y *= 1 + s; p.scale.x *= 1 - s * .7;
+    // سحب الرأس خلف الجذع + تنفّس أثناء الثبات
+    p.head.tilt += clamp((at(lt - .11).torso.lean - at(lt).torso.lean) * .45, -.22, .22);
+    if (Math.abs(at(lt).position.x - at(lt - .08).position.x) < 1.5) {
+      const b = Math.sin(lt * 3.3);
+      p.hip.y += b * .7; p.shoulders.liftY = (p.shoulders.liftY || 0) + b * .6;
+    }
+    return frame;
+  };
+  // كاميرا تتبع البطل بنعومة وتستبق حركته
+  M.camera = (key, lt, w, h, D, z) => {
+    if (!M.cine) return { x: w / 2, y: h / 2, z };
+    let x = 0, y = 0;
+    const offs = [-.45, -.3, -.15, 0, .12, .24];
+    for (const o of offs) { const p = key(clamp(lt + o, 0, D - .001), w, h).pose; x += p.position.x; y += p.position.y; }
+    const n = offs.length, Z = z * 1.14, mx = w / 2 * (1 - 1 / Z), my = h / 2 * (1 - 1 / Z);
+    return { z: Z, x: w / 2 + clamp((x / n - w / 2) * .5, -mx, mx), y: h / 2 + clamp((y / n - h * .72) * .5 + my * .6, -my, my) };
+  };
+  M.bars = (c, w, h) => { if (M.cine) { c.fillStyle = '#070505'; c.fillRect(0, 0, w, h * .035); c.fillRect(0, h * .965, w, h * .035 + 1); } };
+  M.buttons = after => {
+    for (const [label, k] of [['الكاميرا السينمائية', 'cine'], ['تحسين الحركة', 'smooth']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'active';
+      b.onclick = () => b.classList.toggle('active', M[k] = !M[k]); after.after(b);
+    }
+  };
+  return M;
+})();
+</script>
+  <script>
+window.InkFX = (() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const F = { on: true }, pats = new WeakMap();
+  let prev = 0, t0 = -1e9, power = 0, hold = 0, px = 0, py = 0, audio = null;
+  const rnd = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5; return s - Math.floor(s); };
+  const age = () => (performance.now() - t0) / 1000;
+  const noise = document.createElement('canvas'); noise.width = noise.height = 160;
+  const nx = noise.getContext('2d');
+  for (let i = 0; i < 2600; i++) {
+    nx.fillStyle = `rgba(40,28,18,${rnd(i) * .22})`;
+    nx.fillRect(rnd(i + 1) * 160, rnd(i + 2) * 160, i % 40 ? 1.2 : 7, 1);
+  }
+  function thud(p) {
+    if (!audio) return;
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + .18);
+    g.gain.setValueAtTime(.45 * p, t); g.gain.exponentialRampToValueAtTime(.001, t + .22);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .23);
+    const b = audio.createBuffer(1, audio.sampleRate * .09, audio.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const s = audio.createBufferSource(), v = audio.createGain();
+    s.buffer = b; v.gain.value = .3 * p; s.connect(v).connect(audio.destination); s.start(t);
+  }
+  // يلتقط لحظة الاصطدام (ارتفاع مفاجئ في القيمة)
+  F.sense = (v, x, y, live) => {
+    if (live && F.on && v - prev > .3) {
+      power = Math.min(1, v); t0 = performance.now(); px = x; py = y;
+      hold = t0 + (calm ? 0 : 55 + 65 * power); thud(power);
+    }
+    prev = v;
+  };
+  F.at = (x, y) => { px = x; py = y; };
+  F.frozen = () => F.on && performance.now() < hold;
+  F.punch = () => F.on && !calm ? 1 + .06 * power * Math.exp(-age() * 10) : 1;
+  F.impact = (c, w, h) => {
+    const a = age(); if (!F.on || a > .45) return;
+    c.save(); c.translate(px, py);
+    if (a < .05 && !calm) { c.fillStyle = `rgba(255,246,224,${.55 * power})`; c.fillRect(-px, -py, w, h); }
+    c.strokeStyle = `rgba(14,10,8,${(1 - a / .45) * .8})`;
+    c.lineWidth = 7 * (1 - a / .45); c.beginPath(); c.arc(0, 0, 14 + Math.sqrt(a) * 110 * power, 0, 7); c.stroke();
+    c.fillStyle = '#0c0a09';
+    for (let i = 0; i < 18; i++) {
+      const r = rnd(i + 5) * 6.28, q = 45 + rnd(i) * 45 + a * 320, len = (60 + rnd(i + 9) * 90) * Math.max(0, 1 - a / .25);
+      if (!len) break;
+      c.save(); c.rotate(r); c.beginPath(); c.moveTo(q, 0); c.lineTo(q + len, -3); c.lineTo(q + len, 3); c.fill(); c.restore();
+    }
+    c.restore();
+  };
+  const KIND = { motes: ['#fff1c9', -8, 12], leaves: ['#1d2b22', 22, -26], fireflies: ['#d9ff8a', -6, 6],
+    embers: ['#ff9a3c', -34, 10], pages: ['#f6ead0', 14, -18], bubbles: ['#bff4ff', -28, 3], sand: ['#f3d59a', 8, -90], snow: ['#e8fbff', 20, -8] };
+  F.atmos = (c, w, h, t, kind = 'motes', grass = false) => {
+    if (!F.on) return;
+    const [col, vy, vx] = KIND[kind] || KIND.motes, wrap = (v, m) => ((v % m) + m) % m;
+    c.save();
+    // أشعة ضوء
+    c.globalCompositeOperation = 'soft-light'; c.fillStyle = '#ffe9b8';
+    for (let i = 0; i < 3; i++) {
+      const x = w * (.3 + i * .24) + Math.sin(t * .4 + i * 2) * 22;
+      c.globalAlpha = .3 + .12 * Math.sin(t * .9 + i);
+      c.beginPath(); c.moveTo(x, -10); c.lineTo(x + 45 + i * 14, -10); c.lineTo(x - w * .14, h); c.lineTo(x - w * .28, h); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = col;
+    for (let i = 0; i < 46; i++) {
+      const z = .35 + rnd(i) * .95, x = wrap(rnd(i + 50) * w + t * vx * z + Math.sin(t + i) * 9, w), y = wrap(rnd(i + 90) * h + t * vy * z, h);
+      const flat = kind === 'leaves' || kind === 'pages';
+      c.globalAlpha = (.25 + .5 * rnd(i + 7)) * (kind === 'fireflies' ? .5 + .5 * Math.sin(t * 3 + i) : 1);
+      c.shadowColor = col; c.shadowBlur = kind === 'embers' || kind === 'fireflies' ? 9 : 0;
+      c.beginPath(); c.ellipse(x, y, z * (flat ? 4.5 : 2), z * (flat ? 1.8 : 2), flat ? t * 1.6 + i : 0, 0, 7); c.fill();
+    }
+    c.shadowBlur = 0; c.globalAlpha = 1;
+    if (grass) {
+      c.fillStyle = '#0c0a09';
+      for (let i = 0; i < 70; i++) {
+        const x = i / 69 * w, edge = Math.abs(i / 69 - .5) * 2, tall = 8 + rnd(i) * 14 + edge ** 4 * 58;
+        const sway = Math.sin(t * 1.7 + i * .35) * tall * .18;
+        c.beginPath(); c.moveTo(x - 4, h); c.quadraticCurveTo(x, h - tall * .6, x + sway, h - tall); c.quadraticCurveTo(x + 3, h - tall * .5, x + 5, h); c.fill();
+      }
+    }
+    // تدرّج لوني سينمائي وتعتيم الأطراف وملمس الورق
+    const v = c.createRadialGradient(w / 2, h * .46, h * .3, w / 2, h / 2, w * .7);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(14,9,20,.3)');
+    c.fillStyle = v; c.fillRect(0, 0, w, h);
+    if (!pats.has(c)) pats.set(c, c.createPattern(noise, 'repeat'));
+    c.restore();
+  };
+  F.buttons = (after, sound) => {
+    const mk = (label, on, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.classList.toggle('active', on); b.onclick = () => b.classList.toggle('active', fn()); after.after(b);
+    };
+    if (sound) mk('صوت الضربات', false, () => { if (audio) { audio.close(); audio = null; } else audio = new AudioContext(); return !!audio; });
+    mk('التأثيرات السينمائية', true, () => (F.on = !F.on));
+  };
+  return F;
+})();
+</script>
+  <script>
+    (function () {
+      const DURATION = 5.4;
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnSlow = document.getElementById('btnSlow');
+      const btnOnion = document.getElementById('btnOnion');
+      const scrubber = document.getElementById('scrubber');
+      const timeTxt = document.getElementById('timeTxt');
+      const phaseTxt = document.getElementById('phaseTxt');
+
+      let playing = true;
+      let slowMo = false;
+      let onion = true;
+      let time = 0;
+      let lastTs = null;
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      const Easing = {
+        linear: (t) => clamp(t, 0, 1),
+        burst: (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4),
+        accel: (t) => Math.pow(clamp(t, 0, 1), 2.2),
+        decel: (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3),
+        smooth: (t) => {
+          const k = clamp(t, 0, 1);
+          return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        },
+        followThrough: (t, overshoot) => {
+          const k = clamp(t, 0, 1);
+          const s = overshoot === undefined ? 1.25 : overshoot;
+          return 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
+        }
+      };
+
+      function tween(a, b, t, curve) {
+        return lerp(a, b, (curve || Easing.decel)(t));
+      }
+
+      function solveIK(sx, sy, tx, ty, l1, l2, bendDir) {
+        const dx = tx - sx, dy = ty - sy;
+        const d = Math.max(0.001, Math.min(l1 + l2 - 0.01, Math.hypot(dx, dy)));
+        const a = Math.atan2(dy, dx);
+        const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+        const ang = a + (bendDir || 1) * Math.acos(c);
+        return {
+          jx: sx + Math.cos(ang) * l1,
+          jy: sy + Math.sin(ang) * l1,
+          ex: sx + Math.cos(a) * d,
+          ey: sy + Math.sin(a) * d
+        };
+      }
+
+      function solveLimbWithOverride(sx, sy, tx, ty, l1, l2, bendDir, jointOverride) {
+        if (jointOverride) {
+          return { jx: jointOverride.x, jy: jointOverride.y, ex: tx, ey: ty };
+        }
+        return solveIK(sx, sy, tx, ty, l1, l2, bendDir);
+      }
+
+      function drawTaperedSeg(x1, y1, x2, y2, r1, r2, fill, rim) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.max(0.001, Math.hypot(dx, dy));
+        const nx = -dy / len, ny = dx / len;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
+        ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
+        ctx.arc(x2, y2, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx));
+        ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+        ctx.arc(x1, y1, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx));
+        ctx.closePath();
+        ctx.fill();
+        if (rim) {
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
+          ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
+          ctx.stroke();
+        }
+      }
+
+      function inkHash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function drawInkSplatter(cx, cy, age, count, spread, seed, dirAngle, coneWidth) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        const fade = Math.pow(1 - age, 0.9);
+        const useCone = typeof dirAngle === 'number';
+        const cone = coneWidth || Math.PI * 0.9;
+        for (let i = 0; i < count; i++) {
+          const h1 = inkHash(seed + i * 3.17);
+          const h2 = inkHash(seed + i * 7.31 + 11.4);
+          const h3 = inkHash(seed + i * 13.7 + 5.2);
+          const ang = useCone ? dirAngle + (h1 - 0.5) * cone : h1 * Math.PI * 2;
+          const spd = 0.45 + h2 * 0.85;
+          const dist = spread * spd * (0.14 + Math.pow(age, 0.65) * 0.92);
+          const grav = age * age * 38 * (0.55 + h3 * 0.7);
+          const px = cx + Math.cos(ang) * dist;
+          const py = cy + Math.sin(ang) * dist + grav;
+          const r = (0.95 + h3 * 2.55) * (1 - age * 0.42);
+          ctx.globalAlpha = fade * (0.58 + h2 * 0.36);
+          ctx.fillStyle = h1 > 0.25 ? '#0c0a09' : '#241e1a';
+          ctx.beginPath();
+          ctx.ellipse(px, py, Math.max(0.7, r * (1.35 + spd * 0.65)), Math.max(0.55, r * 0.62), ang, 0, Math.PI * 2);
+          ctx.fill();
+          if (h2 > 0.66 && age < 0.68) {
+            ctx.strokeStyle = '#0c0a09';
+            ctx.lineWidth = Math.max(0.6, r * 0.34);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(px - Math.cos(ang) * (r * 2.8), py - Math.sin(ang) * (r * 2.8));
+            ctx.lineTo(px, py);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawSparks(x, y, age, count, color) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        ctx.globalAlpha = (1 - age) * 0.9;
+        ctx.strokeStyle = color || '#0c0a09';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < count; i++) {
+          const h = inkHash(97 + i * 4.7);
+          const a = (i / count) * Math.PI * 2 + (h - 0.5) * 0.35;
+          const r1 = 5 + age * (34 + h * 16);
+          const r2 = r1 + (11 + h * 9) * (1 - age * 0.45);
+          ctx.lineWidth = (1.1 + h * 1.3) * (1 - age * 0.48);
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+          ctx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        drawInkSplatter(x, y, age, Math.max(6, Math.round(count * 0.72)), 66, 211);
+      }
+
+      function drawCalligraphyLine(x1, y1, x2, y2, maxThick, alpha) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 4) return;
+        const nx = -dy / len, ny = dx / len;
+        const steps = 16;
+        ctx.save();
+        ctx.fillStyle = '#0c0a09';
+        ctx.globalAlpha = alpha === undefined ? 0.92 : alpha;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.72) * (0.25 + 0.75 * t);
+          const px = x1 + dx * t + nx * w * 0.5;
+          const py = y1 + dy * t + ny * w * 0.5;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.72) * (0.25 + 0.75 * t);
+          const px = x1 + dx * t - nx * w * 0.5;
+          const py = y1 + dy * t - ny * w * 0.5;
+          ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#1c1714';
+        ctx.globalAlpha = (alpha === undefined ? 0.92 : alpha) * 0.48;
+        ctx.lineWidth = 1.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1 + dx * 0.14 + nx * (maxThick + 2.8), y1 + dy * 0.14 + ny * (maxThick + 2.8));
+        ctx.lineTo(x1 + dx * 0.94 + nx * (maxThick * 0.5 + 1.8), y1 + dy * 0.94 + ny * (maxThick * 0.5 + 1.8));
+        ctx.moveTo(x1 + dx * 0.25 - nx * (maxThick + 2.2), y1 + dy * 0.25 - ny * (maxThick + 2.2));
+        ctx.lineTo(x1 + dx * 0.88 - nx * (maxThick * 0.45 + 1.5), y1 + dy * 0.88 - ny * (maxThick * 0.45 + 1.5));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawSmearArc(cx, cy, r, a1, a2, maxThick, color, alpha, ccw) {
+        const steps = 18;
+        const dir = ccw ? -1 : 1;
+        const span = ccw ? (a1 - a2) : (a2 - a1);
+        if (span <= 0.02) return;
+        const al = alpha === undefined ? 0.9 : alpha;
+        ctx.save();
+        ctx.fillStyle = color || '#0c0a09';
+        ctx.globalAlpha = al;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const ang = a1 + dir * span * t;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78);
+          const px = cx + Math.cos(ang) * (r + w * 0.52);
+          const py = cy + Math.sin(ang) * (r + w * 0.52);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const ang = a1 + dir * span * t;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78);
+          ctx.lineTo(cx + Math.cos(ang) * (r - w * 0.48), cy + Math.sin(ang) * (r - w * 0.48));
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Warm parchment canyon backdrop (matches sword preview)
+      function drawBackdrop(w, h, groundY) {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#ead8b8');
+        g.addColorStop(0.58, '#c9ab7f');
+        g.addColorStop(1, '#7c5d3f');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = 'rgba(255, 240, 200, 0.45)';
+        ctx.beginPath(); ctx.arc(w * 0.24, h * 0.24, 54, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = 'rgba(110, 84, 58, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(w * 0.14, groundY - 92);
+        ctx.lineTo(w * 0.34, groundY - 46);
+        ctx.lineTo(w * 0.56, groundY - 122);
+        ctx.lineTo(w * 0.80, groundY - 58);
+        ctx.lineTo(w, groundY - 102);
+        ctx.lineTo(w, groundY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#40332a';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.fillStyle = '#2d231c';
+        ctx.fillRect(0, groundY, w, 5);
+        ctx.strokeStyle = 'rgba(255, 215, 145, 0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, groundY + 1); ctx.lineTo(w, groundY + 1); ctx.stroke();
+      }
+
+      // Draw a single archery target with optional hit shake & stuck arrow
+      function drawTarget(tx, ty, groundY, standType, hit, stuckAngle, label) {
+        const shake = hit > 0 ? Math.sin(hit * 46) * hit * 5.5 : 0;
+        const cx = tx + shake;
+
+        ctx.save();
+        // Support stand
+        ctx.strokeStyle = '#3b2416';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        if (standType === 'ground') {
+          ctx.beginPath();
+          ctx.moveTo(cx - 12, groundY); ctx.lineTo(cx - 2, ty);
+          ctx.moveTo(cx + 12, groundY); ctx.lineTo(cx + 2, ty);
+          ctx.stroke();
+        } else if (standType === 'mid') {
+          ctx.beginPath();
+          ctx.moveTo(cx, groundY); ctx.lineTo(cx, ty + 16);
+          ctx.moveTo(cx - 16, groundY); ctx.lineTo(cx, groundY - 18);
+          ctx.moveTo(cx + 16, groundY); ctx.lineTo(cx, groundY - 18);
+          ctx.stroke();
+        } else {
+          // Tall banner pole for elevated aerial target
+          ctx.beginPath();
+          ctx.moveTo(cx + 14, groundY); ctx.lineTo(cx + 14, ty - 22);
+          ctx.moveTo(cx + 14, ty - 14); ctx.lineTo(cx, ty);
+          ctx.stroke();
+        }
+
+        // Target face disc (side-angled oval for 2.5D depth)
+        ctx.fillStyle = '#efe5d2';
+        ctx.strokeStyle = '#1f1814';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(cx, ty, 13, 21, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#2a221d';
+        ctx.beginPath(); ctx.ellipse(cx - 1, ty, 8.5, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = hit > 0.2 ? '#ff5a1f' : '#d97706';
+        ctx.beginPath(); ctx.ellipse(cx - 1.5, ty, 4.2, 7.2, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Stuck arrow embedded into target after impact
+        if (typeof stuckAngle === 'number') {
+          ctx.save();
+          ctx.translate(cx - 4, ty);
+          ctx.rotate(stuckAngle);
+          ctx.strokeStyle = '#1a1411';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(6, 0); ctx.stroke();
+          // Fletching feathers
+          ctx.fillStyle = '#f5ecdc';
+          ctx.beginPath();
+          ctx.moveTo(-38, 0); ctx.lineTo(-44, -4); ctx.lineTo(-32, -2); ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-38, 0); ctx.lineTo(-44, 4); ctx.lineTo(-32, 2); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+
+        // Minimal label
+        ctx.font = '700 11px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(20, 14, 10, 0.78)';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, ty + 32);
+        ctx.restore();
+      }
+
+      // Standalone arrow drawn in flight
+      function drawFlyingArrow(x, y, ang) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(ang);
+        ctx.strokeStyle = '#14100d';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(18, 0); ctx.stroke();
+        // Razor ink arrowhead
+        ctx.fillStyle = '#0c0a09';
+        ctx.beginPath();
+        ctx.moveTo(26, 0); ctx.lineTo(14, -4.5); ctx.lineTo(17, 0); ctx.lineTo(14, 4.5);
+        ctx.closePath(); ctx.fill();
+        // Pale fletching feathers
+        ctx.fillStyle = '#fff6db';
+        ctx.strokeStyle = '#1f1814';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-32, -4.5); ctx.lineTo(-19, -2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-26, 0); ctx.lineTo(-32, 4.5); ctx.lineTo(-19, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Recurve bow + flexing limbs + vibrating bowstring + nocked arrow
+      function drawBowAndArrow(bx, by, aimAng, drawPull, stringVib, showArrow) {
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(aimAng);
+
+        const bend = drawPull * 8.5;
+        const limbH = 34 - drawPull * 3.0;
+        const tipX = -8 - bend;
+        const nockX = -8 - drawPull * 18 + stringVib;
+
+        // Bowstring (upper tip -> nock -> lower tip)
+        ctx.strokeStyle = '#efe5d2';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tipX, -limbH);
+        ctx.lineTo(nockX, 0);
+        ctx.lineTo(tipX, limbH);
+        ctx.stroke();
+
+        // Bow limbs (recurve silhouette flexing backward under draw tension)
+        ctx.strokeStyle = '#3b2416';
+        ctx.lineWidth = 4.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -5);
+        ctx.quadraticCurveTo(6 - bend * 0.25, -limbH * 0.62, tipX, -limbH);
+        ctx.moveTo(0, 5);
+        ctx.quadraticCurveTo(6 - bend * 0.25, limbH * 0.62, tipX, limbH);
+        ctx.stroke();
+
+        // Warm amber grip riser & horn tips
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 5.4;
+        ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.arc(tipX, -limbH, 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(tipX, limbH, 2.4, 0, Math.PI * 2); ctx.fill();
+
+        // Nocked arrow aligned strictly along aimAng
+        if (showArrow) {
+          const tipEnd = nockX + 44;
+          ctx.strokeStyle = '#14100d';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(nockX, 0); ctx.lineTo(tipEnd, 0); ctx.stroke();
+          ctx.fillStyle = '#0c0a09';
+          ctx.beginPath();
+          ctx.moveTo(tipEnd + 8, 0); ctx.lineTo(tipEnd - 3, -3.8); ctx.lineTo(tipEnd - 1, 0); ctx.lineTo(tipEnd - 3, 3.8);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#fff6db';
+          ctx.strokeStyle = '#1f1814';
+          ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.moveTo(nockX, 0); ctx.lineTo(nockX - 5, -3.8); ctx.lineTo(nockX + 6, -1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(nockX, 0); ctx.lineTo(nockX - 5, 3.8); ctx.lineTo(nockX + 6, 1.6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Quiver on hero's back
+      function drawQuiver(hipX, hipY, lean) {
+        ctx.save();
+        ctx.translate(hipX - Math.sin(lean) * 14 - 8, hipY - Math.cos(lean) * 14 - 2);
+        ctx.rotate(lean - 0.55);
+        ctx.fillStyle = '#3b2416';
+        ctx.strokeStyle = '#1b1614';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.rect(-4.5, -18, 9, 26); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-4.5, -16); ctx.lineTo(4.5, -16); ctx.stroke();
+        // Visible arrow fletching inside quiver
+        ctx.fillStyle = '#efe5d2';
+        ctx.beginPath(); ctx.moveTo(-2, -18); ctx.lineTo(-4, -24); ctx.lineTo(0, -21); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(2, -18); ctx.lineTo(4, -25); ctx.lineTo(0, -22); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      // Unified hero renderer (identical design & proportions to sword preview)
+      function drawHeroFromPose(pose, opts) {
+        const o = opts || {};
+        const x = pose.position.x + (o.offsetX || 0);
+        const y = pose.position.y + (o.offsetY || 0);
+        const groundY = pose.meta.groundY;
+        const facing = pose.facing;
+        const hipX = pose.hip.shiftX || 0;
+        const hipY = pose.hip.y;
+        const lean = pose.torso.lean + (pose.torso.chestLag || 0);
+        const shoulderLiftY = (pose.shoulders && pose.shoulders.liftY) || 0;
+        const shoulderRecoil = (pose.shoulders && pose.shoulders.recoil) || 0;
+        const shoulderTwist = (pose.shoulders && pose.shoulders.twist) || 0;
+        const headTilt = pose.head.tilt;
+        const sqX = pose.scale.x;
+        const sqY = pose.scale.y;
+        const footL = pose.feet.left;
+        const footR = pose.feet.right;
+        const bowAng = pose.bow.aimAngle;
+        const bowDist = pose.bow.armDist;
+        const drawPull = pose.bow.drawPull;
+        const stringVib = pose.bow.stringVib;
+        const showArrow = pose.bow.showArrow;
+        const drawReleaseOffset = pose.bow.drawReleaseOffset || 0;
+        const scarfPhase = pose.scarfPhase + (o.scarfOffset || 0);
+        const alpha = o.alpha === undefined ? 1 : o.alpha;
+        const trailCol = o.trailCol || null;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (!trailCol) {
+          ctx.fillStyle = 'rgba(20,14,10,0.34)';
+          ctx.beginPath(); ctx.ellipse(x, groundY, 24, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.translate(x, y);
+        ctx.scale((facing || 1) * (sqX || 1), sqY || 1);
+
+        const isTrail = Boolean(trailCol);
+        const inkFront = trailCol || '#1b1614';
+        const inkBack = trailCol || '#100d0c';
+        const cloakCol = trailCol || '#1e3a5f';
+        const scarfCol = trailCol || '#2563eb';
+        const scarfHi = trailCol || '#60a5fa';
+        const rimWarm = isTrail ? null : 'rgba(255, 224, 165, 0.52)';
+        const rimSoft = isTrail ? null : 'rgba(190, 220, 255, 0.34)';
+
+        const neckX = hipX + Math.sin(lean) * 30;
+        const neckY = hipY - Math.cos(lean) * 30;
+        const headX = neckX + Math.sin(headTilt) * 13;
+        const headY = neckY - Math.cos(headTilt) * 13;
+        const sec = pose.secondary || { dragX: 0, dragY: 0, whip: 0 };
+        const vyLag = clamp(sec.dragY, -16, 18);
+        const drag = clamp(sec.dragX, -18, 28);
+        const whip = sec.whip || 0;
+
+        // Back quiver
+        if (!isTrail) drawQuiver(hipX, hipY, lean);
+
+        // Coat tails
+        ctx.fillStyle = cloakCol;
+        ctx.beginPath();
+        ctx.moveTo(hipX - 5, hipY - 2);
+        ctx.quadraticCurveTo(-16 - drag * 0.55 + whip * 0.4, hipY + 12 + Math.sin(scarfPhase - 1.2) * 3 - vyLag * 0.4, -26 - drag * 0.85 + whip * 0.8, hipY + 26 + Math.cos(scarfPhase - 1.8) * 3.5 - vyLag * 0.6);
+        ctx.quadraticCurveTo(-10 - drag * 0.35 + whip * 0.2, hipY + 20 + Math.sin(scarfPhase - 0.8) * 2.5, hipX + 6, hipY + 3);
+        ctx.closePath();
+        ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.32)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Back leg
+        const ikL = solveLimbWithOverride(hipX - 2, hipY, footL.x, footL.y, 19, 19, -1, footL.kneeOverride);
+        drawTaperedSeg(hipX - 2, hipY, ikL.jx, ikL.jy, 5.2, 3.8, inkBack, null);
+        drawTaperedSeg(ikL.jx, ikL.jy, ikL.ex, ikL.ey, 3.8, 2.7, inkBack, null);
+        ctx.fillStyle = inkBack;
+        ctx.beginPath();
+        ctx.moveTo(ikL.ex - 2, ikL.ey - 2.5);
+        ctx.lineTo(ikL.ex + 7.5, ikL.ey + 1);
+        ctx.lineTo(ikL.ex - 3, ikL.ey + 2.2);
+        ctx.closePath(); ctx.fill();
+
+        // Scarf ribbon
+        ctx.fillStyle = scarfCol;
+        const scPts = [{ x: neckX - 2, y: neckY + 2 }];
+        const waveAmp = 1.6 + clamp(Math.abs(drag) * 0.06 + Math.abs(whip) * 0.08, 0, 2.0);
+        for (let i = 1; i <= 5; i++) {
+          const t = i / 5;
+          scPts.push({
+            x: neckX - i * (8.6 + drag * 0.22) + whip * t * 1.15,
+            y: neckY + 3 + Math.sin(scarfPhase - i * 0.85) * (waveAmp + i * 0.9) + i * 1.4 - vyLag * (i * 0.14)
+          });
+        }
+        ctx.beginPath();
+        ctx.moveTo(scPts[0].x, scPts[0].y - 3.6);
+        for (let i = 1; i < scPts.length; i++) ctx.lineTo(scPts[i].x, scPts[i].y - Math.max(0.8, 4.2 - i * 0.65));
+        for (let i = scPts.length - 1; i >= 0; i--) ctx.lineTo(scPts[i].x, scPts[i].y + Math.max(0.8, 4.2 - i * 0.65));
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = scarfHi; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(scPts[0].x, scPts[0].y - 2.6);
+          for (let i = 1; i < scPts.length; i++) ctx.lineTo(scPts[i].x, scPts[i].y - Math.max(0.6, 3.2 - i * 0.52));
+          ctx.stroke();
+        }
+
+        // Torso
+        const perpX = Math.cos(lean), perpY = Math.sin(lean);
+        ctx.fillStyle = inkFront;
+        ctx.beginPath();
+        ctx.moveTo(neckX - perpX * 8.5, neckY - perpY * 8.5);
+        ctx.lineTo(neckX + perpX * 9.2, neckY + perpY * 9.2);
+        ctx.lineTo(hipX + perpX * 5.8, hipY + perpY * 5.8);
+        ctx.lineTo(hipX - perpX * 5.6, hipY - perpY * 5.6);
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = rimWarm; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(neckX + perpX * 8.8, neckY + perpY * 8.8); ctx.lineTo(hipX + perpX * 5.6, hipY + perpY * 5.6); ctx.stroke();
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(hipX - perpX * 6, hipY - perpY * 6 - 1); ctx.lineTo(hipX + perpX * 6.2, hipY + perpY * 6.2 - 1); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(hipX + perpX * 2.5, hipY + perpY * 2.5 - 1, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Front leg
+        const ikR = solveLimbWithOverride(hipX + 2, hipY, footR.x, footR.y, 19, 19, -1, footR.kneeOverride);
+        drawTaperedSeg(hipX + 2, hipY, ikR.jx, ikR.jy, 5.6, 4.0, inkFront, rimWarm);
+        drawTaperedSeg(ikR.jx, ikR.jy, ikR.ex, ikR.ey, 4.0, 2.8, inkFront, rimWarm);
+        ctx.fillStyle = inkFront;
+        ctx.beginPath();
+        ctx.moveTo(ikR.ex - 2.2, ikR.ey - 2.6);
+        ctx.lineTo(ikR.ex + 8.6, ikR.ey + 1);
+        ctx.lineTo(ikR.ex - 3, ikR.ey + 2.4);
+        ctx.closePath(); ctx.fill();
+
+        // Shoulders & bow / drawing arm IK
+        const shX = neckX + perpX * (4 + shoulderTwist) - Math.sin(lean) * 4 + shoulderRecoil;
+        const shY = neckY + perpY * (4 + shoulderTwist) + Math.cos(lean) * 4 + shoulderLiftY;
+        const rearShX = shX - perpX * (6 + shoulderTwist * 0.4);
+        const rearShY = shY + 1;
+
+        // Lead (bow-holding) arm extends toward aimAngle
+        const bowHandTX = shX + Math.cos(bowAng) * bowDist;
+        const bowHandTY = shY + Math.sin(bowAng) * bowDist;
+        const ikBow = solveIK(shX, shY, bowHandTX, bowHandTY, 15, 14, 1);
+
+        // Nock point on bowstring directly behind bow riser along aimAngle
+        const nockDist = 8 + drawPull * 18 + drawReleaseOffset;
+        const nockX = ikBow.ex - Math.cos(bowAng) * nockDist;
+        const nockY = ikBow.ey - Math.sin(bowAng) * nockDist;
+        const ikDraw = solveIK(rearShX, rearShY, nockX, nockY, 15, 14, -1);
+
+        // Bow held by front hand
+        if (!isTrail) drawBowAndArrow(ikBow.ex, ikBow.ey, bowAng, drawPull, stringVib, showArrow);
+
+        // Lead (bow) arm drawn behind head slightly for depth
+        drawTaperedSeg(shX, shY, ikBow.jx, ikBow.jy, 4.4, 3.2, inkBack, null);
+        drawTaperedSeg(ikBow.jx, ikBow.jy, ikBow.ex, ikBow.ey, 3.2, 2.5, inkBack, null);
+
+        // Head + hood + glowing eye
+        ctx.fillStyle = inkFront;
+        ctx.beginPath(); ctx.arc(headX, headY, 10.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(headX - 3, headY - 9.5);
+        ctx.quadraticCurveTo(headX - 15 - drag * 0.16, headY - 6 + Math.sin(scarfPhase) * 2, headX - 13, headY + 4);
+        ctx.lineTo(headX - 2, headY + 6);
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = scarfCol; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(neckX, neckY + 2, 7.2, -0.35, Math.PI + 0.35); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 228, 175, 0.9)'; ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.arc(headX, headY, 10.5, -0.95, 0.68); ctx.stroke();
+          const eyeSquint = drawPull > 0.55 ? 0.62 : 0.92;
+          ctx.save(); ctx.translate(headX + 4.8, headY - 1.2); ctx.scale(1.15, eyeSquint);
+          ctx.fillStyle = '#fff8e0';
+          ctx.beginPath(); ctx.arc(0, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Drawing arm + hands in foreground
+        drawTaperedSeg(rearShX, rearShY, ikDraw.jx, ikDraw.jy, 4.6, 3.4, inkFront, rimWarm);
+        drawTaperedSeg(ikDraw.jx, ikDraw.jy, ikDraw.ex, ikDraw.ey, 3.4, 2.6, inkFront, rimSoft);
+        if (!isTrail) {
+          ctx.fillStyle = '#332924'; ctx.strokeStyle = rimWarm; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(shX, shY, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f3dfc0'; ctx.strokeStyle = '#151210'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(ikBow.ex, ikBow.ey, 3.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ikDraw.ex, ikDraw.ey, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function createPose(groundY) {
+        return {
+          position: { x: 0, y: groundY },
+          hip: { y: -34, shiftX: 0 },
+          torso: { lean: 0.14, chestLag: 0 },
+          shoulders: { twist: 0, liftY: 0, recoil: 0 },
+          head: { tilt: 0.12, counterTilt: 0 },
+          feet: { left: { x: -12, y: 0, kneeOverride: null }, right: { x: 12, y: 0, kneeOverride: null } },
+          bow: { aimAngle: 0, armDist: 26, drawPull: 0, stringVib: 0, showArrow: true, drawReleaseOffset: 0 },
+          scale: { x: 1, y: 1 },
+          facing: 1,
+          scarfPhase: 0,
+          secondary: { dragX: 0, dragY: 0, whip: 0 },
+          meta: { u: 0, groundY, phase: '', poseTag: '', shotCount: 0, shotLevel: null, releaseT: 0 }
+        };
+      }
+
+      // Compute exact world position of bow riser tip for arrow trajectory & ink streaks
+      function getBowMuzzle(pose) {
+        const lean = pose.torso.lean + (pose.torso.chestLag || 0);
+        const neckX = (pose.hip.shiftX || 0) + Math.sin(lean) * 30;
+        const neckY = pose.hip.y - Math.cos(lean) * 30;
+        const perpX = Math.cos(lean), perpY = Math.sin(lean);
+        const shX = neckX + perpX * (4 + (pose.shoulders.twist || 0)) - Math.sin(lean) * 4 + (pose.shoulders.recoil || 0);
+        const shY = neckY + perpY * (4 + (pose.shoulders.twist || 0)) + Math.cos(lean) * 4 + (pose.shoulders.liftY || 0);
+        return {
+          x: pose.position.x + shX + Math.cos(pose.bow.aimAngle) * pose.bow.armDist,
+          y: pose.position.y + shY + Math.sin(pose.bow.aimAngle) * pose.bow.armDist
+        };
+      }
+
+      function computeRawPose(lt, w, h) {
+        return Motion.pose(computeKeyPose, lt, w, h, DURATION, solveIK);
+      }
+
+      function computeKeyPose(lt, w, h) {
+        const u = clamp(lt / DURATION, 0, 1);
+        const groundY = h * 0.77;
+        const heroX = w * 0.28;
+        const targetX = w * 0.76;
+        const breath = Math.sin(lt * 3.1);
+
+        const pose = createPose(groundY);
+        pose.meta.u = u;
+        pose.position.x = heroX;
+        pose.position.y = groundY;
+        pose.scarfPhase = lt * 6.5;
+
+        const targets = {
+          low:  { x: targetX, y: groundY - 26, hit: 0, stuck: null, stand: 'ground', label: 'أسفل' },
+          mid:  { x: targetX, y: groundY - 76, hit: 0, stuck: null, stand: 'mid', label: 'مستقيم' },
+          high: { x: targetX, y: groundY - 156, hit: 0, stuck: null, stand: 'high', label: 'أعلى' }
+        };
+        const camera = { zoom: 1.0, shakeX: 0, shakeY: 0 };
+        let flyingArrow = null;
+
+        // Helper for each elevation shot cycle (Nock -> Full Draw -> Release & Snap -> Follow-through)
+        function applyShotLevel(k, cfg) {
+          pose.meta.poseTag = cfg.tag;
+          pose.meta.shotLevel = cfg.level;
+          const prevLean = cfg.prevLean, prevHip = cfg.prevHip, prevAng = cfg.prevAng;
+
+          if (k < 0.22) {
+            const sk = k / 0.22;
+            pose.meta.phase = `${cfg.label} (1/4 — تجهيز السهم): خفض/رفع القوس وتثبيت السهم`;
+            pose.hip.y = tween(prevHip, cfg.hipY, sk, Easing.decel);
+            pose.hip.shiftX = tween(cfg.prevShift, cfg.shiftX, sk, Easing.decel);
+            pose.torso.lean = tween(prevLean, cfg.lean, sk, Easing.decel);
+            pose.shoulders.twist = tween(0, cfg.twist, sk, Easing.decel);
+            pose.bow.aimAngle = tween(prevAng, cfg.aimAng, sk, Easing.decel);
+            pose.bow.armDist = tween(cfg.prevDist !== undefined ? cfg.prevDist : 24, 27, sk, Easing.decel);
+            pose.bow.drawPull = 0;
+            pose.bow.showArrow = true;
+            pose.feet.left = {
+              x: tween(cfg.prevFootL, cfg.footLX, sk, Easing.decel),
+              y: 0,
+              kneeOverride: cfg.kneeL ? { x: lerp(cfg.prevFootL + 4, cfg.kneeL.x, sk), y: lerp(-18, cfg.kneeL.y, sk) } : null
+            };
+            pose.feet.right = {
+              x: tween(cfg.prevFootR, cfg.footRX, sk, Easing.decel),
+              y: 0,
+              kneeOverride: cfg.kneeR ? { x: lerp(cfg.prevFootR, cfg.kneeR.x, sk), y: lerp(-18, cfg.kneeR.y, sk) } : null
+            };
+          } else if (k < 0.58) {
+            const sk = (k - 0.22) / 0.36;
+            const pull = Easing.decel(sk);
+            pose.meta.phase = `${cfg.label} (2/4 — سحب كامل): شد الوتر والتصويب بدقة`;
+            pose.hip.y = cfg.hipY + pull * 1.0;
+            pose.hip.shiftX = cfg.shiftX - pull * 1.5;
+            pose.torso.lean = cfg.lean - pull * 0.04;
+            pose.torso.chestLag = -pull * 0.04;
+            pose.shoulders.twist = cfg.twist - pull * 2.5;
+            pose.shoulders.recoil = -pull * 1.2;
+            pose.head.counterTilt = cfg.headBias * pull;
+            pose.bow.aimAngle = cfg.aimAng;
+            pose.bow.armDist = 27.5;
+            pose.bow.drawPull = pull;
+            pose.bow.showArrow = true;
+            pose.feet.left = { x: cfg.footLX, y: 0, kneeOverride: cfg.kneeL || null };
+            pose.feet.right = { x: cfg.footRX, y: 0, kneeOverride: cfg.kneeR || null };
+            camera.zoom = lerp(1.0, 1.05, pull);
+          } else if (k < 0.76) {
+            const sk = (k - 0.58) / 0.18;
+            pose.meta.phase = `${cfg.label} (3/4 — إطلاق!): انطلاق السهم وارتداد الوتر`;
+            pose.meta.releaseT = sk;
+            pose.hip.y = cfg.hipY + 1;
+            pose.hip.shiftX = cfg.shiftX - 1.5 - Easing.burst(Math.min(1, sk * 2)) * 2.5;
+            pose.torso.lean = cfg.lean - 0.04 - Math.sin(sk * Math.PI) * 0.07;
+            pose.shoulders.twist = cfg.twist - 2.5;
+            pose.shoulders.recoil = tween(-4.2, -0.8, sk, Easing.followThrough);
+            pose.shoulders.liftY = Math.sin(sk * Math.PI) * 1.8;
+            pose.head.counterTilt = cfg.headBias;
+            pose.bow.aimAngle = cfg.aimAng - Math.sin(sk * Math.PI) * 0.035;
+            pose.bow.armDist = tween(25.5, 27.5, sk, Easing.decel);
+            pose.bow.drawPull = 0;
+            pose.bow.showArrow = false;
+            pose.bow.stringVib = Math.sin(sk * 52) * Math.exp(-sk * 4.5) * 9.5;
+            pose.bow.drawReleaseOffset = tween(22, 16, sk, Easing.decel);
+            pose.feet.left = { x: cfg.footLX, y: 0, kneeOverride: cfg.kneeL || null };
+            pose.feet.right = { x: cfg.footRX, y: 0, kneeOverride: cfg.kneeR || null };
+            camera.zoom = 1.05 - sk * 0.02;
+
+            // Arrow flight straight from exact bow muzzle to exact target center
+            const muzzle = getBowMuzzle(pose);
+            const tObj = targets[cfg.level];
+            const flightAng = Math.atan2(tObj.y - muzzle.y, tObj.x - muzzle.x);
+            const hitTime = 0.48;
+            if (sk < hitTime) {
+              const ft = sk / hitTime;
+              flyingArrow = {
+                startX: muzzle.x, startY: muzzle.y,
+                x: lerp(muzzle.x, tObj.x, ft),
+                y: lerp(muzzle.y, tObj.y, ft),
+                ang: flightAng,
+                t: ft,
+                level: cfg.level
+              };
+            } else {
+              const post = (sk - hitTime) / (1 - hitTime);
+              tObj.hit = 1 - post * 0.4;
+              tObj.stuck = flightAng;
+              camera.shakeX = Math.sin(lt * 165) * 5.5 * (1 - post);
+              camera.shakeY = Math.cos(lt * 145) * 3.5 * (1 - post);
+            }
+          } else {
+            const sk = (k - 0.76) / 0.24;
+            pose.meta.phase = `${cfg.label} (4/4 — متابعة): امتصاص الارتداد وتوازن الوقفة`;
+            pose.hip.y = cfg.hipY + 1;
+            pose.hip.shiftX = lerp(cfg.shiftX - 4, cfg.shiftX, Easing.decel(sk));
+            pose.torso.lean = lerp(cfg.lean - 0.04, cfg.lean, Easing.decel(sk));
+            pose.shoulders.recoil = lerp(-0.8, 0, Easing.decel(sk));
+            pose.shoulders.twist = cfg.twist * (1 - sk * 0.4);
+            pose.head.counterTilt = cfg.headBias * (1 - sk * 0.5);
+            pose.bow.aimAngle = cfg.aimAng;
+            pose.bow.armDist = lerp(27.5, 24, Easing.decel(sk));
+            pose.bow.drawPull = 0;
+            pose.bow.showArrow = false;
+            pose.bow.stringVib = Math.sin(sk * 28) * Math.exp(-sk * 6) * 2.5;
+            pose.bow.drawReleaseOffset = lerp(16, 4, Easing.decel(sk));
+            pose.feet.left = { x: cfg.footLX, y: 0, kneeOverride: cfg.kneeL || null };
+            pose.feet.right = { x: cfg.footRX, y: 0, kneeOverride: cfg.kneeR || null };
+            targets[cfg.level].hit = 0.6 * (1 - sk);
+            camera.zoom = lerp(1.03, 1.0, sk);
+          }
+
+          // Derive head tilt aligned with arrow sighting
+          pose.head.tilt = (pose.torso.lean + (pose.torso.chestLag || 0)) * 0.85 + pose.bow.aimAngle * 0.28 + (pose.head.counterTilt || 0);
+        }
+
+        // Exact aim angles computed dynamically from hero shoulders to each target
+        const lowAim = Math.atan2(targets.low.y - (groundY - 52), targetX - heroX);
+        const midAim = Math.atan2(targets.mid.y - (groundY - 62), targetX - heroX);
+        const highAim = Math.atan2(targets.high.y - (groundY - 64), targetX - heroX);
+
+        if (u < 0.08) {
+          const k = u / 0.08;
+          pose.meta.poseTag = 'STANCE';
+          pose.meta.phase = 'وضعية الاستعداد: قوس جاهز للشد والتنفس المتزن';
+          pose.hip.y = -34 + breath * 1.4;
+          pose.torso.lean = 0.12 + breath * 0.02;
+          pose.bow.aimAngle = 0.18 + breath * 0.02;
+          pose.bow.armDist = 22;
+          pose.bow.drawPull = 0;
+          pose.bow.showArrow = true;
+          pose.head.tilt = 0.12;
+          pose.feet.left = { x: -12, y: 0 };
+          pose.feet.right = { x: 14, y: 0 };
+        } else if (u < 0.34) {
+          const k = (u - 0.08) / 0.26;
+          applyShotLevel(k, {
+            level: 'low', tag: 'LOW SHOT', label: 'أسفل مستوى الشخصية',
+            prevHip: -34, hipY: -25,
+            prevShift: 0, shiftX: 3,
+            prevLean: 0.12, lean: 0.34,
+            twist: 2.0, headBias: 0.06,
+            prevAng: 0.18, aimAng: lowAim, prevDist: 22,
+            prevFootL: -12, footLX: -18,
+            prevFootR: 14, footRX: 20,
+            kneeL: { x: -10, y: -12 },
+            kneeR: { x: 22, y: -13 }
+          });
+          pose.meta.shotCount = k >= 0.67 ? 1 : 0;
+        } else if (u < 0.60) {
+          const k = (u - 0.34) / 0.26;
+          targets.low.stuck = lowAim;
+          applyShotLevel(k, {
+            level: 'mid', tag: 'MID SHOT', label: 'نفس مستوى الشخصية',
+            prevHip: -24, hipY: -33,
+            prevShift: 3, shiftX: 0,
+            prevLean: 0.34, lean: 0.08,
+            twist: 2.4, headBias: 0.02,
+            prevAng: lowAim, aimAng: midAim,
+            prevFootL: -18, footLX: -14,
+            prevFootR: 20, footRX: 16,
+            kneeL: null, kneeR: null
+          });
+          pose.meta.shotCount = k >= 0.67 ? 2 : 1;
+        } else if (u < 0.88) {
+          const k = (u - 0.60) / 0.28;
+          targets.low.stuck = lowAim;
+          targets.mid.stuck = midAim;
+          applyShotLevel(k, {
+            level: 'high', tag: 'HIGH SHOT', label: 'أعلى مستوى الشخصية',
+            prevHip: -32, hipY: -32,
+            prevShift: 0, shiftX: -3.5,
+            prevLean: 0.08, lean: -0.22,
+            twist: 2.6, headBias: -0.05,
+            prevAng: midAim, aimAng: highAim,
+            prevFootL: -14, footLX: -16,
+            prevFootR: 16, footRX: 18,
+            kneeL: null, kneeR: null
+          });
+          pose.meta.shotCount = k >= 0.67 ? 3 : 2;
+        } else {
+          const k = (u - 0.88) / 0.12;
+          const sk = Easing.decel(Math.min(1, k / 0.65));
+          targets.low.stuck = lowAim;
+          targets.mid.stuck = midAim;
+          targets.high.stuck = highAim;
+          pose.meta.poseTag = 'RECOVERY';
+          pose.meta.phase = 'استعادة التوازن: خفض القوس بعد إصابة الأهداف الثلاثة';
+          pose.hip.y = lerp(-31, -34, sk) + (k > 0.65 ? breath * 1.2 : 0);
+          pose.hip.shiftX = lerp(-3.5, 0, sk);
+          pose.torso.lean = lerp(-0.22, 0.12, sk);
+          pose.shoulders.twist = lerp(1.5, 0, sk);
+          pose.bow.aimAngle = lerp(highAim, 0.18, sk);
+          pose.bow.armDist = lerp(24, 22, sk);
+          pose.bow.drawPull = 0;
+          pose.bow.showArrow = false;
+          pose.head.tilt = lerp(-0.22 * 0.85 + highAim * 0.28, 0.12, sk);
+          pose.feet.left = { x: lerp(-16, -12, sk), y: 0 };
+          pose.feet.right = { x: lerp(18, 14, sk), y: 0 };
+          pose.meta.shotCount = 3;
+        }
+
+        return { pose, targets, flyingArrow, camera, lt };
+      }
+
+      // Deterministic damped momentum wrapper for secondary scarf & cloak motion
+      function getAnimationPose(lt, w, h) {
+        const frame = computeRawPose(lt, w, h);
+        const p = frame.pose;
+        const dt = 0.045;
+        const f1 = computeRawPose(Math.max(0, lt - dt), w, h).pose;
+        const dHip = lt > 0.005 ? (p.hip.shiftX - f1.hip.shiftX) / dt : 0;
+        const dRec = lt > 0.005 ? (p.shoulders.recoil - f1.shoulders.recoil) / dt : 0;
+        const dLean = lt > 0.005 ? (p.torso.lean - f1.torso.lean) / dt : 0;
+        p.secondary = {
+          dragX: clamp(-dHip * 0.22 - dRec * 0.35 + 4, -14, 24),
+          dragY: clamp(-dLean * 4.5, -10, 12),
+          whip: clamp(-dRec * 0.45, -10, 14)
+        };
+        return frame;
+      }
+
+      // Slim Japanese Sumi-e ink VFX synced strictly to release & target impact
+      function drawCombatVFX(frame) {
+        const { pose, targets, flyingArrow } = frame;
+        const muzzle = getBowMuzzle(pose);
+
+        // Bowstring release ink snap arc right at muzzle
+        if (pose.meta.releaseT > 0 && pose.meta.releaseT < 0.55) {
+          const rt = pose.meta.releaseT / 0.55;
+          drawSmearArc(muzzle.x, muzzle.y, 20 + rt * 14, pose.bow.aimAngle - 0.85, pose.bow.aimAngle + 0.85, 4.2 * (1 - rt * 0.65), '#0c0a09', (1 - rt) * 0.88, false);
+          drawInkSplatter(muzzle.x, muzzle.y, rt, 7, 44, 71 + (pose.meta.shotCount * 17), pose.bow.aimAngle, 0.9);
+        }
+
+        // Flying arrow with slender calligraphic Sumi-e ink streak
+        if (flyingArrow) {
+          const tailLen = 92;
+          const tx = flyingArrow.x - Math.cos(flyingArrow.ang) * tailLen;
+          const ty = flyingArrow.y - Math.sin(flyingArrow.ang) * tailLen;
+          drawCalligraphyLine(tx, ty, flyingArrow.x, flyingArrow.y, 5.2, 0.92);
+          drawFlyingArrow(flyingArrow.x, flyingArrow.y, flyingArrow.ang);
+        }
+
+        // Target hit ink splatter & burst streaks
+        ['low', 'mid', 'high'].forEach((key, idx) => {
+          const tg = targets[key];
+          if (tg.hit > 0.16) {
+            drawSparks(tg.x - 6, tg.y, 0.25 + (1 - tg.hit) * 0.45, 9, '#0c0a09');
+            drawInkSplatter(tg.x - 6, tg.y, 0.2 + (1 - tg.hit) * 0.5, 11, 74, 151 + idx * 43, 0, Math.PI * 0.85);
+          }
+        });
+
+        // Subtle pose tag badge
+        if (pose.meta.poseTag) {
+          const bx = pose.position.x - 52, by = Math.max(18, pose.position.y - 118);
+          ctx.save();
+          ctx.fillStyle = 'rgba(20, 16, 12, 0.78)';
+          ctx.fillRect(bx, by, 104, 22);
+          ctx.strokeStyle = 'rgba(255, 194, 71, 0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(bx, by, 104, 22);
+          ctx.font = '800 11.5px system-ui, sans-serif';
+          ctx.fillStyle = '#ffc247';
+          ctx.textAlign = 'center';
+          ctx.fillText(pose.meta.poseTag, pose.position.x, by + 15);
+          ctx.restore();
+        }
+
+        // Hits counter
+        if (pose.meta.shotCount > 0) {
+          ctx.save();
+          ctx.translate(targets.mid.x - 24, pose.meta.groundY - 216);
+          ctx.textAlign = 'center';
+          ctx.font = '900 20px system-ui, sans-serif';
+          ctx.fillStyle = '#140f0c';
+          ctx.fillText(`HITS ${pose.meta.shotCount}/3`, 2, 2);
+          ctx.fillStyle = pose.meta.shotCount >= 3 ? '#ffc247' : '#f5ecdc';
+          ctx.fillText(`HITS ${pose.meta.shotCount}/3`, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      function renderScene(w, h, lt) {
+        const frame = getAnimationPose(lt, w, h);
+        const { pose, targets, camera } = frame;
+
+        ctx.save();
+        ctx.translate(w * 0.5 + camera.shakeX, h * 0.5 + camera.shakeY);
+        const z = camera.zoom * InkFX.punch();
+        const cam = Motion.camera(computeKeyPose, lt, w, h, DURATION, z);
+        const sx = x => w/2 + camera.shakeX + (x - cam.x) * cam.z, sy = y => h/2 + camera.shakeY + (y - cam.y) * cam.z;
+        const o=Object.values(frame.targets).reduce((a,b)=>b.hit>a.hit?b:a); InkFX.sense(o.hit, sx(o.x), sy(o.y), playing);
+        ctx.scale(cam.z, cam.z);
+        ctx.translate(-cam.x, -cam.y);
+
+        drawBackdrop(w, h, pose.meta.groundY);
+
+        drawTarget(targets.low.x, targets.low.y, pose.meta.groundY, targets.low.stand, targets.low.hit, targets.low.stuck, targets.low.label);
+        drawTarget(targets.mid.x, targets.mid.y, pose.meta.groundY, targets.mid.stand, targets.mid.hit, targets.mid.stuck, targets.mid.label);
+        drawTarget(targets.high.x, targets.high.y, pose.meta.groundY, targets.high.stand, targets.high.hit, targets.high.stuck, targets.high.label);
+
+        if (onion && pose.bow.drawPull > 0.25) {
+          drawHeroFromPose(pose, { offsetX: -16, scarfOffset: lt, alpha: 0.16, trailCol: '#1d6ec2' });
+        }
+        drawHeroFromPose(pose);
+        drawCombatVFX(frame);
+
+        ctx.restore();
+        InkFX.atmos(ctx, w, h, lt, 'motes', true);
+        InkFX.impact(ctx, w, h);
+        Motion.bars(ctx, w, h);
+        phaseTxt.textContent = pose.meta.phase;
+      }
+
+      function sizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const r = cv.getBoundingClientRect();
+        const w = r.width > 50 ? Math.round(r.width) : 1020;
+        const h = r.height > 50 ? Math.round(r.height) : 470;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+        }
+        return { w, h, dpr };
+      }
+
+      function loop(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (playing && !InkFX.frozen()) time = (time + dt * (slowMo ? 0.25 : 1)) % DURATION;
+
+        const dim = sizeCanvas();
+        ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+        renderScene(dim.w, dim.h, time);
+
+        scrubber.value = Math.round((time / DURATION) * 1000);
+        timeTxt.textContent = `${time.toFixed(2)}s`;
+        requestAnimationFrame(loop);
+      }
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        btnPlay.classList.toggle('active', playing);
+        btnPlay.textContent = playing ? 'إيقاف مؤقت' : 'تشغيل';
+      });
+      btnSlow.addEventListener('click', () => {
+        slowMo = !slowMo;
+        btnSlow.classList.toggle('active', slowMo);
+      });
+      btnOnion.addEventListener('click', () => {
+        onion = !onion;
+        btnOnion.classList.toggle('active', onion);
+      });
+      scrubber.addEventListener('input', () => {
+        time = Math.min(DURATION - 0.001, (Number(scrubber.value) / 1000) * DURATION);
+        playing = false;
+        btnPlay.classList.remove('active');
+        btnPlay.textContent = 'تشغيل';
+      });
+      document.querySelectorAll('#beatBtns button').forEach((b) => {
+        b.addEventListener('click', () => {
+          time = Number(b.dataset.u) * DURATION;
+          playing = false;
+          btnPlay.classList.remove('active');
+          btnPlay.textContent = 'تشغيل';
+        });
+      });
+
+      InkFX.buttons(btnOnion, true);
+      Motion.buttons(btnOnion);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

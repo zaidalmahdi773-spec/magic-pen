@@ -72,11 +72,20 @@ LEVELS.push(Object.freeze({
     { x: 4482, y: 326, type: 'heart' },
     { x: 4692, y: 302, type: 'ink' },
   ]),
+  // Sketchbook pages (task 09): the drawing they teach and its pickup spot.
+  pages: Object.freeze([
+    { id: 'rock', gesture: 'rock', x: 1240, y: 430 },
+    { id: 'shield', gesture: 'shield', x: 2740, y: 430 },
+    { id: 'strike', gesture: 'strike', x: 3690, y: 430 },
+    { id: 'spring', gesture: 'spring', x: 1980, y: 430 },
+    { id: 'bow', gesture: 'bow', x: 4380, y: 430 },
+    { id: 'order', gesture: 'order', x: 2900, y: 430 },
+  ]),
   // Enemy spawns: x, y (feet/top surface), patrol [min, max], optional hover anchor for flyers.
   enemySpawns: Object.freeze([
-    // Zone 1 — بداية الدرب
-    { type: 'crawler', x: 640, y: 462, min: 545, max: 800 },
-    { type: 'crawler', x: 880, y: 462, min: 815, max: 962 },
+    // Zone 1 — بداية الدرب. `tag` groups enemies for a kill event.
+    { type: 'crawler', x: 640, y: 462, min: 545, max: 800, tag: 'guards' },
+    { type: 'crawler', x: 880, y: 462, min: 815, max: 962, tag: 'guards' },
     // Zone 2 — الجسور المعلّقة
     { type: 'crawler', x: 1330, y: 462, min: 1195, max: 1510 },
     { type: 'thrower', x: 1460, y: 312, min: 1422, max: 1498 },
@@ -120,4 +129,19 @@ LEVELS.push(Object.freeze({
   plates: Object.freeze([]),
   doors: Object.freeze([]),
   ropes: Object.freeze([]),
+  // ---------- data-driven parts (task 11) ----------
+  next: 2,
+  texts: Object.freeze({
+    intro: 'الطريق مقطوع بحُفَر حبر. ارسم سطحًا أفقيًا أو اقفز عند الحافة.',
+    win: 'انتهى الوادي، والطريق التالي أغرق.',
+    dead: 'الحُفَر لا ترحم: ارسم سطحًا قبل أن تقفز.',
+  }),
+  secrets: Object.freeze([
+    { id: 'valley-roof', name: 'سقف الوادي', x1: 2520, x2: 2620 },
+  ]),
+  enemyGroups: Object.freeze({}),
+  events: Object.freeze([
+    { id: 'first-pit', on: { type: 'enter', x1: 880, x2: 1010 }, do: [{ type: 'message', text: 'حفرة حبر: سطح أفقي يعبر بك، والقفز يكفي عند الحافة' }] },
+    { id: 'guards-down', on: { type: 'kill', group: 'guards' }, do: [{ type: 'message', text: 'سقط الحراس الأولون' }] },
+  ]),
 }));

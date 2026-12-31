@@ -10,7 +10,11 @@ const asserter = makeAsserter('stage-v2');
 const check = (condition, message) => asserter.ok(condition, message);
 
 function fresh(seed = 1) {
-  return loadStage({ seed, dir: 'stage-v2' });
+  const G = loadStage({ seed, dir: 'stage-v2' });
+  // Most tests need every drawing learned; the sketchbook tests start fresh.
+  G.run('if (typeof progressUnlockAll === "function") progressUnlockAll()');
+  G.reset(seed);
+  return G;
 }
 
 const pts = (points) => points.map((p) => ({ x: p[0], y: p[1] }));
@@ -222,8 +226,8 @@ function inkCost(G, kind, points) {
   const inks = G.state().inks;
   check(Object.keys(inks).join(',') === 'magic,env,tool,command,self', `five inks exist (${Object.keys(inks).join(',')})`);
   check(inks.magic === 100 && inks.env === 100 && inks.tool === 100 && inks.command === 100, 'each ink starts at its own 100 capacity');
-  check(G.run('INKS.tool.locked === true && INKS.command.locked === true'), 'tool and command start locked');
-  check(G.run('selectInk("tool")') === 'magic', 'a locked ink cannot be selected');
+  check(G.run('INKS.tool.locked === false && INKS.command.locked === false'), 'tasks 12 and 13 open the tool and command inks');
+  check(G.run('selectInk("nope")') === 'magic', 'an unknown ink cannot be selected');
   check(G.run('selectInk("env")') === 'env' && G.state().inkSelected === 'env', 'an unlocked ink can be selected');
 
   const rate = G.run('INK.regen');
@@ -232,7 +236,13 @@ function inkCost(G, kind, points) {
   const mid = G.state().inks;
   check(Math.abs(mid.magic - (50 + rate * 0.4)) < 0.2, `magic fills at 40% of the rate (${mid.magic.toFixed(2)})`);
   check(Math.abs(mid.env - (50 + rate * 0.4)) < 0.2, `env fills at 40% of the rate (${mid.env.toFixed(2)})`);
-  check(mid.tool === 50 && mid.command === 50, 'locked inks do not fill');
+  check(Math.abs(mid.tool - (50 + rate * 0.4)) < 0.2, `the tool ink fills like the other open inks (${mid.tool.toFixed(2)})`);
+  check(Math.abs(mid.command - (50 + rate * 0.4)) < 0.2, `the command ink fills like the other open inks (${mid.command.toFixed(2)})`);
+  // No ink is locked now; lock one for a moment to keep the rule covered.
+  G.run('INKS.self.locked = true; S.inks.self = 50;');
+  G.step(30, 1 / 60);
+  check(G.state().inks.self === 50, 'a locked ink does not fill');
+  G.run('INKS.self.locked = false;');
 
   G.run('S.inks.magic = 4; S.inks.env = 50;');
   G.step(15, 1 / 60);
@@ -258,11 +268,11 @@ function inkCost(G, kind, points) {
   const click = (id) => G.elements[id].click();
   check(G.elements['inkbar'].attributes['data-side'] === 'left', 'the ink column starts on the left');
   check(G.elements['ink-magic'].attributes['aria-pressed'] === 'true', 'the magic ink is selected at boot');
-  check(G.elements['ink-tool'].attributes['aria-disabled'] === 'true', 'the locked tool ink is marked disabled');
+  check(G.elements['ink-tool'].attributes['aria-disabled'] === 'false', 'the open tool ink is not marked disabled');
   click('ink-env');
   check(G.state().inkSelected === 'env', 'a click on an ink button selects that ink');
   click('ink-tool');
-  check(G.state().inkSelected === 'env', 'a click on a locked ink changes nothing');
+  check(G.state().inkSelected === 'tool', 'a click on the tool ink selects it');
   click('btn-ink-side');
   check(G.run('S.inkBarSide') === 'right' && G.elements['inkbar'].attributes['data-side'] === 'right', 'the side button moves the column to the right');
   click('btn-ink-side');
@@ -273,7 +283,9 @@ function inkCost(G, kind, points) {
   G.run('handleMetaKey("Digit2")');
   check(G.state().inkSelected === 'env', 'key 2 selects the env ink');
   G.run('handleMetaKey("Digit3")');
-  check(G.state().inkSelected === 'env', 'key 3 cannot pick a locked ink');
+  check(G.state().inkSelected === 'tool', 'key 3 picks the tool ink');
+  G.run('handleMetaKey("Digit4")');
+  check(G.state().inkSelected === 'command', 'key 4 picks the command ink');
 
   // Pressing a button never starts a drawing.
   G.step(1, 1 / 60);
@@ -359,19 +371,9 @@ const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24),
   const plainHit = G.run('(() => { S.enemies = spawnEnemies(); const e = S.enemies[0]; e.x = S.hero.x + 40; e.y = WORLD.floorY; e.state = "idle"; S.hero.attackIndex = 0; const before = e.hp; applyAttackHits(new Set(), new Set(), new Set()); return before - e.hp; })()');
   check(poweredHit === 10 && plainHit === 8, `the power raises hero hit damage by 1.3 (${poweredHit} vs ${plainHit})`);
 
-  G.run('S.inks.self = 100; S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0');
-  const flowInfo = classify(G, flowShape, 'self');
-  check(flowInfo && flowInfo.kind === 'flow' && flowInfo.cost === 30, `a scribble from the hero is a 30 flow (${flowInfo && flowInfo.kind})`);
-  const flowing = G.stroke(pts(flowShape), { ink: 'self' });
-  check(flowing.accepted && G.state().inks.self === 70, 'the flow spends 30 black ink');
-  G.step(14, 1 / 60);
-  check(G.state().buffs.flow > 19 && G.state().buffs.flow <= 20, `the flow lasts 20 seconds (${G.state().buffs.flow})`);
-
-  // The same buff refreshes its time and never stacks.
-  G.run('S.hero.x = 84; S.hero.y = 462; S.hero.vx = 0; S.inks.self = 100; S.buffs.flow = 3');
-  G.stroke(pts(flowShape), { ink: 'self' });
-  G.step(14, 1 / 60);
-  check(G.state().buffs.flow > 19.9 && G.state().buffs.flow <= 20, `a second flow refreshes the time and does not stack (${G.state().buffs.flow})`);
+  // Flow was removed by the task 21 dictionary.
+  check(classify(G, flowShape, 'self') === null, 'the old flow scribble is no longer understood');
+  check(G.run('typeof GESTURES.flow') === 'undefined', 'flow is gone from the gesture table');
 
   // A black drawing away from the hero is not understood.
   const farShape = powerShape.map(([x, y]) => [x + 500, y]);
@@ -381,30 +383,17 @@ const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24),
 }
 
 {
-  // Magic fills 1.5x faster while the flow is active.
-  const A = blackStage();
-  A.run('S.inks.magic = 10; S.buffs.flow = 0');
-  A.step(60, 1 / 60);
-  const plain = A.state().inks.magic - 10;
-  const B = blackStage();
-  B.run('S.inks.magic = 10; S.buffs.flow = 20');
-  B.step(60, 1 / 60);
-  const fast = B.state().inks.magic - 10;
-  check(plain > 0 && Math.abs(fast / plain - 1.5) < 0.01, `the flow refills magic at 1.5x (${fast.toFixed(2)} / ${plain.toFixed(2)})`);
-}
-
-{
   // The HUD shows an icon and a timer for each active buff, near the health bar.
   const G = blackStage();
-  G.run('S.buffs.power = 20; S.buffs.flow = 10; S.time = 1');
+  G.run('S.buffs.power = 20; S.time = 1');
   G.ctx.calls.length = 0;
   G.render();
   const texts = G.ctx.calls.filter((c) => c.name === 'fillText').map((c) => String(c.args[0]));
-  check(texts.includes('قوة') && texts.includes('انسياب'), 'the HUD names each active buff near the health');
-  check(texts.includes('20ث') && texts.includes('10ث'), 'the buff badges show a live timer');
+  check(texts.includes('قوة') && !texts.includes('انسياب'), 'the HUD names the power buff near the health');
+  check(texts.includes('20ث'), 'the buff badge shows a live timer');
 
   // An active buff draws an ink aura on the hero.
-  G.run('S.buffs.power = 0; S.buffs.flow = 0; S.time = 1');
+  G.run('S.buffs.power = 0; S.time = 1');
   G.ctx.calls.length = 0;
   G.render();
   const plainArcs = G.ctx.calls.filter((c) => c.name === 'arc').length;
@@ -419,7 +408,8 @@ const flowShape = Array.from({ length: 12 }, (_, i) => [84 + (i % 2 ? 34 : -24),
 {
   const G = blackStage();
   check(G.state().bank === 0, 'the saved bank starts at 0 without storage');
-  G.run('S.hero.x = GOAL_X - 5; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.gateOpen = true; S.inks.self = 55');
+  // Keep achievement rewards out of this check: it is about the leftover ink.
+  G.run('PROGRESS.achievements = ACHIEVEMENTS.map((a) => a.id); S.hero.x = GOAL_X - 5; S.hero.y = WORLD.floorY; S.hero.vx = 0; S.gateOpen = true; S.inks.self = 55');
   G.step(1, 1 / 60);
   const won = G.state();
   check(won.status === 'won', `the stage ends at the goal (${won.status})`);

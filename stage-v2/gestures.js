@@ -42,6 +42,53 @@ function gestureCountCorners(points, minTurn = 80, reach = 3) {
   return count;
 }
 
+// How much a path turns, total and in its last quarter (task 12).
+function gestureTurnStats(points) {
+  const q = gestureResample(points);
+  let total = 0, lastTotal = 0, net = 0;
+  const cut = Math.floor(q.length * 0.75);
+  for (let i = 1; i < q.length - 1; i++) {
+    const a = Math.atan2(q[i].y - q[i - 1].y, q[i].x - q[i - 1].x);
+    const b = Math.atan2(q[i + 1].y - q[i].y, q[i + 1].x - q[i].x);
+    const signed = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    const turn = Math.abs(signed);
+    total += turn;
+    net += signed;
+    if (i >= cut) lastTotal += turn;
+  }
+  return {
+    total: total * 180 / Math.PI,
+    last: lastTotal * 180 / Math.PI,
+    lastShare: total > 0 ? lastTotal / total : 0,
+    // Signed winding: a spiral keeps turning one way, a zigzag cancels out.
+    net: net * 180 / Math.PI,
+  };
+}
+
+// The largest distance from the chord, relative to the chord length. A bow is
+// curved; a hook is mostly straight.
+function gestureBulge(points) {
+  const first = points[0];
+  const last = points[points.length - 1];
+  const chord = Math.hypot(last.x - first.x, last.y - first.y);
+  if (chord < 1) return 0;
+  let max = 0;
+  for (const pt of points) max = Math.max(max, gestureSegmentDist(pt.x, pt.y, first.x, first.y, last.x, last.y));
+  return max / chord;
+}
+
+// The bow string: a nearly straight stroke whose two ends reach the arc ends.
+function gestureIsBowString(points, arc) {
+  if (!points || points.length < 3 || !arc || !arc.points || arc.points.length < 3) return false;
+  const m = strokeMetrics(points);
+  if (m.straightness < TOOL.stringStraight || m.length < 40) return false;
+  const a0 = arc.points[0], a1 = arc.points[arc.points.length - 1];
+  const reach = TOOL.stringReach;
+  const sameOrder = Math.hypot(m.first.x - a0.x, m.first.y - a0.y) <= reach && Math.hypot(m.last.x - a1.x, m.last.y - a1.y) <= reach;
+  const swapped = Math.hypot(m.first.x - a1.x, m.first.y - a1.y) <= reach && Math.hypot(m.last.x - a0.x, m.last.y - a0.y) <= reach;
+  return sameOrder || swapped;
+}
+
 function gestureArea(points) {
   let area = 0;
   for (let i = 0; i < points.length; i++) {
@@ -169,6 +216,8 @@ function buildStrokeContext(points) {
     hero: { x: S.hero.x - S.camX, y: S.hero.y - 46 },
     heroHp: S.hero.hp, heroMaxHp: HERO.maxHp,
     camX: S.camX,
+    drawable: (S.doors || []).some((d) => !d.open && d.drawable === true),
+    stealth: Boolean(S.stealthOn),
     enemies: (S.enemies || []).map((e) => ({
       x: e.x, y: e.y, height: ENEMY_TYPES[e.type] ? ENEMY_TYPES[e.type].height : 70,
       state: e.state, gone: e.gone,
@@ -183,6 +232,18 @@ function buildStrokeContext(points) {
 
 // Ordered dictionary. Each entry: {id, ink, label, priority, match, cost}.
 const GESTURES = Object.freeze([
+  {
+    // Magic ink (task 20): fire is a spiral, checked before shield and rock so
+    // its 540-degree coil is never taken for a closed circle.
+    id: 'fire', ink: 'magic', label: 'نار', priority: 0,
+    match(m, context) {
+      const turn = gestureTurnStats(context.points);
+      if (turn.total < TOOL.fireTurn) return null;
+      if (Math.abs(turn.net) < TOOL.fireTurn) return null;
+      return { gold: false };
+    },
+    cost(m) { return gestureInkCost('fire', m); },
+  },
   {
     id: 'shield', ink: 'magic', label: 'درع', priority: 1,
     match(m, context) {
@@ -259,13 +320,50 @@ const GESTURES = Object.freeze([
     cost() { return SELF.powerCost; },
   },
   {
-    id: 'flow', ink: 'self', label: 'انسياب', priority: 9,
+    // Command ink (task 13): a straight line that starts on the hero.
+    id: 'order', ink: 'command', label: 'أمر', priority: 14,
     match(m, context) {
-      if (gestureCountCorners(context.points) < 2) return null;
-      if (!gestureOnHero(m, context)) return null;
-      return {};
+      if (m.straightness < COMMAND.straight || m.length < COMMAND.minLength) return null;
+      const hero = context.hero;
+      if (!hero) return null;
+      if (Math.hypot(m.first.x - hero.x, m.first.y - hero.y) > COMMAND.startReach) return null;
+      return { gold: false, x2: m.last.x, y2: m.last.y };
     },
-    cost() { return SELF.flowCost; },
+    cost(m) { return gestureInkCost('order', m); },
+  },
+  {
+    // Tool ink (task 12): spring, hook and finally the bow arc.
+    id: 'spring', ink: 'tool', label: 'زنبرك', priority: 11,
+    match(m, context) {
+      if (gestureCountCorners(context.points) < TOOL.springMinCorners) return null;
+      if (gestureTurnStats(context.points).total >= TOOL.fireTurn) return null;
+      return { gold: true };
+    },
+    cost(m) { return gestureInkCost('spring', m); },
+  },
+  {
+    id: 'hook', ink: 'tool', label: 'خطّاف', priority: 12,
+    match(m, context) {
+      const turn = gestureTurnStats(context.points);
+      if (m.length < TOOL.hookMinLength) return null;
+      if (turn.total < TOOL.hookTurnMin || turn.total > TOOL.hookTurnMax) return null;
+      if (turn.lastShare < TOOL.hookLastShare) return null;
+      if (gestureBulge(context.points) > TOOL.hookBulge) return null;
+      return { gold: true, x2: m.last.x, y2: m.last.y };
+    },
+    cost(m) { return gestureInkCost('hook', m); },
+  },
+  {
+    id: 'bow', ink: 'tool', label: 'قوس', priority: 13,
+    match(m, context) {
+      if (m.length < TOOL.bowMinLength || m.direct < TOOL.bowMinChord) return null;
+      if (gestureBulge(context.points) < TOOL.bowBulge) return null;
+      const turn = gestureTurnStats(context.points).total;
+      if (turn < TOOL.bowTurnMin || turn > TOOL.bowTurnMax) return null;
+      if (gestureIsClosed(m)) return null;
+      return { gold: true };
+    },
+    cost(m) { return gestureInkCost('bow', m); },
   },
   {
     id: 'wall', ink: 'env', label: 'جدار', priority: 6,
@@ -282,6 +380,10 @@ const GESTURES = Object.freeze([
 
 // Measure once, then ask the entries of one ink. `ink` undefined searches every
 // ink, which the lab and the tests use; the live stage always passes its ink.
+// Elements that live only in the full dictionary (task 21). The legacy
+// entries above keep their own behaviour and names.
+const DICTIONARY_NEW_IDS = Object.freeze(['sword', 'glider', 'wind', 'shadow', 'door', 'direction', 'stealth']);
+
 function classifyStroke(points, context, ink) {
   if (!points || points.length < 3) return null;
   const m = strokeMetrics(points);
@@ -289,6 +391,16 @@ function classifyStroke(points, context, ink) {
   if (m.cy < DRAW.hudBand) return null;
   const ctx = context ? { ...context, points } : buildStrokeContext(points);
   const base = { points, x: m.cx, y: m.cy, length: m.length, area: m.area, perimeter: m.length };
+  // Step 1-4 of the dictionary (task 21): new elements first, through $P.
+  if (typeof dictionaryRecognize === 'function') {
+    const found = dictionaryRecognize([points], ctx, ink || null, { fast: true });
+    if (found.accepted && DICTIONARY_NEW_IDS.includes(found.element)) {
+      return {
+        ...base, ...found, kind: found.kind, element: found.element, ink: found.ink,
+        label: found.label, cost: found.cost, gold: false, x2: m.last.x, y2: m.last.y,
+      };
+    }
+  }
   for (const gesture of GESTURES) {
     if (ink && gesture.ink !== ink) continue;
     const extra = gesture.match(m, ctx);

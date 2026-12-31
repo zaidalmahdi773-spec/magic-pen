@@ -100,6 +100,8 @@ const SCRIPTED = [
 
 function runScenario(name, options) {
   const G = loadStage({ seed: 1, dir: 'stage-v2' });
+  // Golden scenarios cover the whole dictionary; pages are tested separately.
+  G.run('progressUnlockAll(); resetLevel()');
   const maxFrames = MAX_SECONDS * 60;
   let frame = 0;
   let fingerprint = '';
@@ -154,6 +156,7 @@ function runSeedsSweep(seeds) {
   const rows = {};
   for (const seed of seeds) {
     const G = loadStage({ seed, dir: 'stage-v2' });
+    G.run('progressUnlockAll(); resetLevel()');
     let frame = 0;
     while (frame < MAX_SECONDS * 60) {
       G.step(1, DT);

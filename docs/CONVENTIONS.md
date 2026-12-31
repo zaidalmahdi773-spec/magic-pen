@@ -59,6 +59,11 @@
 - `stage/data.js` يحوي `FEEL` (توقف لحظي، اهتزاز، تناثر، معامل إبطاء الرسم). أي رقم إحساس جديد يذهب إليه لا إلى `stage.js`.
 - الحالة قابلة للفحص عبر `window.__stage`: `step(dt, input)`, `render()`, `stroke(points)`, `getState()`, `digest()`, `reset(seed)`. التفاصيل في `docs/STAGE.md`.
 
+## 8.1 نسخة الرسم الحر (`stage-v2/`)
+- اللعب مقسم على ملفات صغيرة (لا ملف فوق 600 سطر): `stage-core`, `stage-ui`, `stage-cast`, `stage-brain`, `stage-setup`, `stage-combat`, `stage-enemies`, `stage-main`. الرسم في `art-core`, `art-hero`, `art-enemies`, `art-background`, `art-world`, `art-stroke`, `art-hud`. لا modules: المتغيرات عامة، لذا ترتيب السكربتات في `stage-v2/index.html` جزء من العقد (الملفات تحوي دوال فقط، و`stage-main.js` هو الذي يقلع).
+- أرقام اللعب والذكاء والإحساس في `stage-v2/data.js` (`AI`, `CAMERA`, `AMBIENT`, `SIM_STEP`, `SIM_MAX_STEPS`). أرقام الرسم البحت تبقى عند دالة الرسم في `art-*.js`.
+- الحلقة تتقدم بخطوة ثابتة `SIM_STEP = 1/60`: الإطار يجمع زمنه الحقيقي وينفذ خطوات كاملة ثم يرسم مرة واحدة. لا تُمرر `dt` متغيرة إلى `update`.
+
 ## 9. قواعد golden
 - golden لا يُحدَّث في إعادة الهيكلة (المهمة 9): أي انحراف في البصمة يعني خللًا في المحاكاة/الترتيب يجب إصلاحه لا تحديث golden.
 - `tests/golden.js` يشغّل السيناريوهات دائمًا بـ `templates: 'synthetic'` حتى لا تتأثر بعينات المستخدم أو بألوان اللعبة أو بتغيير `data/templates.js`.

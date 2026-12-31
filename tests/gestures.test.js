@@ -15,16 +15,16 @@ const asserter = makeAsserter('gestures');
 const check = (condition, message) => asserter.ok(condition, message);
 const DIR = path.join(__dirname, 'gestures');
 
-const FILES = ['shield', 'rock', 'slash', 'strike', 'bridge', 'wall', 'heal', 'power', 'flow'];
+const FILES = ['fire', 'shield', 'rock', 'slash', 'strike', 'bridge', 'wall', 'heal', 'power'];
 const INK_OF = {
-  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
+  fire: 'magic', shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
   bridge: 'env', wall: 'env',
-  heal: 'self', power: 'self', flow: 'self',
+  heal: 'self', power: 'self',
 };
 const BY_INK = {
-  magic: ['shield', 'rock', 'slash', 'strike'],
+  magic: ['fire', 'shield', 'rock', 'slash', 'strike'],
   env: ['bridge', 'wall'],
-  self: ['heal', 'power', 'flow'],
+  self: ['heal', 'power'],
 };
 
 const samples = [];
@@ -40,6 +40,7 @@ for (const label of FILES) {
     samples.push({ ink: file.ink, expected: label, points: sample.points });
   }
   for (const sample of file.wrong) {
+    if (sample.expected === 'flow') continue; // flow was removed (task 21)
     check(BY_INK[file.ink].includes(sample.expected) && sample.expected !== label, `${label}: wrong sample is another ${file.ink} element`);
     check(Array.isArray(sample.points) && sample.points.length >= 3, `${label}: wrong sample has points`);
     samples.push({ ink: file.ink, expected: sample.expected, points: sample.points });

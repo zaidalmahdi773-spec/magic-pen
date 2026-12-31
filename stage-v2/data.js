@@ -98,19 +98,35 @@ const ZONE_PALETTES = LEVEL.zonePalettes;
 const GATE = LEVEL.gate;
 const GOAL_X = LEVEL.goalX;
 const WATER = LEVEL.water || [];
+const WINDS = LEVEL.winds || [];
 const PLATES = LEVEL.plates || [];
 const DOORS = LEVEL.doors || [];
 const ROPES = LEVEL.ropes || [];
+// Sketchbook pages: { id, gesture, x, y } in the level file (task 09).
+const PAGES = LEVEL.pages || [];
+// Data-driven parts of the level (task 11). See docs/LEVEL_FORMAT.md.
+const EVENTS = LEVEL.events || [];
+const ENEMY_GROUPS = LEVEL.enemyGroups || {};
+const SECRETS = LEVEL.secrets || [];
+const LEVEL_TEXTS = LEVEL.texts || {};
+// World elements (task 15) and the level ink economy.
+const ELEMENTS = LEVEL.elements || [];
+const LEVEL_INK = LEVEL.ink || {};
+const INK_GRANTS = LEVEL.inkGrants || [];
+const LEVEL_IDS = LEVELS.map((lv) => lv.id);
 
 // Four inks (task 07): magic, env, tool and command. Each ink has its own
 // counter and a capacity of 100. tool and command are locked for now.
 const INKS = Object.freeze({
-  magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', key: '1', locked: false },
-  env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#0e7490', glow: '#67e8f9', key: '2', locked: false },
-  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', key: '3', locked: true },
-  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#15803d', glow: '#86efac', key: '4', locked: true },
+  magic: { id: 'magic', label: 'سحر', name: 'حبر السحر', color: '#7c3aed', glow: '#c4b5fd', border: '#0f172a', key: '1', locked: false },
+  // Silver-white and shiny, with a dark border so it stays readable on paper.
+  env: { id: 'env', label: 'بيئة', name: 'حبر البيئة', color: '#e2e8f0', glow: '#ffffff', border: '#0f172a', key: '2', locked: false },
+  // Tool ink unlocked in task 12.
+  tool: { id: 'tool', label: 'أدوات', name: 'حبر الأدوات', color: '#b45309', glow: '#fcd34d', border: '#0f172a', key: '3', locked: false },
+  // Command ink (task 13): red, a line from the hero to a target.
+  command: { id: 'command', label: 'أمر', name: 'حبر الأمر', color: '#b91c1c', glow: '#fca5a5', border: '#0f172a', key: '4', locked: false },
   // Black ink: capacity 100, starts at 40 and never refills with time.
-  self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', key: '5', locked: false, refill: false, start: 40 },
+  self: { id: 'self', label: 'أسود', name: 'الحبر الأسود', color: '#0f172a', glow: '#94a3b8', border: '#000000', key: '5', locked: false, refill: false, start: 40 },
 });
 const INK_ORDER = Object.freeze(['magic', 'env', 'tool', 'command', 'self']);
 
@@ -122,17 +138,106 @@ const SELF_INK = Object.freeze({ killGain: 8, dropGain: 25 });
 const SELF = Object.freeze({
   healCost: 40, healShare: 0.25,
   powerCost: 30, powerMul: 1.3, powerTime: 30,
-  flowCost: 30, flowMul: 1.5, flowTime: 20,
   reach: 56,
   bankKey: 'magicpen.stageV2.bank',
 });
 
 // What each drawn element spends.
 const INK_BY_KIND = Object.freeze({
-  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic',
-  bridge: 'env', wall: 'env',
-  heal: 'self', power: 'self', flow: 'self',
+  shield: 'magic', rock: 'magic', slash: 'magic', strike: 'magic', fire: 'magic',
+  bridge: 'env', wall: 'env', surface: 'env', door: 'env',
+  heal: 'self', power: 'self', heart: 'self', plus: 'self',
+  bow: 'tool', bowStorm: 'tool', bowBurn: 'tool', bowCoil: 'tool', hook: 'tool', spring: 'tool',
+  sword: 'tool', glider: 'tool',
+  wind: 'magic', shadow: 'magic',
+  order: 'command', attack: 'command', direction: 'command', stealth: 'command',
 });
+
+// Full dictionary tuning (task 21).
+const DICT = Object.freeze({
+  pointCount: 32, epsilon: 0.5, maxDistance: 0.24, minMargin: 0.08,
+  swordBase: 1.25, swordLife: 14, swordChargeTime: 8,
+  gliderLife: 12, gliderFall: 0.42,
+  windRadius: 140, windLife: 1.6, windPush: 460, windLift: 520,
+  shadowTime: 3.2, stealthSpeed: 0.8,
+  directionReach: 80,
+});
+
+// Signature mechanics tuning (task 22).
+const SIG = Object.freeze({
+  visionRange: 330, visionNear: 46, visionHalf: 0.72, visionHeight: 0.75, alertTime: 1.5,
+  breathMax: 7, breathDrain: 1, breathRefill: 2.2, drownDamage: 12, drownTick: 1.0,
+  swimSpeed: 190, swimUp: 300, diveSpeed: 420, sinkSpeed: 110, waterGravity: 0.22, waterDrag: 0.12,
+  swordWaterMul: 2, liftShare: 0.85,
+});
+
+// Reaction rules (task 21). Tags and materials are plain names; the table maps
+// a cause to a tag or an effect. Every value lives here, not in the rules code.
+const REACTIONS = Object.freeze({
+  tags: Object.freeze(['burning', 'electrified', 'wet', 'hidden']),
+  materials: Object.freeze(['flammable', 'conductive', 'breakable']),
+  rules: Object.freeze([
+    Object.freeze({ when: { weapon: 'sword', spell: 'strike' }, then: 'electrified' }),
+    Object.freeze({ when: { weapon: 'sword', spell: 'fire' }, then: 'burning' }),
+    Object.freeze({ when: { weapon: 'bow', spell: 'fire' }, then: 'burning' }),
+    Object.freeze({ when: { weapon: 'bow', spell: 'strike' }, then: 'electrified' }),
+    Object.freeze({ when: { material: 'flammable', tag: 'burning' }, then: 'spread' }),
+    Object.freeze({ when: { material: 'conductive', tag: 'electrified' }, then: 'shock' }),
+    Object.freeze({ when: { material: 'breakable', tag: 'electrified' }, then: 'break' }),
+    Object.freeze({ when: { tag: 'electrified', on: 'wet' }, then: 'shock' }),
+    Object.freeze({ when: { tag: 'burning', on: 'wet' }, then: 'extinguish' }),
+    Object.freeze({ when: { spell: 'wind', tag: 'burning' }, then: 'spread' }),
+  ]),
+});
+
+// Every drawing and HUD colour comes from the ink table above (task 20).
+function inkFor(kindOrId) {
+  const id = INKS[kindOrId] ? kindOrId : (INK_BY_KIND[kindOrId] || 'magic');
+  return INKS[id] || INKS.magic;
+}
+
+function inkRgba(kindOrId, alpha) {
+  const ink = inkFor(kindOrId);
+  if (typeof hexToRgba === 'function') return hexToRgba(ink.color, alpha);
+  return ink.color;
+}
+
+function inkGlowRgba(kindOrId, alpha) {
+  const ink = inkFor(kindOrId);
+  if (typeof hexToRgba === 'function') return hexToRgba(ink.glow, alpha);
+  return ink.glow;
+}
+
+// Command ink (task 13). A line from the hero marks a target: an enemy first,
+// then an element, then a point the hero walks to. The three buttons stay.
+const COMMAND = Object.freeze({
+  minLength: 70, straight: 0.75, startReach: 74, reach: 46, arrive: 26,
+  life: 6, markRadius: 16,
+});
+
+// Tool ink drawings (task 12). All numbers live here.
+const TOOL = Object.freeze({
+  // bow: an arc, then a string whose ends reach the arc ends.
+  bowMinLength: 90, bowMinChord: 60, bowBulge: 0.12, bowTurnMin: 50, bowTurnMax: 320,
+  stringReach: 26, stringStraight: 0.82,
+  bowShots: 3, bowInterval: 0.4, bowLife: 2.4,
+  arrowSpeed: 640, arrowDamage: 18, arrowLife: 1.6, arrowPierce: 1, arrowRadius: 26,
+  // hook: a line that turns 120 degrees in its last quarter.
+  hookMinLength: 100, hookTurnMin: 90, hookTurnMax: 320, hookLastShare: 0.34, hookBulge: 0.24,
+  hookPullSpeed: 900, hookDamage: 14, hookRadius: 34, hookLine: 0.35,
+  // spring: two corners or more. It launches the hero.
+  springMinCorners: 2, springRadius: 30, springLaunch: 980, springLife: 14,
+  // fire: 540 degrees of turn or more. It burns where it lands.
+  fireTurn: 540, fireRadius: 56, fireLife: 4.5, fireDps: 14, fireTick: 0.4,
+});
+
+// Combinations from a {base, modifier, result} table (task 12). The base is a
+// pending bow; a second stroke in the same ink with that kind completes it.
+const COMBOS = Object.freeze([
+  { base: 'bow', modifier: 'strike', result: 'bowStorm', label: 'قوس الصاعقة', chain: 1, chainDamage: 12 },
+  { base: 'bow', modifier: 'fire', result: 'bowBurn', label: 'قوس ناري', burn: true },
+  { base: 'bow', modifier: 'spring', result: 'bowCoil', label: 'قوس لولبي', damageMul: 1.5, pierce: 3 },
+]);
 
 // Fill tuning: an ink fills at 40% of the current rate, but while it is below
 // the cheapest element cost it fills at the full current rate.
@@ -192,3 +297,52 @@ const FEEL = Object.freeze({
 });
 
 const CRATE_SIZE = 40;
+
+// ---------- engine loop (task 10) ----------
+// The world always advances in steps of exactly 1/60 s, whatever the frame
+// rate is. Rendering still happens once per frame.
+const SIM_STEP = 1 / 60;
+const SIM_MAX_STEPS = 5;
+
+// ---------- camera and ambience ----------
+const CAMERA = Object.freeze({
+  lead: 75, anchor: 0.42, follow: 6.2,
+  zoneBlend: 0.9,
+});
+
+const AMBIENT = Object.freeze({
+  shakeDecay: 28, shakeMax: 16, shakeFreqX: 173, shakeFreqY: 211, shakeY: 0.6,
+  hurtFlash: 1.7, impactFlash: 2.4,
+  toastTime: 1.85, bannerTime: 2.6,
+});
+
+// ---------- automatic hero brain (task 10) ----------
+// Ranges, ranges of danger, priority weights and jump holds for heroBrain().
+const AI = Object.freeze({
+  dodgeX: 135, dodgeY: 54,
+  meleeX: 92, meleeY: 110,
+  waveX: 150,
+  projX: 145, projY: 56, projDash: 95, projJump: 115, projHold: 0.28,
+  crowdX: 135, crowdY: 105, backKeep: 140,
+  prioFlyer: -90, prioThrower: -40, prioHurt: -35,
+  nearX: 340, nearY: 125, nearScoreY: 0.7,
+  huntScoreY: 1.15, huntBehindX: 120, huntBehind: 180, huntMax: 880, gateLook: 240,
+  lookX: 1.4, lookY: 1.2, lookIdleX: 0.6,
+  spinBrute: 120, spinCrowd: 2,
+  pickupClear: 150, pickupHp: 0.85, pickupNeed: 0.85, pickupReach: 220, pickupDy: 160,
+  windupX: 118, windupY: 90, attackX: 98, attackY: 88, attackKeep: 68,
+  aboveY: -42, aboveX: 160, climbX: 420,
+  airAttackX: 110, airAttackY: 75,
+  gapDashMin: 130, gapDashMax: 290, gapDashY: 55,
+  riseMin: 26, riseMax: 195, stepGap: 240,
+  stepGapW: 1.1, stepTargetW: 0.45, stepHeightW: 0.6,
+  stepAlign: 22, underRange: 78, stepJump: 155,
+  fallJumpVy: 10, fallJumpClear: 8, fallJumpX: 130, fallJumpHold: 0.3,
+  waitHint: 2.6,
+  dropY: 52, dropFloor: 60,
+  edgeLook: 18, spikeAhead: 30, spikeBehind: 10, spikeLow: 26,
+  crateY: 12, crateLook: 36, crateHit: 18,
+  rescueVy: 20, rescueFloor: 205, rescueRight: 26, rescueLeft: 20,
+  stuckVx: 12, stuckTime: 0.48,
+  jumpHold: 0.34, climbHold: 0.36, stuckHold: 0.34,
+});

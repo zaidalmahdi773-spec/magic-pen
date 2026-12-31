@@ -28,12 +28,20 @@ function zigzag(cx, cy) {
   return points;
 }
 
+// Task 04 tests exercise every drawing, so progress starts fully learned here.
+// The learning flow itself is covered by tests/progress.test.js.
+function unlocked(G) {
+  G.run('if (typeof progressUnlockAll === "function") progressUnlockAll()');
+  G.reset(1);
+  return G;
+}
+
 function level1() {
-  return loadStage({ dir: 'stage-v2', search: '?seed=1' });
+  return unlocked(loadStage({ dir: 'stage-v2', search: '?seed=1' }));
 }
 
 function level2(seed = 1) {
-  return loadStage({ dir: 'stage-v2', search: `?seed=${seed}&level=2` });
+  return unlocked(loadStage({ dir: 'stage-v2', search: `?seed=${seed}&level=2` }));
 }
 
 // Freeze the camera at camX by placing the hero at its exact camera target.
@@ -48,11 +56,14 @@ function freeze(G, camX) {
 {
   const G1 = level1();
   const G2 = level2();
-  const G9 = loadStage({ dir: 'stage-v2', search: '?seed=1&level=9' });
+  const G9 = unlocked(loadStage({ dir: 'stage-v2', search: '?seed=1&level=9' }));
   check(G1.run('LEVEL_ID') === 1, 'default level is 1');
   check(G2.run('LEVEL_ID') === 2, '?level=2 selects level 2');
   check(G9.run('LEVEL_ID') === 1, 'unknown ?level=9 falls back to level 1');
-  check(G2.run('LEVELS.length') === 2, 'two levels are registered');
+  check(G2.run('CAMPAIGN.id') === 'main', 'the default campaign is main');
+  check(G1.run('PROGRESS_KEY') === 'magicpen.stageV2.progress.v1', 'the main campaign keeps the main save key');
+  check(G1.run('STARTER_DRAWINGS.join(",")') === 'bridge,slash', 'the main campaign starts with bridge and slash');
+  check(G2.run('LEVELS.map((lv) => lv.id).join(",")') === '1,2', 'the main campaign registers levels 1 and 2');
   check(G2.run('LEVEL_NAME') === 'المكتبة الغارقة', 'level 2 has its title');
   check(G2.run('WORLD.width') === 4200, 'level 2 world width is 4200');
   check(G2.run('WORLD.floorY') === 462, 'level 2 floor matches level 1');
@@ -317,6 +328,26 @@ function freeze(G, camX) {
   check(won.deaths === 0 && won.stats.inkSpent < 600, 'the scripted finish earns all three stars');
   check(won.stars === 3, 'the finished run reports three stars');
   check(shots >= 5, `the bot used at least five drawings (used ${shots})`);
+}
+
+// ---------- 9. level 1: every ink pit is crossable (task 10 review) ----------
+// Task 07 asked to confirm both levels stay finishable with the current ink
+// fill. Level 2 has the scripted bot above; here the hero must cross the four
+// pits of level 1 with its normal jump and the moving platforms.
+{
+  const G = level1();
+  G.run("S.enemies.forEach(e => { e.gone = true; }); S.enemiesAlive = 0;");
+  const ground = G.run('GROUND.map(g => ({ x1: g.x1, x2: g.x2 }))');
+  const pits = [];
+  for (let i = 1; i < ground.length; i++) pits.push({ x1: ground[i - 1].x2, x2: ground[i].x1 });
+  check(pits.length === 4, `level 1 has four ink pits (${pits.length})`);
+  for (const pit of pits) {
+    G.run(`__stage.teleport(${pit.x1 - 130}); S.command = 'forward';`);
+    G.step(5 * 60, DT);
+    const st = G.state();
+    check(st.hero.x > pit.x2 + 50, `the hero crosses the pit at ${pit.x1} (x ${Math.round(st.hero.x)})`);
+    check(st.deaths === 0, `crossing the pit at ${pit.x1} costs no death`);
+  }
 }
 
 asserter.summary();

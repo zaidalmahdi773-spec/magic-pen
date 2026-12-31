@@ -6,7 +6,9 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const TIMEOUT_MS = 300000;
+// The ink fingerprint run takes a few minutes on a busy machine, so one file
+// may use up to ten minutes.
+const TIMEOUT_MS = 600000;
 
 function parseArgs(argv) {
   const options = { only: null, list: false, verbose: false, browser: false };

@@ -25,6 +25,10 @@ function makeElementStub() {
     listeners: {},
     attributes: {},
     focused: 0,
+    style: {
+      setProperty(name, value) { this[name] = String(value); },
+      removeProperty(name) { delete this[name]; },
+    },
     addEventListener(type, handler) {
       this.listeners[type] = handler;
     },
@@ -92,7 +96,8 @@ function loadStage(options = {}) {
   vm.createContext(sandbox);
 
   const baseDir = path.isAbsolute(dir) ? dir : path.join(ROOT, dir);
-  for (const file of scripts) {
+  for (let index = 0; index < scripts.length; index++) {
+    const file = scripts[index];
     const full = file.startsWith('../')
       ? path.join(ROOT, file.slice(3))
       : dir === 'stage'
@@ -100,6 +105,14 @@ function loadStage(options = {}) {
         : path.join(baseDir, file.replace(/^stage\//, ''));
     const code = fs.readFileSync(full, 'utf8');
     vm.runInContext(code, sandbox, { filename: full });
+    // The manifest loads the campaign's level files in the browser; headless
+    // runs expand the same list here so a new level needs no test change.
+    if (file === 'levels/manifest.js' && Array.isArray(sandbox.CAMPAIGN_FILES)) {
+      const files = sandbox.CAMPAIGN_FILES
+        .map((name) => String(name).replace(/^\.\//, ''))
+        .filter((name) => !scripts.includes(name));
+      scripts.splice(index + 1, 0, ...files);
+    }
   }
 
   const stage = sandbox.window.__stage;

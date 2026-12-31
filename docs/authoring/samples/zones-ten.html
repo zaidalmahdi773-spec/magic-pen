@@ -1,0 +1,2919 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>مناطق وادي الحبر العشر — النسخة العميقة والمفصّلة</title>
+  <style>
+    :root {
+      --bg: #120f0e;
+      --surface: #1f1a17;
+      --border: #3d332c;
+      --text: #f5ecdc;
+      --muted: #bcae98;
+      --accent: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px 14px 36px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    button:hover { background: #2e2621; border-color: #6c594a; }
+    button.active {
+      background: var(--accent);
+      color: #120f0e;
+      border-color: var(--accent);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stage-single {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .stage-single canvas {
+      display: block;
+      width: 100%;
+      height: 490px;
+    }
+
+    .meta-bar {
+      padding: 13px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .meta-title {
+      font-size: 1.06rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .meta-desc {
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 740px;
+      line-height: 1.55;
+    }
+
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .stage-grid {
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .stage-grid { grid-template-columns: 1fr; }
+      .stage-single canvas { height: 340px; }
+    }
+
+    .grid-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .grid-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .grid-card canvas {
+      display: block;
+      width: 100%;
+      height: 265px;
+    }
+
+    .grid-foot {
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>مناطق وادي الحبر العشر — تفاصيل ونبرة عمق سينمائية</h1>
+        <div class="subtitle">إضاءة حجمية (God rays)، ضباب متعدّد الطبقات، مشاعل وثريات، جذور وشلالات غبار، ونقوش معمارية عميقة</div>
+      </div>
+    </header>
+
+    <div class="tabs" id="tabs">
+      <button type="button" data-view="library" class="active">1. المكتبة العملاقة</button>
+      <button type="button" data-view="forest">2. الغابة المقمرة</button>
+      <button type="button" data-view="ruins">3. المعبد العائم</button>
+      <button type="button" data-view="boss">4. ساحة الزعيم</button>
+      <button type="button" data-view="courtyard">5. المدينة الصناعية</button>
+      <button type="button" data-view="bridge">6. جسر التروس</button>
+      <button type="button" data-view="coral">7. حديقة المرجان</button>
+      <button type="button" data-view="desert">8. ساعة الرمل</button>
+      <button type="button" data-view="aurora">9. مرصد الشفق</button>
+      <button type="button" data-view="foundry">10. مسبك الحبر</button>
+      <button type="button" data-view="grid">عرض العشر معاً (5×2)</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button type="button" id="btnPan" class="active">حركة الكاميرا (Parallax)</button>
+        <button type="button" id="btnSlow">زمن الرسم (0.25×)</button>
+        <button type="button" id="btnPause">إيقاف مؤقت</button>
+      </div>
+      <div>انقر أي بطاقة في وضع الشبكة لفتحها بالحجم الكامل</div>
+    </div>
+
+    <div class="stage-single" id="singleView">
+      <canvas id="mainCanvas" width="1020" height="490"></canvas>
+      <div class="meta-bar">
+        <div>
+          <div class="meta-title" id="metaTitle"></div>
+          <div class="meta-desc" id="metaDesc"></div>
+        </div>
+        <div class="swatches" id="metaSwatches"></div>
+      </div>
+    </div>
+
+    <div class="stage-grid" id="gridView">
+      <div class="grid-card" data-pick="library">
+        <canvas id="cvLibrary" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>1. المكتبة القديمة العملاقة</span><span class="pill">نوافذ مقوّسة · ثريات · أوراق طائرة</span></div>
+      </div>
+      <div class="grid-card" data-pick="forest">
+        <canvas id="cvForest" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>2. الغابة المظلمة والمقبرة</span><span class="pill">3 طبقات ضباب · سياج حديد · خفافيش</span></div>
+      </div>
+      <div class="grid-card" data-pick="ruins">
+        <canvas id="cvRuins" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>3. أطلال المعبد العائم</span><span class="pill">شلال غبار · هالة فلكية · جزر بعيدة</span></div>
+      </div>
+      <div class="grid-card" data-pick="boss">
+        <canvas id="cvBoss" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>4. ساحة مواجهة الزعيم</span><span class="pill">مشاعل · نقوش ضخمة · أيادٍ مرتبطة</span></div>
+      </div>
+      <div class="grid-card" data-pick="courtyard">
+        <canvas id="cvCourtyard" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>5. المدينة الصناعية والشجرة</span><span class="pill">أعشاش · مصباح أحمر · طيور آلية</span></div>
+      </div>
+      <div class="grid-card" data-pick="bridge">
+        <canvas id="cvBridge" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>6. جسر التروس وغابة الصنوبر</span><span class="pill">ترس دوّار · كابلات · وميض ذهبي</span></div>
+      </div>
+      <div class="grid-card" data-pick="coral">
+        <canvas id="cvCoral" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>7. حديقة المرجان الغارقة</span><span class="pill">أشعة ماء · أسماك مانتا · قناديل</span></div>
+      </div>
+      <div class="grid-card" data-pick="desert">
+        <canvas id="cvDesert" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>8. واحة الساعة الرملية</span><span class="pill">كثبان · ساعة عملاقة · نقوش فيروزية</span></div>
+      </div>
+      <div class="grid-card" data-pick="aurora">
+        <canvas id="cvAurora" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>9. مرصد الشفق المتجمّد</span><span class="pill">شفق قطبي · بلورات · ثلوج هادئة</span></div>
+      </div>
+      <div class="grid-card" data-pick="foundry">
+        <canvas id="cvFoundry" width="560" height="265"></canvas>
+        <div class="grid-foot"><span>10. مسبك الحبر المنصهر</span><span class="pill">سلاسل · حمم · بوتقات صهر</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+window.Deco = (() => {
+  const R = n => { const v = Math.sin(n * 78.23 + 4.1) * 43758.5; return v - Math.floor(v); };
+  let c, w, h, t, s;
+  const P = (pts, f, st, lw) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (f) { c.closePath(); c.fillStyle = f; c.fill(); } if (st) { c.strokeStyle = st; c.lineWidth = (lw || 1) * s; c.stroke(); } };
+  const B = (x, y, a, b, f) => { c.fillStyle = f; c.fillRect(x, y, a, b); };
+  const E = (x, y, a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 6.283); c.fill(); };
+  const glow = (x, y, r, rgb, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); E(x, y, r, r, g); };
+  const flame = (x, y, k, i) => { const f = Math.sin(t * 9 + i * 5) * 1.5 * s; glow(x, y - 5 * s, 24 * k, '255,170,70', .4); P([[x - 3 * k, y], [x + f, y - 11 * k], [x + 3 * k, y]], '#ffd36b'); };
+  // صفوف حجارة غير منتظمة مع حافة مضاءة وشقوق
+  const masonry = (x0, y0, x1, y1, f, hi, seed) => {
+    for (let y = y0, r = 0; y < y1; y += 17 * s, r++) for (let x = x0 - (r % 2) * 20 * s, i = 0; x < x1; i++) {
+      const n = seed + r * 37 + i, bw = (26 + R(n) * 30) * s, a = Math.max(x, x0), b = Math.min(x + bw - 2 * s, x1);
+      if (b > a) { c.globalAlpha = .45 + R(n + 1) * .5; B(a, y, b - a, 15 * s, f); B(a, y, b - a, 1.4 * s, hi); if (R(n + 2) > .84) P([[a + 5 * s, y + 2 * s], [a + 11 * s, y + 7 * s], [a + 8 * s, y + 14 * s]], null, '#0006'); }
+      x += bw;
+    }
+    c.globalAlpha = 1;
+  };
+  const rock = (x0, y0, x1, y1, hi, lo, seed) => {
+    const V = (i, j) => [Math.max(x0, Math.min(x1, x0 + (i + (R(seed + i * 7 + j) - .5) * .8) * 52 * s)), y0 + (j + (j ? (R(seed + i + j * 13) - .5) * .7 : 0)) * 34 * s];
+    for (let j = 0; y0 + j * 34 * s < y1; j++) for (let i = 0; x0 + (i - 1) * 52 * s < x1; i++) {
+      c.globalAlpha = .03 + R(seed + i * 3 + j * 5) * .1; P([V(i, j), V(i + 1, j), V(i, j + 1)], hi);
+      c.globalAlpha = .05 + R(seed + i + j) * .1; P([V(i + 1, j), V(i + 1, j + 1), V(i, j + 1)], lo);
+    }
+    c.globalAlpha = 1;
+  };
+  const tufts = (x0, x1, y, col, len, n) => { for (let i = 0; i < n; i++) { const x = x0 + R(i + x0) * (x1 - x0), sw = Math.sin(t * 1.6 + i) * 3 * s; for (let k = -1; k < 2; k++) P([[x + k * 3 * s, y + 2], [x + k * 6 * s + sw, y - len * s * (.5 + R(i + k))]], null, col, 1.3); } };
+  const pebbles = (x0, x1, y, col, n) => { for (let i = 0; i < n; i++) E(x0 + R(i * 3) * (x1 - x0), y + R(i * 7) * 9 * s, (2 + R(i) * 5) * s, (1.5 + R(i + 2) * 2.5) * s, col); };
+  const vines = (x0, x1, y, col, n, len) => { for (let i = 0; i < n; i++) { const x = x0 + R(i + 5) * (x1 - x0), L = (.3 + R(i + 9)) * len * s, sw = Math.sin(t + i) * 5 * s; P([[x, y], [x + sw * .4, y + L * .5], [x + sw, y + L]], null, col, 1.6); for (let k = 1; k < 4; k++) E(x + sw * k / 4, y + L * k / 4, 3 * s, 1.6 * s, col); } };
+  const tower = (x, base, tw, th, col, lit, seed) => { B(x, base - th, tw, th, col); P([[x - 4 * s, base - th], [x + tw / 2, base - th - tw * .8], [x + tw + 4 * s, base - th]], col); for (let r = 0; r < th / (22 * s) - 1; r++) for (let k = 0; k < 2; k++) if (R(seed + r * 3 + k) > .55) B(x + tw * (.2 + k * .45), base - th + (9 + r * 22) * s, tw * .14, 8 * s, lit); };
+  const Z = {
+    libraryBack(g) {
+      for (const i of [0, 3, 6]) { const x = i * 132 * s + 127 * s; P([[x - 9 * s, g - 126 * s], [x, g - 112 * s], [x + 9 * s, g - 126 * s]], '#b88a45'); B(x - 2 * s, g - 143 * s, 4 * s, 17 * s, '#eadcb4'); flame(x, g - 143 * s, s, i);
+        P([[x - 5 * s, 0], [x - 30 * s, 8 * s], [x - 5 * s, 34 * s]], null, '#e8dcc433'); P([[x - 5 * s, 8 * s], [x - 20 * s, 4 * s], [x - 17 * s, 20 * s], [x - 5 * s, 22 * s]], null, '#e8dcc433'); }
+      },
+    library(g) {
+      for (let y = g + 22 * s, r = 0; y < h; y += 15 * s, r++) { B(0, y, w, 1.5 * s, '#0e0704aa'); for (let x = (r * 47 % 90) * s; x < w; x += 118 * s) { B(x, y - 14 * s, 1.5 * s, 14 * s, '#0e070488'); E(x + 6 * s, y - 7 * s, 1.3 * s, 1.3 * s, '#c29a5c'); } }
+      P([[w * .28, g + 12 * s], [w * .72, g + 12 * s], [w * .78, g + 40 * s], [w * .22, g + 40 * s]], '#5e1f1c', '#d0a355', 2.5);
+      for (let i = 0; i < 11; i++) { const x = w * (.3 + i * .04); P([[x, g + 20 * s], [x + 7 * s, g + 26 * s], [x, g + 32 * s], [x - 7 * s, g + 26 * s]], null, '#d0a355aa'); }
+      for (const [fx, k] of [[.09, 0], [.67, 1], [.9, 2]]) for (let i = 0; i < 3; i++) { const x = w * fx + i * 8 * s, th = (9 + R(i + k) * 16) * s; B(x, g - th + 4 * s, 5 * s, th, '#e9d9ae'); flame(x + 2.5 * s, g - th + 4 * s, s * .8, i + k); }
+      const bx = w * .6, by = g + 6 * s;
+      for (const d of [-1, 1]) P([[bx, by], [bx + d * 24 * s, by - 5 * s], [bx + d * 24 * s, by + 3 * s], [bx, by + 8 * s]], '#eadcb4', '#7a2e24', 2);
+    },
+    forestBack(g) {
+      for (let i = 0; i < 13; i++) { const x = R(i + 2) * w, y = g - R(i) * 8 * s, tall = (14 + R(i + 6) * 20) * s; if (i % 3) { P([[x - 8 * s, y + 12 * s], [x - 8 * s, y - tall + 8 * s], [x, y - tall], [x + 8 * s, y - tall + 8 * s], [x + 8 * s, y + 12 * s]], '#26333c', '#8aa3b355'); B(x - 4 * s, y - tall + 11 * s, 8 * s, 1.5 * s, '#0b1116'); } else { B(x - 2.5 * s, y - tall - 8 * s, 5 * s, tall + 20 * s, '#202c34'); B(x - 9 * s, y - tall, 18 * s, 5 * s, '#202c34'); } }
+      for (let i = 0; i < 4; i++) glow((R(i + 30) * w + t * 8) % w, g - 10 * s, 110 * s, '150,185,205', .13);
+    },
+    forest(g, a, b) {
+      for (const [x0, x1, seed] of [[-10, a - 4 * s, 3], [b + 26 * s, w + 10, 91]]) { rock(x0, g + 16 * s, x1, h, '#6d8a99', '#000', seed); tufts(x0, x1, g + 10 * s, '#3d5a55', 13, 34); pebbles(x0, x1, g + 11 * s, '#2b3a42', 14); vines(x0, x1, g + 14 * s, '#27423a', 3, 45);
+        for (let i = 0; i < 3; i++) { const x = x0 + R(i + seed) * (x1 - x0), y = g + 9 * s; B(x - s, y - 7 * s, 2 * s, 8 * s, '#cfe9e0'); E(x, y - 8 * s, 5 * s, 3 * s, '#63e6d0'); glow(x, y - 8 * s, 15 * s, '99,230,208', .35); } }
+    },
+    ruinsBack(g, cam) {
+      for (let i = 0; i < 3; i++) { const x = w * [.1, .36, .9][i] - cam * .08, y = h * (.3 + R(i) * .18) + Math.sin(t * .7 + i) * 5 * s, k = [.85, .5, .65][i] * s;
+        c.globalAlpha = [.42, .25, .33][i]; P([[x - 50 * k, y], [x + 50 * k, y], [x + 18 * k, y + 30 * k], [x - 4 * k, y + 56 * k]], '#3b4a63'); for (let j = 0; j < [4, 2, 3][i]; j++) B(x - 30 * k + j * 17 * k, y - 36 * k, 6 * k, 36 * k, '#56687f'); if (!i) P([[x - 38 * k, y - 36 * k], [x, y - 58 * k], [x + 30 * k, y - 36 * k]], '#56687f'); for (let j = 0; j < 6; j++) B(x + (50 + j * 8) * k, y + j * 6 * k, 9 * k, 3 * k, '#56687f'); c.globalAlpha = 1; }
+    },
+    ruins(g, cam) {
+      const x = w * .62 - cam * .2, y = h * .62 + Math.sin(t * 1.1) * 4 * s;
+      masonry(x - 92 * s, y + 8 * s, x + 92 * s, y + 26 * s, '#4b5670', '#b7d8df', 7); vines(x - 100 * s, x + 100 * s, y + 24 * s, '#3f7a6c', 6, 48); tufts(x - 95 * s, x + 95 * s, y, '#8fd6ac', 9, 26);
+      for (let i = 0; i < 6; i++) { const a = R(i) * w, b = h * (.55 + R(i + 8) * .4) + Math.sin(t + i) * 7 * s, k = (4 + R(i + 1) * 9) * s; P([[a - k, b], [a, b - k * .6], [a + k, b + k * .1], [a + k * .2, b + k]], '#323a52', '#8fe6da55'); }
+    },
+    bossBack(g) {
+      for (const [f, d] of [[.14, 1], [.86, -1]]) { const x = w * f; c.globalAlpha = .9; B(x - 28 * s, g - 22 * s, 56 * s, 22 * s, '#2a1c18'); P([[x - 20 * s, g - 22 * s], [x - 14 * s, g - 74 * s], [x + 10 * s, g - 82 * s], [x + 22 * s, g - 22 * s]], '#3a2a24', '#c9955acc'); E(x + d * 4 * s, g - 94 * s, 11 * s, 13 * s, '#3a2a24'); B(x + d * 18 * s, g - 118 * s, 4 * s, 96 * s, '#6d5236'); c.globalAlpha = 1; }
+    },
+    boss(g) {
+      for (let r = 0; r < 4; r++) B(0, g + (8 + r * r * 5) * s, w, 1.5 * s, '#4a382c');
+      for (let i = -9; i <= 9; i++) P([[w / 2 + i * 48 * s, g], [w / 2 + i * 92 * s, h]], null, '#4a382c99');
+      c.save(); c.translate(w * .55, g + 26 * s); c.scale(1, .2); for (const r of [150, 118, 62]) { c.beginPath(); c.arc(0, 0, r * s, 0, 6.283); c.strokeStyle = `rgba(190,120,255,${.4 + .2 * Math.sin(t * 2 + r)})`; c.lineWidth = 4 * s; c.stroke(); }
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + t * .15; P([[Math.cos(a) * 126 * s, Math.sin(a) * 126 * s], [Math.cos(a + .07) * 143 * s, Math.sin(a + .07) * 143 * s]], null, '#d8b4fe', 6); } c.restore();
+      for (let i = 0; i < 7; i++) { const x = R(i + 11) * w, y = g + (3 + R(i) * 24) * s; if (i % 4 !== 1) pebbles(x, x + 24 * s, y, '#3b2c24', 3); else { E(x, y, 6 * s, 5 * s, '#c9b99a'); E(x - 2 * s, y, 1.5 * s, 2 * s, '#140f0c'); E(x + 2.5 * s, y, 1.5 * s, 2 * s, '#140f0c'); } }
+    },
+    courtyardBack(g) {
+      for (let i = 0; i < 9; i++) { c.globalAlpha = .28; tower(w * (.2 + i * .07), g, (20 + R(i) * 24) * s, (80 + R(i + 4) * 150) * s, '#756652', '#f2cf85', i * 9); c.globalAlpha = 1; }
+      masonry(0, g - 150 * s, w * .14, g, '#4c4236', '#8a7a62', 5); masonry(w * .86, g - 185 * s, w, g, '#4c4236', '#8a7a62', 55); vines(w * .86, w, g - 185 * s, '#566040', 8, 100);
+    },
+    courtyard(g) {
+      for (const [f, n] of [[.16, 1], [.78, 2]]) { const x = w * f; for (let i = 0; i < 2 + n; i++) { const a = x + (i % 2) * 27 * s + (i > 1 ? 13 * s : 0), b = g - (i > 1 ? 46 : 23) * s; B(a, b, 25 * s, 23 * s, '#5f4a32'); P([[a, b], [a + 25 * s, b], [a + 25 * s, b + 23 * s], [a, b + 23 * s], [a, b], [a + 25 * s, b + 23 * s]], null, '#2b2016', 2); } E(x + 68 * s, g - 3 * s, 14 * s, 4 * s, '#2b2016'); B(x + 56 * s, g - 30 * s, 24 * s, 28 * s, '#6e4b2c'); for (const d of [-24, -9]) B(x + 55 * s, g + d * s, 26 * s, 3 * s, '#2b2016'); }
+      for (let x = 0; x < w; x += 46 * s) { P([[x, g], [x - 14 * s, h]], null, '#14100c', 1.5); E(x + 20 * s, g + 7 * s, 1.8 * s, 1.8 * s, '#9a8462'); } tufts(0, w, g, '#8a8044', 11, 46); pebbles(0, w, g + 3 * s, '#4a4034', 30);
+    },
+    bridgeBack(g, cam) {
+      for (let i = 0; i < 9; i++) { const x = w * (.3 + i * .048) - cam * .1, y = h * (.56 + Math.sin(i * 1.7) * .025); c.globalAlpha = .6; tower(x, y, (13 + R(i) * 13) * s, (16 + R(i + 2) * 28) * s, '#2a3548', '#ffd27a', i * 7); c.globalAlpha = 1; }
+    },
+    bridge(cy, ry, l, r) {
+      for (const [x0, x1, y, seed] of [[-10, l - 34 * s, cy, 4], [r + 14 * s, w + 10, ry, 40]]) { rock(x0, y + 10 * s, x1, h, '#ffffff', '#4a5a6c', seed); E((x0 + x1) / 2, y, (x1 - x0) / 2, 4 * s, '#f7fbff'); tufts(x0, x1, y, '#4c5a55', 10, 16); for (let i = 0; i < 9; i++) { const x = x0 + R(i + seed) * (x1 - x0); P([[x - 3 * s, y + 3 * s], [x, y + (10 + R(i) * 18) * s], [x + 3 * s, y + 3 * s]], '#dff1ff'); } }
+      for (const [x, y] of [[l - 12 * s, cy], [r + 12 * s, ry]]) { B(x - 2 * s, y - 56 * s, 4 * s, 56 * s, '#171b22'); glow(x, y - 58 * s, 40 * s, '255,190,90', .5); B(x - 5 * s, y - 64 * s, 10 * s, 13 * s, '#ffd27a'); P([[x - 8 * s, y - 64 * s], [x, y - 72 * s], [x + 8 * s, y - 64 * s]], '#171b22'); }
+    },
+    coralBack() {
+      for (let i = 0; i < 6; i++) { const x = w * (.05 + i * .19), y = h * .78, th = (60 + R(i) * 110) * s; c.globalAlpha = .4; B(x, y - th, 16 * s, th, '#1b6573'); B(x - 4 * s, y - th, 24 * s, 7 * s, '#2a8492'); for (let k = 1; k < 4; k++) B(x + k * 4 * s, y - th + 7 * s, 1.5 * s, th, '#0c3f4a'); c.globalAlpha = 1; }
+      for (let i = 0; i < 18; i++) { const n = i % 9, row = (n % 3) - 1, x = (w * (i < 9 ? .2 : .72) + t * 16 - Math.floor(n / 3) * 20 * s - Math.abs(row) * 9 * s) % (w + 40), y = h * (i < 9 ? .34 : .46) + row * 12 * s + Math.sin(t * 2 + n) * 3 * s; E(x, y, 6.5 * s, 2.4 * s, '#a8ece6aa'); P([[x - 5 * s, y], [x - 12 * s, y - 4 * s], [x - 12 * s, y + 4 * s]], '#a8ece6aa'); }
+    },
+    coral(g) {
+      for (let i = 0; i < 17; i++) { const x = R(i + 3) * w, y = g + 2 * s, col = ['#ff7a6b', '#ffb26b', '#c77dff', '#3fd6c0'][i % 4];
+        if (i % 3 === 0) for (let k = -3; k <= 3; k++) { const ex = x + k * 4 * s + Math.sin(t * 2 + k + i) * 3 * s, ey = y - (14 + R(k + i) * 9) * s; P([[x, y], [ex, ey]], null, col, 2.5); E(ex, ey, 2 * s, 2 * s, '#fff3'); }
+        else if (i % 3 === 1) { E(x, y, 13 * s, 9 * s, col); for (let k = -2; k < 3; k++) P([[x + k * 4 * s, y - 7 * s], [x + k * 5 * s, y]], null, '#0004', 1.2); }
+        else for (let k = 0; k < 5; k++) { const a = k * 1.256 + i; P([[x, y + 9 * s], [x + Math.cos(a) * 9 * s, y + 9 * s + Math.sin(a) * 5 * s]], null, col, 3); } }
+      masonry(0, g + 30 * s, w, h, '#0d3a45', '#2f8b8f', 12);
+    },
+    desertBack() {
+      for (let i = 0; i < 3; i++) { const x = w * (.08 + i * .17), y = h * .66, k = (48 + i % 2 * 30) * s; c.globalAlpha = .45; P([[x - k, y], [x, y - k * 1.1], [x + k, y]], '#8a3f2a'); P([[x, y - k * 1.1], [x + k, y], [x + k * .2, y]], '#5e2418'); c.globalAlpha = 1; }
+      for (let i = 0; i < 4; i++) { const x = w * .5 + [0, 22, 51, 66][i] * s + Math.sin(t * .2) * 9 * s, y = h * .655 + [0, 2, -1, 3][i] * s; B(x, y - 7 * s, 12 * s, 5 * s, '#4a1c12'); E(x + 5 * s, y - 9 * s, 4 * s, 3 * s, '#4a1c12'); B(x + 11 * s, y - 13 * s, 2 * s, 7 * s, '#4a1c12'); for (const d of [1, 9]) B(x + d * s, y - 3 * s, 1.5 * s, 6 * s, '#4a1c12'); }
+    },
+    desert(g) {
+      for (let i = 0; i < 26; i++) { const x = R(i) * w, y = g + (8 + R(i + 1) * 70) * s; P([[x, y], [x + 20 * s, y - 3 * s], [x + 44 * s, y]], null, '#c9703a55', 1.4); }
+      for (let i = 0; i < 3; i++) { const x = w * [.08, .115, .91][i], k = (.8 + R(i) * .6) * s; E(x, g - 9 * k, 7 * k, 10 * k, '#8c4a2c'); B(x - 3 * k, g - 23 * k, 6 * k, 6 * k, '#8c4a2c'); B(x - 5 * k, g - 24 * k, 10 * k, 2.5 * k, '#d98e52'); B(x - 7 * k, g - 10 * k, 14 * k, 1.8 * k, '#2ee6d6'); }
+      for (let i = 0; i < 6; i++) { const x = w * .76 + i * 8 * s; c.beginPath(); c.arc(x, g + 3 * s, (13 - Math.abs(i - 2.5) * 2) * s, Math.PI, Math.PI * 1.75); c.strokeStyle = '#ead7b0'; c.lineWidth = 2.5 * s; c.stroke(); } tufts(0, w, g, '#7a5028', 12, 18);
+    },
+    auroraBack() {
+      const x = w * .2, y = h * .57; P([[x - 90 * s, h * .8], [x - 34 * s, y], [x + 40 * s, y], [x + 105 * s, h * .8]], '#16264a', '#5c8fc055');
+      B(x - 28 * s, y - 32 * s, 56 * s, 32 * s, '#23365e'); c.fillStyle = '#31497a'; c.beginPath(); c.arc(x, y - 32 * s, 30 * s, Math.PI, 0); c.fill(); P([[x + 4 * s, y - 45 * s], [x + 48 * s, y - 80 * s]], null, '#c9a86a', 8);
+      for (let i = -1; i < 2; i++) { glow(x + i * 16 * s, y - 16 * s, 13 * s, '255,205,120', .7); B(x + i * 16 * s - 3 * s, y - 22 * s, 6 * s, 11 * s, '#ffd58a'); }
+    },
+    aurora(by) {
+      const Y = x => { const u = (x + 40) / (w + 80); return by + 6 * s - 36 * s * u * (1 - u); };
+      for (let x = 10 * s; x < w; x += 88 * s) { const y = Y(x); P([[x, y], [x, y - 22 * s]], null, '#bfe9ff', 2.5); E(x, y - 24 * s, 3 * s, 3 * s, '#e8fbff'); P([[x, y - 19 * s], [x + 44 * s, Y(x + 44 * s) - 9 * s], [x + 88 * s, Y(x + 88 * s) - 19 * s]], null, '#9fd4f566', 1.2);
+        P([[x + 25 * s, y + 7 * s], [x + 29 * s, y + (16 + R(x) * 22) * s], [x + 34 * s, y + 7 * s]], '#c8f1ffaa'); }
+    },
+    foundryBack() {
+      for (const [y, d] of [[h * .28, 1], [h * .5, -1]]) { for (const x0 of [0, w * .82]) { B(x0, y, w * .18, 11 * s, '#2a1d1a'); B(x0, y, w * .18, 2 * s, '#8a4a2a'); } for (let x = 20 * s; x < w; x += 75 * s) { if (x > w * .17 && x < w * .82) continue; B(x, y - 3 * s, 9 * s, 17 * s, '#3b2a24'); E(x + 4.5 * s, y + 5 * s, 1.8 * s, 1.8 * s, '#c27a45'); } for (let i = 0; i < 0; i++) glow((w + d * t * 40 + i * w * .5) % w, y + 5 * s, 22 * s, '255,120,30', .35); }
+      for (const [f, r, d] of [[.1, 46, 1], [.9, 34, -1], [.83, 22, 1]]) { c.save(); c.translate(w * f, h * (.39 + (d < 0 ? .03 : 0))); c.rotate(t * d * 14 / r); c.beginPath(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, q = (i % 4 < 2 ? r : r * .8) * s; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); c.strokeStyle = '#4a2f26'; c.lineWidth = 6 * s; c.stroke(); for (let k = 0; k < 3; k++) { c.rotate(1.047); B(-r * .8 * s, -2 * s, r * 1.6 * s, 4 * s, '#4a2f26'); } c.restore(); }
+    },
+    foundry(y, l, pw) {
+      for (let x = l + 16 * s; x < l + pw - 10 * s; x += 26 * s) E(x, y + 7 * s, 2 * s, 2 * s, '#b9763f');
+      for (let i = 0; i < 9; i++) { const x = l + (.05 + i * .103) * pw; P([[x, y + 12 * s], [x + 7 * s, y + 19 * s], [x + 2 * s, y + 25 * s], [x + 9 * s, y + 33 * s]], null, `rgba(255,120,30,${.55 + .35 * Math.sin(t * 2.5 + i)})`, 2); }
+      for (let i = 0; i < 3; i++) { const x = l + pw * .07 + i * 20 * s; B(x, y - 9 * s, 16 * s, 9 * s, '#33211c'); B(x + 2 * s, y - 9 * s, 12 * s, 2.5 * s, '#ff9a3c'); glow(x + 8 * s, y - 9 * s, 14 * s, '255,130,40', .3); }
+      P([[l + pw * .62, y], [l + pw * .66, y - 34 * s]], null, '#7a5a44', 3); B(l + pw * .645, y - 42 * s, 20 * s, 10 * s, '#5b4a46');
+    }
+  };
+  return (ctx, name, W, H, T, S, ...a) => {
+    c = ctx; w = W; h = H; t = T; s = S; c.save();
+    c.setTransform(c.canvas.width / w, 0, 0, c.canvas.height / h, 0, 0);
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowBlur = 0; c.lineCap = 'round'; c.setLineDash([]);
+    Z[name](...a); c.restore();
+  };
+})();
+</script>
+  <script>
+window.ZoneFX = (() => {
+  const rnd = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5; return s - Math.floor(s); };
+  const mod = (v, m) => ((v % m) + m) % m;
+  // [لون التوهج، س، ص، عدد الأشعة، لون الجزيئات، سرعة رأسية، أفقية، المقدمة، لونها]
+  const Z = {
+    library: ['255,200,110', .5, .3, 4, '#ffe7b0', -9, 7, 'pages', '#f3e3bd'],
+    forest: ['150,200,255', .72, .18, 4, '#dcff8c', -7, 5, 'plants', '#06120f'],
+    ruins: ['130,230,220', .5, .42, 3, '#b8fff1', -16, 4, 'rocks', '#171426'],
+    boss: ['255,60,70', .5, .45, 0, '#ff7a45', -42, 9, 'rocks', '#14060a'],
+    courtyard: ['255,160,70', .3, .55, 0, '#ffc06a', -24, 16, 'chains', '#110c0a'],
+    bridge: ['190,215,255', .6, .25, 3, '#eef6ff', 14, -46, 'gears', '#10141c'],
+    coral: ['80,230,220', .5, .1, 5, '#c9fbff', -30, 4, 'plants', '#062a33'],
+    desert: ['255,190,100', .7, .25, 2, '#ffe0a0', 7, -110, 'rocks', '#3a200f'],
+    aurora: ['110,255,190', .5, .2, 0, '#ffffff', 18, -9, 'rocks', '#070b18'],
+    foundry: ['255,120,30', .5, .92, 0, '#ffb04a', -55, 6, 'chains', '#0d0705']
+  };
+  function front(c, type, col, w, h, t, s, cx) {
+    c.fillStyle = c.strokeStyle = col;
+    for (const side of [0, 1]) {
+      c.save(); c.translate(side ? w : 0, h); c.scale(side ? -1 : 1, 1); c.translate(-cx * .35 * (side ? -1 : 1) - 10 * s, 0);
+      if (type === 'plants') for (let i = 0; i < 9; i++) {
+        const x = i * 13 * s, len = (50 + rnd(i + side * 20) * 90) * s * (1 - i * .06), sw = Math.sin(t * 1.3 + i + side) * 13 * s;
+        c.beginPath(); c.moveTo(x - 7 * s, 0); c.quadraticCurveTo(x - 4 * s, -len * .7, x + sw + 14 * s, -len); c.quadraticCurveTo(x + 9 * s, -len * .55, x + 8 * s, 0); c.fill();
+      } else if (type === 'rocks') {
+        c.beginPath(); c.moveTo(-20, 0); c.lineTo(-20, -82 * s); c.lineTo(34 * s, -66 * s); c.lineTo(62 * s, -30 * s); c.lineTo(125 * s, -18 * s); c.lineTo(160 * s, 0); c.fill();
+      } else if (type === 'gears') {
+        c.translate(20 * s, 4 * s); c.rotate(t * (side ? -.35 : .35));
+        c.beginPath(); for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283, r = (i % 4 < 2 ? 82 : 66) * s; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        c.moveTo(26 * s, 0); c.arc(0, 0, 26 * s, 0, 6.283, true); c.fill();
+      } else if (type === 'chains') for (let k = 0; k < 1; k++) {
+        const len = (90 + k * 55) * s, sw = Math.sin(t * .9 + k + side) * .07;
+        c.save(); c.translate((34 + k * 30) * s, -h); c.rotate(sw); c.lineWidth = 3.5 * s;
+        for (let y = 0; y < len; y += 13 * s) { c.beginPath(); c.ellipse(0, y, (y / s % 26 < 13 ? 5 : 2) * s, 9 * s, 0, 0, 6.283); c.stroke(); }
+        c.restore();
+      }
+      c.restore();
+    }
+  }
+  return (c, key, w, h, t, camX) => {
+    const z = Z[key]; if (!z) return;
+    const [rgb, gx, gy, rays, pc, vy, vx, type, fc] = z, s = Math.min(w / 860, h / 470);
+    c.save();
+    // الإضاءة بنمط screen: تضيف ضوءاً ولا تطمس الرسم الأصلي
+    c.globalCompositeOperation = 'screen';
+    const x0 = w * gx - camX * .2, y0 = h * gy, pulse = .2 + .05 * Math.sin(t * 1.8);
+    const g = c.createRadialGradient(x0, y0, 0, x0, y0, w * .42);
+    g.addColorStop(0, `rgba(${rgb},${pulse})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < rays; i++) {
+      const x = x0 + (i - rays / 2) * 70 * s + Math.sin(t * .35 + i * 2) * 20 * s;
+      const r = c.createLinearGradient(0, 0, 0, h * .85);
+      r.addColorStop(0, `rgba(${rgb},${.13 + .06 * Math.sin(t * .8 + i)})`); r.addColorStop(1, `rgba(${rgb},0)`);
+      c.fillStyle = r; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 26 * s, 0); c.lineTo(x - 70 * s, h * .85); c.lineTo(x - 150 * s, h * .85); c.fill();
+    }
+    if (key === 'aurora') for (let b = 0; b < 3; b++) {
+      const col = ['80,255,170', '90,180,255', '200,110,255'][b], top = x => h * (.12 + b * .08) + Math.sin(x * .007 / s + t * .5 + b * 2) * 24 * s;
+      const g2 = c.createLinearGradient(0, h * (.09 + b * .08), 0, h * (.3 + b * .08));
+      g2.addColorStop(0, `rgba(${col},0)`); g2.addColorStop(.35, `rgba(${col},.17)`); g2.addColorStop(1, `rgba(${col},0)`);
+      c.fillStyle = g2; c.beginPath();
+      for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, top(x) - 14 * s);
+      for (let x = w + 12; x >= 0; x -= 12) c.lineTo(x, top(x) + 75 * s);
+      c.fill();
+    }
+    // جزيئات بثلاث طبقات عمق
+    for (let i = 0; i < (key === 'foundry' || key === 'boss' ? 24 : 14); i++) {
+      const d = .4 + rnd(i) * 1.1, x = mod(rnd(i + 40) * w + t * vx * d - camX * d * .5, w), y = mod(rnd(i + 80) * h + t * vy * d, h);
+      c.globalAlpha = .3 + .5 * Math.abs(Math.sin(t * 1.5 + i));
+      c.fillStyle = pc; c.beginPath(); c.arc(x, y, d * 1.15 * s, 0, 6.283); c.fill();
+      c.globalAlpha *= .18; c.beginPath(); c.arc(x, y, d * 3.8 * s, 0, 6.283); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+    if (type === 'pages') for (let i = 0; i < 4; i++) {
+      const d = .5 + rnd(i + 3), x = mod(rnd(i) * w + t * 16 * d, w + 40) - 20, y = h * (.12 + rnd(i + 9) * .55) + Math.sin(t * .8 + i) * 22 * s;
+      c.save(); c.translate(x, y); c.rotate(Math.sin(t + i) * .6); c.scale(Math.cos(t * 2.2 + i), 1);
+      c.globalAlpha = .8; c.fillStyle = fc; c.fillRect(-8 * d * s, -5 * d * s, 16 * d * s, 11 * d * s);
+      c.fillStyle = '#6e5230'; for (let l = -2; l < 4; l += 2.5) c.fillRect(-6 * d * s, l * d * s, 11 * d * s, .8); c.restore();
+    } else front(c, type, fc, w, h, t, s, camX);
+    c.restore();
+  };
+})();
+</script>
+  <script>
+    (function () {
+      const META = {
+        library: {
+          title: 'المنطقة 1: المكتبة القديمة العملاقة (العمق القوطي الدافئ)',
+          desc: 'أضيفَت نوافذ قوطية مقوّسة تُلقي حُزم ضوء ذهبية مائلة محمّلة بالغبار، شرفة خشبية علوية، ثريات نحاسية متأرجحة، أوراق مخطوطات تطفو في الهواء، ألواح أرضية بخطوط منظور، ومحبرة زجاجية بجانب سنّ القلم وساعة الجيب في المقدمة.',
+          swatches: ['#1c110c', '#4c2c1b', '#b57438', '#f3d293', '#c92a2a']
+        },
+        forest: {
+          title: 'المنطقة 2: الغابة المقمرة والمقبرة المهجورة',
+          desc: 'أضيفَت ثلاث طبقات ضباب متحرك بين صفوف الأشجار الملتوية، طحالب متدلية تتمايل بالرياح، سياج مقبرة حديدي وشواهد مائلة، خفافيش تعبر قرص القمر، حواف صخرية بإضاءة قمرية باردة (Rim light)، وجذور معلّقة فوق أشواك لامعة.',
+          swatches: ['#0c0f12', '#263038', '#5c6d78', '#e6edf2', '#ff9e2c']
+        },
+        ruins: {
+          title: 'المنطقة 3: أطلال المعبد على الجزر العائمة',
+          desc: 'أضيفَت جزر بعيدة متناثرة تعطي اتساعاً هائلاً، شلالات غبار مضيء تتساقط من أسفل الجزيرة الرئيسية، أعمدة مخددة ومكسورة بتيجان حجرية، جذور متدلية أسفل كل صخرة، وهالة فلكية دوّارة تحيط بالشجرة البيضاء المقدّسة.',
+          swatches: ['#2e3338', '#596169', '#aeb6be', '#f9f6ee', '#ffbe4f']
+        },
+        boss: {
+          title: 'المنطقة 4: ساحة مواجهة الزعيم داخل الضريح الأثري',
+          desc: 'أضيفَت عوارض سقف مقوّسة، لوحة فلكية جدارية محفورة خلف الزعيم، رايات متمزقة تتأرجح، مشاعل حائطية متوهجة بنار كهرمانية، وتفصيل جديد للزعيم بأوردة رونية بنفسجية وتاج عائم وأصابع حجرية مربوطة بسلاسل طاقة نحو جسده.',
+          swatches: ['#120d0a', '#4f3624', '#b88642', '#a855f7', '#ffbe4f']
+        },
+        courtyard: {
+          title: 'المنطقة 5: أطلال المدينة الصناعية والشجرة العملاقة',
+          desc: 'فناء حجري-صناعي عمودي محصور بجدران متشققة وفتحة دائرية مضيئة في الخلفية. يتوسطه جذع شجرة يابسة عملاقة تحمل منصات أعشاش متدرجة للقفز الصاعد، مع أنابيب وصمامات ومصباح تحذيري أحمر (#dc2626) وطيور آلية حمراء تحوم حول الأغصان.',
+          swatches: ['#36322b', '#6d6558', '#b8ae99', '#dc2626', '#9a8c3f']
+        },
+        bridge: {
+          title: 'المنطقة 6: الجسر المعلق فوق التروس وغابة الصنوبر المظلمة',
+          desc: 'جسر معلق منحني مشدود بالكابلات يمتد فوق هاوية يدور فيها ترس ميكانيكي ضخم وسط ضباب غابة صنوبرية كثيفة، مع عمود كهرباء وأسلاك وطيور سوداء يساراً، ووميض ذهبي عائم يقود البطل إلى اليمين عبر الظلال والأشواك الأمامية.',
+          swatches: ['#0c0f12', '#2b3238', '#707b85', '#e8ecef', '#ffbe4f']
+        },
+        coral: {
+          title: 'المنطقة 7: حديقة المرجان الغارقة (أعماق الزجاج والتركواز)',
+          desc: 'قبة حجرية وزجاجية غارقة تحت سطح البحر تخترقها حُزم ضوء مائية متموجة (Caustics)، أقواس مرجانية بألوان دافئة، أعشاب بحرية تتمايل بالتيار، أسماك مانتا عملاقة تعبر في العمق، قناديل مضيئة تصعد بهدوء، وفقاعات تضيء جسر البلاط المغمور.',
+          swatches: ['#06232b', '#0e4d5c', '#1f8a96', '#38f2e6', '#ff6b57']
+        },
+        desert: {
+          title: 'المنطقة 8: واحة المخطوطات والساعة الرملية (الغروب الصحراوي)',
+          desc: 'وادي كثبان صحراوية عند غسقٍ كهرماني دافئ تتوسطه ساعة رملية حجرية مائلة ينساب منها سيل رمال ذهبية متوهجة، مسلّات منحوتة برونز فيروزية مضيئة، رايات قافلة ممزقة ترفرف مع الرياح، عواصف غبار خفيفة، وصقور بعيدة تحلّق في الأفق.',
+          swatches: ['#2d130f', '#7a2e1d', '#d97724', '#ffd07b', '#2ee6d6']
+        },
+        aurora: {
+          title: 'المنطقة 9: مرصد الشفق والزجاج المتجمّد (الأفق القطبي الساحر)',
+          desc: 'كهف جليدي شاهق مفتوح على سماء ليلية تعبرها ستائر الشفق القطبي المتماوجة بالأخضر الزمردي والبنفسجي، أعمدة بلورات شفافة تعكس الألوان، نُذُف جليدية متدلية تلمع أطرافها، جسر بلوري فوق هوة جليدية، وتساقط ثلوج ناعمة في مقدمة المشهد.',
+          swatches: ['#0a1124', '#1f3b64', '#5ea8e6', '#4ade80', '#e879f9']
+        },
+        foundry: {
+          title: 'المنطقة 10: مسبك البركان والمداد المنصهر (الأوبسيديان والنار)',
+          desc: 'مسبك تحت الأرض من صخر البازلت والأوبسيديان تُصهر فيه أحبار العالم؛ أقواس حديدية ضخمة، سلاسل ثقيلة تتأرجح فوق أنهار الحمم المشتعلة، بوتقات معلقة تسكب مداداً نارياً في قنوات الصبّ، منصّة سندان برونزية متوهجة، وشرار متصاعد يملأ الضباب الحراري.',
+          swatches: ['#140c0c', '#381814', '#8c2614', '#ff5a1f', '#ffc247']
+        }
+      };
+
+      let activeView = 'library';
+      let panOn = true;
+      let slowMo = false;
+      let paused = false;
+      let simTime = 0;
+      let lastTs = null;
+
+      function hash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function drawVignette(ctx, w, h, alpha) {
+        ctx.save();
+        const v = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.25, w * 0.5, h * 0.5, w * 0.72);
+        v.addColorStop(0, 'rgba(0,0,0,0)');
+        v.addColorStop(1, `rgba(8,6,5,${alpha})`);
+        ctx.fillStyle = v;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      function drawPaperLines(ctx, w, h, alpha, scale) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(110, 82, 48, ${alpha})`;
+        ctx.lineWidth = 1 * scale;
+        for (let y = 30 * scale; y < h * 0.68; y += 28 * scale) {
+          ctx.beginPath();
+          ctx.moveTo(16 * scale, y);
+          ctx.lineTo(w - 16 * scale, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawMotes(ctx, w, h, t, count, color, scale, speed) {
+        const sp = speed === undefined ? 1 : speed;
+        ctx.save();
+        ctx.fillStyle = color;
+        for (let i = 0; i < count; i++) {
+          const x = ((hash(i * 19.3) * w) + t * (6 + hash(i) * 9) * sp) % w;
+          const y = (hash(i * 29.7) * h * 0.88) + Math.sin(t * 1.1 + i) * 9 * scale;
+          ctx.beginPath();
+          ctx.arc((x + w) % w, y, (1.3 + hash(i * 3) * 2.1) * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawHero(ctx, x, y, scale, t, magicColor, scarfColor, rimColor) {
+        const bob = Math.sin(t * 3.4) * 2 * scale;
+        ctx.save();
+        ctx.translate(x, y);
+
+        // ظل أرضي ناعم
+        ctx.fillStyle = 'rgba(0,0,0,0.42)';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 20 * scale, 4.6 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const hipY = -28 * scale + bob;
+        const neckY = -52 * scale + bob;
+        const headY = -62 * scale + bob;
+
+        // وشاح البطل
+        ctx.strokeStyle = scarfColor;
+        ctx.lineWidth = 5.6 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, neckY + 3 * scale);
+        ctx.quadraticCurveTo(-20 * scale, neckY + Math.sin(t * 6) * 7 * scale, -36 * scale, neckY + 11 * scale + Math.cos(t * 5) * 6 * scale);
+        ctx.stroke();
+
+        // الجسم
+        ctx.strokeStyle = '#110e0d';
+        ctx.lineWidth = 5 * scale;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-10 * scale, 0);
+        ctx.lineTo(-3 * scale, -14 * scale);
+        ctx.lineTo(0, hipY);
+        ctx.lineTo(7 * scale, -13 * scale);
+        ctx.lineTo(11 * scale, 0);
+        ctx.moveTo(0, hipY);
+        ctx.lineTo(3 * scale, neckY);
+        ctx.moveTo(3 * scale, neckY + 3 * scale);
+        ctx.lineTo(16 * scale, neckY - 6 * scale);
+        ctx.lineTo(25 * scale, neckY - 12 * scale);
+        ctx.stroke();
+
+        // الرأس + Rim light
+        ctx.fillStyle = '#110e0d';
+        ctx.beginPath();
+        ctx.arc(4 * scale, headY, 9 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = rimColor || 'rgba(255,235,190,0.85)';
+        ctx.lineWidth = 1.9 * scale;
+        ctx.beginPath();
+        ctx.arc(4 * scale, headY, 9 * scale, -0.9, 0.72);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fff6e0';
+        ctx.beginPath();
+        ctx.arc(7.6 * scale, headY - 1 * scale, 1.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // القلم السحري المتوهج
+        ctx.shadowColor = magicColor;
+        ctx.shadowBlur = 14 * scale;
+        ctx.strokeStyle = magicColor;
+        ctx.lineWidth = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(22 * scale, neckY - 9 * scale);
+        ctx.lineTo(39 * scale, neckY - 25 * scale);
+        ctx.stroke();
+        ctx.fillStyle = '#fff8e0';
+        ctx.beginPath();
+        ctx.arc(39 * scale, neckY - 25 * scale, 2.8 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+      }
+
+      // ================= المنطقة 1: المكتبة القديمة العملاقة =================
+      function drawLibrary(ctx, w, h, t, camX) {
+        const s = Math.min(w / 860, h / 470);
+        const groundY = h * 0.78;
+
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 20 * s, w * 0.5, h * 0.52, w * 0.72);
+        bg.addColorStop(0, '#f5d99d');
+        bg.addColorStop(0.32, '#c07c39');
+        bg.addColorStop(0.7, '#4a2a19');
+        bg.addColorStop(1, '#180e09');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        drawPaperLines(ctx, w, h, 0.08, s);
+
+        // أرفف كتب عملاقة + نافذتان قوطيتان مقوّستان
+        ctx.save();
+        ctx.translate(-camX * 0.14, 0);
+        for (let col = -1; col <= 7; col++) {
+          const sx = col * 132 * s;
+          // عمود فاصل خشبي منحوت
+          ctx.fillStyle = '#1f120b';
+          ctx.fillRect(sx - 10 * s, 0, 12 * s, groundY);
+
+          // نافذتان قوطيتان بدل الرفين 2 و 4 لإدخال حُزم ضوء!
+          if (col === 2 || col === 4) {
+            const winX = sx + 54 * s;
+            const wg = ctx.createLinearGradient(winX, 20 * s, winX, groundY - 40 * s);
+            wg.addColorStop(0, '#fff2c9');
+            wg.addColorStop(0.6, '#e9b66b');
+            wg.addColorStop(1, '#9c622b');
+            ctx.fillStyle = wg;
+            ctx.beginPath();
+            ctx.moveTo(sx + 10 * s, groundY - 58 * s);
+            ctx.lineTo(sx + 10 * s, 96 * s);
+            ctx.quadraticCurveTo(sx + 10 * s, 24 * s, winX, 16 * s);
+            ctx.quadraticCurveTo(sx + 98 * s, 24 * s, sx + 98 * s, 96 * s);
+            ctx.lineTo(sx + 98 * s, groundY - 58 * s);
+            ctx.closePath();
+            ctx.fill();
+
+            // تقسيمات حديدية قوطية للنافذة
+            ctx.strokeStyle = '#2c180f';
+            ctx.lineWidth = 4 * s;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(winX, 16 * s);
+            ctx.lineTo(winX, groundY - 58 * s);
+            for (let wy = 98 * s; wy < groundY - 60 * s; wy += 52 * s) {
+              ctx.moveTo(sx + 10 * s, wy);
+              ctx.lineTo(sx + 98 * s, wy);
+            }
+            ctx.stroke();
+            continue;
+          }
+
+          ctx.fillStyle = col % 2 === 0 ? '#2e1a10' : '#23130c';
+          ctx.fillRect(sx, 0, 108 * s, groundY);
+          for (let row = 0; row < 5; row++) {
+            const ry = (34 + row * 64) * s;
+            ctx.fillStyle = '#4e2e1c';
+            ctx.fillRect(sx, ry + 42 * s, 108 * s, 7 * s);
+            for (let b = 0; b < 7; b++) {
+              const bx = sx + (6 + b * 14) * s;
+              const bh = (26 + hash(col * 31 + row * 17 + b) * 16) * s;
+              const cols = ['#6b3324', '#36463a', '#5c4628', '#423047', '#7b522a'];
+              ctx.fillStyle = cols[Math.floor(hash(col * 13 + b * 7 + row) * cols.length)];
+              ctx.fillRect(bx, ry + 42 * s - bh, 11 * s, bh);
+              ctx.fillStyle = 'rgba(244, 210, 139, 0.36)';
+              ctx.fillRect(bx + 2 * s, ry + 42 * s - bh + 6 * s, 7 * s, 2 * s);
+            }
+          }
+        }
+
+        Deco(ctx, 'libraryBack', w, h, t, s, groundY);
+        // شرفة ودرابزين خشبي علوي
+        ctx.fillStyle = '#3c2214';
+        ctx.fillRect(-100, groundY - 178 * s, w + 320 * s, 10 * s);
+        ctx.fillStyle = '#24140c';
+        for (let rx = -60; rx < w + 260 * s; rx += 26 * s) {
+          ctx.fillRect(rx, groundY - 210 * s, 5 * s, 32 * s);
+        }
+        ctx.fillRect(-100, groundY - 212 * s, w + 320 * s, 6 * s);
+
+        // سلم خشبي مائل
+        ctx.strokeStyle = '#633c22';
+        ctx.lineWidth = 5 * s;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.72, groundY);
+        ctx.lineTo(w * 0.8, 30 * s);
+        ctx.moveTo(w * 0.75, groundY);
+        ctx.lineTo(w * 0.83, 30 * s);
+        ctx.stroke();
+        for (let r = 0; r < 9; r++) {
+          const ry = groundY - r * 36 * s;
+          const rx = w * 0.72 + r * 0.009 * w;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + 25 * s, ry);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // حُزم ضوء ذهبية مائلة من النوافذ (God rays)
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 224, 152, 0.12)';
+        [0.36, 0.65].forEach((pos) => {
+          const bx = w * pos - camX * 0.12;
+          ctx.beginPath();
+          ctx.moveTo(bx - 36 * s, 26 * s);
+          ctx.lineTo(bx + 36 * s, 26 * s);
+          ctx.lineTo(bx + 150 * s, groundY);
+          ctx.lineTo(bx + 10 * s, groundY);
+          ctx.closePath();
+          ctx.fill();
+        });
+        ctx.restore();
+
+        // ثريا/فوانيس متأرجحة بسلاسل حديدية
+        [0.24, 0.52, 0.79].forEach((lp, i) => {
+          const sway = Math.sin(t * 1.4 + i * 1.7) * 5 * s;
+          const lx = w * lp - camX * 0.18 + sway;
+          const ly = (82 + (i % 2) * 24) * s;
+          ctx.save();
+          ctx.strokeStyle = '#1c110b';
+          ctx.lineWidth = 2.2 * s;
+          ctx.beginPath();
+          ctx.moveTo(w * lp - camX * 0.18, 0);
+          ctx.lineTo(lx, ly);
+          ctx.stroke();
+
+          const lg = ctx.createRadialGradient(lx, ly + 8 * s, 3 * s, lx, ly + 8 * s, 58 * s);
+          lg.addColorStop(0, 'rgba(255, 222, 132, 0.85)');
+          lg.addColorStop(0.4, 'rgba(235, 158, 52, 0.25)');
+          lg.addColorStop(1, 'rgba(235, 158, 52, 0)');
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.arc(lx, ly + 8 * s, 58 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#362115';
+          ctx.fillRect(lx - 8 * s, ly, 16 * s, 18 * s);
+          ctx.fillStyle = '#ffd573';
+          ctx.fillRect(lx - 5 * s, ly + 4 * s, 10 * s, 10 * s);
+          ctx.restore();
+        });
+
+        // مخطوطة معلقة على اليسار
+        ctx.save();
+        ctx.translate(w * 0.14 - camX * 0.2, 118 * s);
+        ctx.fillStyle = '#e7cf9e';
+        ctx.strokeStyle = '#2b1b12';
+        ctx.lineWidth = 2.4 * s;
+        ctx.fillRect(-38 * s, -62 * s, 76 * s, 118 * s);
+        ctx.strokeRect(-38 * s, -62 * s, 76 * s, 118 * s);
+        ctx.fillStyle = '#6c4b2d';
+        ctx.fillRect(-44 * s, -68 * s, 88 * s, 10 * s);
+        ctx.fillRect(-44 * s, 52 * s, 88 * s, 10 * s);
+        ctx.strokeStyle = 'rgba(62,40,22,0.45)';
+        ctx.lineWidth = 1.6 * s;
+        for (let l = -40; l <= 34; l += 14) {
+          ctx.beginPath();
+          ctx.moveTo(-26 * s, l * s);
+          ctx.lineTo(26 * s, l * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // صفحات مخطوطات طائرة تتقلب في الضوء
+        for (let i = 0; i < 6; i++) {
+          const px = ((hash(i * 41) * w) + t * (14 + i * 2.5)) % (w + 40) - 20;
+          const py = (hash(i * 53) * (groundY - 90 * s)) + 40 * s + Math.sin(t * 2 + i) * 14 * s;
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(Math.sin(t * 1.8 + i) * 0.55);
+          ctx.fillStyle = 'rgba(245, 229, 192, 0.85)';
+          ctx.fillRect(-7 * s, -5 * s, 14 * s, 10 * s);
+          ctx.restore();
+        }
+
+        // ممر الأرضية الخشبية بخطوط منظور
+        ctx.fillStyle = '#25160e';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.fillStyle = '#5c3c24';
+        ctx.fillRect(0, groundY, w, 10 * s);
+        ctx.strokeStyle = 'rgba(20,12,8,0.55)';
+        ctx.lineWidth = 1.8 * s;
+        for (let fx = 0; fx < w; fx += 64 * s) {
+          ctx.beginPath();
+          ctx.moveTo(fx, groundY);
+          ctx.lineTo(fx - 26 * s, h);
+          ctx.stroke();
+        }
+
+        // انعكاس ضوئي دافئ تحت البطل
+        const bounce = ctx.createRadialGradient(w * 0.49 - camX * 0.18, groundY, 10 * s, w * 0.49 - camX * 0.18, groundY, 120 * s);
+        bounce.addColorStop(0, 'rgba(255, 200, 102, 0.28)');
+        bounce.addColorStop(1, 'rgba(255, 190, 90, 0)');
+        ctx.fillStyle = bounce;
+        ctx.fillRect(0, groundY - 20 * s, w, 70 * s);
+
+        Deco(ctx, 'library', w, h, t, s, groundY);
+        // أكوام كتب كمنصات
+        function bookStack(bx, count) {
+          let cy = groundY;
+          for (let i = 0; i < count; i++) {
+            const bw = (68 - i * 4) * s;
+            const bh = 14 * s;
+            ctx.fillStyle = i % 2 === 0 ? '#6e3422' : '#4a3d28';
+            ctx.strokeStyle = '#18100b';
+            ctx.lineWidth = 2 * s;
+            ctx.fillRect(bx - bw * 0.5, cy - bh, bw, bh);
+            ctx.strokeRect(bx - bw * 0.5, cy - bh, bw, bh);
+            ctx.fillStyle = '#e8d7b4';
+            ctx.fillRect(bx - bw * 0.42, cy - bh + 3 * s, bw * 0.84, bh - 6 * s);
+            cy -= bh;
+          }
+        }
+        bookStack(w * 0.12 - camX * 0.22, 5);
+        bookStack(w * 0.84 - camX * 0.22, 4);
+
+        // جسر حبري ذهبي
+        ctx.save();
+        ctx.shadowColor = '#ffae34';
+        ctx.shadowBlur = 18 * s;
+        ctx.strokeStyle = '#ffae34';
+        ctx.lineWidth = 7.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.17 - camX * 0.22, groundY - 68 * s);
+        ctx.quadraticCurveTo(w * 0.3, groundY - 40 * s, w * 0.42 - camX * 0.22, groundY);
+        ctx.stroke();
+        ctx.strokeStyle = '#fff5d1';
+        ctx.lineWidth = 2.2 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        drawHero(ctx, w * 0.49 - camX * 0.18, groundY, s * 0.98, t, '#ffae34', '#c92a2a', 'rgba(255,222,148,0.9)');
+        drawMotes(ctx, w, h, t, 28, 'rgba(255, 224, 150, 0.58)', s, 0.8);
+
+        // مقدمة سينمائية: سن قلم حبر + محبرة + إطار ساعة جيب بمؤشرات
+        ctx.save();
+        ctx.fillStyle = '#0c0705';
+        ctx.globalAlpha = 0.9;
+        // ساعة جيب يميناً
+        ctx.strokeStyle = '#140c08';
+        ctx.lineWidth = 14 * s;
+        ctx.beginPath();
+        ctx.arc(w * 0.9, h + 12 * s, 96 * s, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = 2 * s;
+        ctx.strokeStyle = 'rgba(205,160,88,0.28)';
+        for (let a = Math.PI + 0.15; a < Math.PI * 2 - 0.15; a += 0.24) {
+          ctx.beginPath();
+          ctx.moveTo(w * 0.9 + Math.cos(a) * 84 * s, h + 12 * s + Math.sin(a) * 84 * s);
+          ctx.lineTo(w * 0.9 + Math.cos(a) * 90 * s, h + 12 * s + Math.sin(a) * 90 * s);
+          ctx.stroke();
+        }
+        // سن القلم + محبرة يساراً
+        ctx.beginPath();
+        ctx.moveTo(16 * s, h + 10);
+        ctx.lineTo(136 * s, h - 76 * s);
+        ctx.lineTo(160 * s, h - 42 * s);
+        ctx.lineTo(64 * s, h + 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(166 * s, h - 44 * s, 46 * s, 50 * s);
+        ctx.fillRect(178 * s, h - 56 * s, 22 * s, 14 * s);
+        ctx.restore();
+
+        drawVignette(ctx, w, h, 0.56);
+      }
+
+      // ================= المنطقة 2: الغابة المقمرة والمقبرة =================
+      function drawForest(ctx, w, h, t, camX) {
+        const s = Math.min(w / 860, h / 470);
+        const groundY = h * 0.72;
+        const gapStart = w * 0.31 - camX * 0.2;
+        const gapEnd = w * 0.69 - camX * 0.2;
+
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#dae2e8');
+        sky.addColorStop(0.46, '#7a8a96');
+        sky.addColorStop(0.85, '#252d34');
+        sky.addColorStop(1, '#101418');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        drawPaperLines(ctx, w, h, 0.06, s);
+
+        // القمر العملاق الساطع + هالة
+        const mx = w * 0.77 - camX * 0.05;
+        const my = h * 0.24;
+        const moonGlow = ctx.createRadialGradient(mx, my, 12 * s, mx, my, 185 * s);
+        moonGlow.addColorStop(0, '#ffffff');
+        moonGlow.addColorStop(0.28, 'rgba(235,244,250,0.88)');
+        moonGlow.addColorStop(0.65, 'rgba(180,198,210,0.22)');
+        moonGlow.addColorStop(1, 'rgba(180,198,210,0)');
+        ctx.fillStyle = moonGlow;
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(mx, my, 42 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // خفافيش تحلق أمام القمر
+        ctx.save();
+        ctx.strokeStyle = '#1b2228';
+        ctx.lineWidth = 2.4 * s;
+        for (let b = 0; b < 4; b++) {
+          const bx = ((mx - 65 * s + b * 44 * s) + t * (16 + b * 5)) % (w + 60) - 30;
+          const by = my - 22 * s + b * 14 * s + Math.sin(t * 5 + b) * 6 * s;
+          const flap = Math.sin(t * 14 + b * 2) * 6 * s;
+          ctx.beginPath();
+          ctx.moveTo(bx - 12 * s, by + flap);
+          ctx.quadraticCurveTo(bx - 5 * s, by - 5 * s, bx, by);
+          ctx.quadraticCurveTo(bx + 5 * s, by - 5 * s, bx + 12 * s, by + flap);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // طبقة أشجار بعيدة + طبقة ضباب 1
+        function drawTreeLayer(count, color, par, baseH, detail) {
+          ctx.save();
+          ctx.translate(-camX * par, 0);
+          ctx.fillStyle = color;
+          ctx.strokeStyle = color;
+          for (let i = -1; i <= count; i++) {
+            const tx = (i / count) * (w + 100 * s) + hash(i * 19 + baseH) * 28 * s;
+            const tw = (12 + hash(i * 7 + baseH) * 16) * s;
+            const th = (baseH + hash(i * 11) * 70) * s;
+            ctx.fillRect(tx - tw * 0.5, groundY - th, tw, th + 130 * s);
+            ctx.lineWidth = (3.2 + hash(i) * 3) * s;
+            ctx.beginPath();
+            ctx.moveTo(tx, groundY - th * 0.58);
+            ctx.quadraticCurveTo(tx + 32 * s, groundY - th * 0.78, tx + 58 * s, groundY - th * 0.94);
+            ctx.moveTo(tx, groundY - th * 0.42);
+            ctx.quadraticCurveTo(tx - 26 * s, groundY - th * 0.64, tx - 50 * s, groundY - th * 0.78);
+            ctx.stroke();
+
+            if (detail) {
+              // أغصان رفيعة + طحالب متدلية تتمايل بالرياح
+              ctx.lineWidth = 1.6 * s;
+              const sw = Math.sin(t * 1.9 + i) * 4 * s;
+              ctx.beginPath();
+              ctx.moveTo(tx + 32 * s, groundY - th * 0.78);
+              ctx.quadraticCurveTo(tx + 32 * s + sw, groundY - th * 0.65, tx + 30 * s + sw * 1.3, groundY - th * 0.52);
+              ctx.moveTo(tx - 26 * s, groundY - th * 0.62);
+              ctx.quadraticCurveTo(tx - 26 * s + sw, groundY - th * 0.5, tx - 28 * s + sw, groundY - th * 0.38);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        function fogBand(yTop, yBot, alpha, speed, offset) {
+          ctx.save();
+          const g = ctx.createLinearGradient(0, yTop, 0, yBot);
+          g.addColorStop(0, 'rgba(225,236,244,0)');
+          g.addColorStop(0.55, `rgba(225,236,244,${alpha})`);
+          g.addColorStop(1, 'rgba(30,38,44,0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, yTop, w, yBot - yTop);
+          // سحابة ضباب زاحفة
+          const cx = ((t * speed + offset) % (w + 300 * s)) - 150 * s;
+          ctx.fillStyle = `rgba(235,244,250,${alpha * 0.5})`;
+          ctx.beginPath();
+          ctx.ellipse(cx, (yTop + yBot) * 0.55, 180 * s, (yBot - yTop) * 0.32, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        drawTreeLayer(10, '#5a6872', 0.06, 220, false);
+        fogBand(groundY - 125 * s, groundY + 15 * s, 0.34, 18, 80);
+        drawTreeLayer(6, '#273038', 0.14, 270, true);
+        fogBand(groundY - 78 * s, groundY + 35 * s, 0.38, -14, 340);
+
+        Deco(ctx, 'forestBack', w, h, t, s, groundY);
+        // سياج مقبرة حديدي وشواهد مائلة في الضباب
+        ctx.save();
+        ctx.translate(-camX * 0.18, 0);
+        ctx.fillStyle = '#141a1f';
+        for (let fx = 28 * s; fx < w * 0.28; fx += 14 * s) {
+          ctx.fillRect(fx, groundY - 34 * s, 3 * s, 38 * s);
+        }
+        ctx.fillRect(22 * s, groundY - 26 * s, w * 0.25, 3 * s);
+        // شاهد صليب مائل يساراً
+        ctx.save();
+        ctx.translate(w * 0.19, groundY);
+        ctx.rotate(-0.08);
+        ctx.fillRect(-5 * s, -52 * s, 10 * s, 54 * s);
+        ctx.fillRect(-16 * s, -39 * s, 32 * s, 8 * s);
+        ctx.restore();
+        // شاهد قبر مقوّس يميناً
+        ctx.beginPath();
+        ctx.moveTo(w * 0.8, groundY);
+        ctx.lineTo(w * 0.8, groundY - 32 * s);
+        ctx.arc(w * 0.8 + 14 * s, groundY - 32 * s, 14 * s, Math.PI, 0);
+        ctx.lineTo(w * 0.8 + 28 * s, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // المنحدرات السوداء + إضاءة حافة قمرية باردة
+        ctx.fillStyle = '#090c0f';
+        ctx.beginPath();
+        ctx.moveTo(-40, h);
+        ctx.lineTo(-40, groundY);
+        ctx.lineTo(gapStart, groundY + 14 * s);
+        ctx.lineTo(gapStart + 28 * s, h - 18 * s);
+        ctx.lineTo(gapEnd - 28 * s, h - 18 * s);
+        ctx.lineTo(gapEnd, groundY + 10 * s);
+        ctx.lineTo(w + 40, groundY - 4 * s);
+        ctx.lineTo(w + 40, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rim light قمرية رفيعة على حواف الأرض
+        ctx.strokeStyle = 'rgba(218,232,244,0.55)';
+        ctx.lineWidth = 2.2 * s;
+        ctx.beginPath();
+        ctx.moveTo(-40, groundY);
+        ctx.lineTo(gapStart, groundY + 14 * s);
+        ctx.moveTo(gapEnd, groundY + 10 * s);
+        ctx.lineTo(w + 40, groundY - 4 * s);
+        ctx.stroke();
+
+        // أشواك حادة برؤوس لامعة في القاع
+        for (let sx = gapStart + 28 * s; sx < gapEnd - 30 * s; sx += 17 * s) {
+          ctx.fillStyle = '#07090b';
+          ctx.beginPath();
+          ctx.moveTo(sx, h - 16 * s);
+          ctx.lineTo(sx + 8.5 * s, h - 58 * s);
+          ctx.lineTo(sx + 17 * s, h - 16 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(210,225,235,0.45)';
+          ctx.lineWidth = 1.2 * s;
+          ctx.beginPath();
+          ctx.moveTo(sx + 8.5 * s, h - 58 * s);
+          ctx.lineTo(sx + 12 * s, h - 38 * s);
+          ctx.stroke();
+        }
+
+        Deco(ctx, 'forest', w, h, t, s, groundY, gapStart, gapEnd);
+        // منصة معلقة + جذور متدلية + جسر سحري
+        const platY = groundY + 4 * s + Math.sin(t * 2) * 5 * s;
+        ctx.fillStyle = '#11161b';
+        ctx.fillRect(w * 0.45 - camX * 0.2, platY, 84 * s, 16 * s);
+        ctx.strokeStyle = 'rgba(215,230,240,0.45)';
+        ctx.lineWidth = 1.8 * s;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.45 - camX * 0.2, platY);
+        ctx.lineTo(w * 0.45 - camX * 0.2 + 84 * s, platY);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.shadowColor = '#ff9e2c';
+        ctx.shadowBlur = 18 * s;
+        ctx.strokeStyle = '#ff9e2c';
+        ctx.lineWidth = 6.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(gapStart + 4 * s, groundY + 12 * s);
+        ctx.quadraticCurveTo(w * 0.39 - camX * 0.2, groundY - 8 * s, w * 0.45 - camX * 0.2, platY + 6 * s);
+        ctx.stroke();
+        ctx.strokeStyle = '#fff5d1';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        drawHero(ctx, w * 0.24 - camX * 0.2, groundY + 6 * s, s * 0.96, t, '#ff9e2c', '#38bdf8', 'rgba(220,238,252,0.9)');
+        drawMotes(ctx, w, h, t, 24, 'rgba(235, 244, 250, 0.52)', s, 0.9);
+        drawVignette(ctx, w, h, 0.55);
+      }
+
+      // ================= المنطقة 3: أطلال المعبد العائم =================
+      function drawRuins(ctx, w, h, t, camX) {
+        const s = Math.min(w / 860, h / 470);
+
+        const sky = ctx.createRadialGradient(w * 0.6, h * 0.4, 26 * s, w * 0.58, h * 0.44, w * 0.78);
+        sky.addColorStop(0, '#fcfaf2');
+        sky.addColorStop(0.38, '#d7dcd9');
+        sky.addColorStop(0.75, '#7c858e');
+        sky.addColorStop(1, '#2f353b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        drawPaperLines(ctx, w, h, 0.08, s);
+
+        function floatingIsland(cx, cy, rw, rh, roots) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.fillStyle = '#474f57';
+          ctx.beginPath();
+          ctx.moveTo(-rw, 0);
+          ctx.lineTo(rw, 0);
+          ctx.lineTo(rw * 0.72, rh * 0.56);
+          ctx.lineTo(rw * 0.14, rh);
+          ctx.lineTo(-rw * 0.48, rh * 0.74);
+          ctx.lineTo(-rw * 0.82, rh * 0.36);
+          ctx.closePath();
+          ctx.fill();
+
+          // وجه مضاء على اليسار + حافة علوية فاتحة
+          ctx.fillStyle = 'rgba(255,250,235,0.16)';
+          ctx.beginPath();
+          ctx.moveTo(-rw, 0);
+          ctx.lineTo(-rw * 0.15, 0);
+          ctx.lineTo(-rw * 0.48, rh * 0.74);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#b4bcc4';
+          ctx.fillRect(-rw, -6 * s, rw * 2, 10 * s);
+
+          if (roots) {
+            ctx.strokeStyle = 'rgba(55,62,68,0.68)';
+            ctx.lineWidth = 2.2 * s;
+            for (let i = -3; i <= 3; i++) {
+              const rx = i * rw * 0.24;
+              const rlen = (24 + hash(i * 17) * 38) * s;
+              const sw = Math.sin(t * 1.5 + i) * 4 * s;
+              ctx.beginPath();
+              ctx.moveTo(rx, rh * 0.45);
+              ctx.quadraticCurveTo(rx + sw, rh * 0.65 + rlen * 0.4, rx + sw * 1.2, rh * 0.55 + rlen);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        // جزر صغيرة بعيدة للاتساع الضخم
+        ctx.save();
+        ctx.globalAlpha = 0.52;
+        floatingIsland(w * 0.11 - camX * 0.08, h * 0.28 + Math.sin(t * 1.1) * 5 * s, 32 * s, 26 * s, false);
+        floatingIsland(w * 0.89 - camX * 0.08, h * 0.3 + Math.sin(t * 0.9 + 2) * 5 * s, 36 * s, 30 * s, false);
+        floatingIsland(w * 0.39 - camX * 0.06, h * 0.22 + Math.sin(t * 1.2 + 1) * 4 * s, 22 * s, 18 * s, false);
+        ctx.restore();
+
+        Deco(ctx, 'ruinsBack', w, h, t, s, 0, camX);
+        // جزر عائمة متدرجة يساراً
+        floatingIsland(w * 0.15 - camX * 0.16, h * 0.65 + Math.sin(t * 1.4) * 6 * s, 58 * s, 52 * s, true);
+        floatingIsland(w * 0.29 - camX * 0.18, h * 0.56 + Math.sin(t * 1.6 + 1) * 7 * s, 48 * s, 46 * s, true);
+
+        // الجزيرة الرئيسية
+        const ix = w * 0.62 - camX * 0.2;
+        const iy = h * 0.62 + Math.sin(t * 1.1) * 4 * s;
+
+        // شلال غبار مضيء يسقط من طرف الجزيرة إلى الفراغ
+        ctx.save();
+        const wf = ctx.createLinearGradient(ix + 115 * s, iy, ix + 115 * s, h);
+        wf.addColorStop(0, 'rgba(255, 250, 232, 0.5)');
+        wf.addColorStop(1, 'rgba(255, 250, 232, 0)');
+        ctx.fillStyle = wf;
+        ctx.fillRect(ix + 106 * s, iy, 22 * s, h - iy);
+        ctx.restore();
+
+        floatingIsland(ix, iy, 200 * s, 120 * s, true);
+
+        // أعمدة حجرية مخدّدة ومكسورة بتيجان
+        ctx.save();
+        ctx.translate(ix, iy - 6 * s);
+        const cols = [-132, -88, 84, 130];
+        cols.forEach((cx, i) => {
+          const ch = (i === 1 ? 66 : i === 2 ? 110 : 96) * s;
+          ctx.fillStyle = '#576068';
+          ctx.fillRect((cx - 12) * s, -ch, 24 * s, ch);
+          // تخديدات العمود
+          ctx.fillStyle = 'rgba(255,250,235,0.16)';
+          ctx.fillRect((cx - 7) * s, -ch, 4 * s, ch);
+          ctx.fillRect((cx + 3) * s, -ch, 4 * s, ch);
+          // تاج وقاعدة
+          ctx.fillStyle = '#c8cfd6';
+          ctx.fillRect((cx - 16) * s, -ch - 7 * s, 32 * s, 8 * s);
+          ctx.fillRect((cx - 16) * s, -7 * s, 32 * s, 7 * s);
+        });
+        // عتبة أفقية مكسورة
+        ctx.fillStyle = '#6c757e';
+        ctx.fillRect(66 * s, -118 * s, 86 * s, 12 * s);
+
+        // هالة فلكية دوّارة تحيط بالشجرة المقدسة
+        ctx.save();
+        ctx.translate(0, -82 * s);
+        ctx.rotate(t * 0.18);
+        ctx.strokeStyle = 'rgba(255, 214, 118, 0.58)';
+        ctx.lineWidth = 1.6 * s;
+        ctx.beginPath();
+        ctx.arc(0, 0, 78 * s, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([6 * s, 8 * s]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 92 * s, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // وهج الشجرة البيضاء المقدّسة
+        const halo = ctx.createRadialGradient(0, -80 * s, 8 * s, 0, -80 * s, 112 * s);
+        halo.addColorStop(0, 'rgba(255, 255, 248, 0.98)');
+        halo.addColorStop(0.42, 'rgba(255, 242, 198, 0.44)');
+        halo.addColorStop(1, 'rgba(255, 242, 198, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, -80 * s, 112 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // جذع وأغصان الشجرة البيضاء
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 7.5 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -72 * s);
+        ctx.moveTo(0, -50 * s);
+        ctx.quadraticCurveTo(-26 * s, -72 * s, -44 * s, -94 * s);
+        ctx.moveTo(0, -58 * s);
+        ctx.quadraticCurveTo(24 * s, -80 * s, 46 * s, -98 * s);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,253,242,0.9)';
+        ctx.beginPath();
+        ctx.ellipse(0, -100 * s, 58 * s, 32 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        Deco(ctx, 'ruins', w, h, t, s, 0, camX);
+        // جسر سحري ذهبي
+        ctx.save();
+        ctx.shadowColor = '#ffbe4f';
+        ctx.shadowBlur = 18 * s;
+        ctx.strokeStyle = '#ffbe4f';
+        ctx.lineWidth = 6.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.33 - camX * 0.18, h * 0.56 + Math.sin(t * 1.6 + 1) * 7 * s);
+        ctx.quadraticCurveTo(w * 0.39 - camX * 0.19, h * 0.54, ix - 192 * s, iy - 5 * s);
+        ctx.stroke();
+        ctx.strokeStyle = '#fff8dc';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+        ctx.restore();
+
+        drawHero(ctx, w * 0.16 - camX * 0.16, h * 0.65 - 5 * s + Math.sin(t * 1.4) * 6 * s, s * 0.9, t, '#ffbe4f', '#2e7d6b', '#fff5d1');
+        drawMotes(ctx, w, h, t, 28, 'rgba(255, 245, 200, 0.78)', s, 0.7);
+        drawVignette(ctx, w, h, 0.38);
+      }
+
+      // ================= المنطقة 4: ساحة مواجهة الزعيم =================
+      function drawBoss(ctx, w, h, t, camX) {
+        const s = Math.min(w / 860, h / 470);
+        const groundY = h * 0.8;
+
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.36, 20 * s, w * 0.5, h * 0.38, w * 0.74);
+        bg.addColorStop(0, '#c89b5a');
+        bg.addColorStop(0.32, '#69472a');
+        bg.addColorStop(0.72, '#271b13');
+        bg.addColorStop(1, '#0c0806');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        drawPaperLines(ctx, w, h, 0.08, s);
+
+        // نقش فلكي جداري محفور ضخم خلف الزعيم
+        ctx.save();
+        ctx.translate(w * 0.56 - camX * 0.1, h * 0.42);
+        ctx.strokeStyle = 'rgba(232, 184, 102, 0.24)';
+        ctx.lineWidth = 2.4 * s;
+        ctx.beginPath();
+        ctx.arc(0, 0, 152 * s, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 128 * s, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.rotate(t * 0.06);
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 128 * s, Math.sin(a) * 128 * s);
+          ctx.lineTo(Math.cos(a) * 152 * s, Math.sin(a) * 152 * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // حُزمة ضوء ذهبية من أعلى المعبد
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 218, 148, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.36, 0);
+        ctx.lineTo(w * 0.64, 0);
+        ctx.lineTo(w * 0.84, groundY);
+        ctx.lineTo(w * 0.16, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // عوارض سقف مقوّسة
+        ctx.fillStyle = '#18100c';
+        ctx.fillRect(0, 0, w, 24 * s);
+        ctx.strokeStyle = '#6c4d2d';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, 24 * s);
+        ctx.lineTo(w, 24 * s);
+        ctx.stroke();
+
+        // رايات متمزقة تتأرجح بين الأعمدة
+        [0.2, 0.82].forEach((bp, i) => {
+          const bx = w * bp - camX * 0.12;
+          const sw = Math.sin(t * 1.7 + i * 2) * 5 * s;
+          ctx.fillStyle = '#5c2620';
+          ctx.beginPath();
+          ctx.moveTo(bx - 16 * s, 24 * s);
+          ctx.lineTo(bx + 16 * s, 24 * s);
+          ctx.lineTo(bx + 16 * s + sw, 148 * s);
+          ctx.lineTo(bx + sw, 128 * s);
+          ctx.lineTo(bx - 16 * s + sw, 152 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = '#c29246';
+          ctx.lineWidth = 1.6 * s;
+          ctx.stroke();
+        });
+
+        // أعمدة برونزية عملاقة + مشاعل متوهجة
+        function pillar(px, side) {
+          ctx.save();
+          ctx.fillStyle = '#2d1f16';
+          ctx.strokeStyle = '#8b6339';
+          ctx.lineWidth = 2.2 * s;
+          ctx.fillRect(px, 0, 62 * s, groundY);
+          ctx.strokeRect(px, 0, 62 * s, groundY);
+          for (let y = 44 * s; y < groundY - 22 * s; y += 46 * s) {
+            ctx.strokeStyle = 'rgba(202, 152, 74, 0.36)';
+            ctx.strokeRect(px + 12 * s, y, 38 * s, 28 * s);
+          }
+
+          // مشعل حائطي
+          const fx = side > 0 ? px + 76 * s : px - 14 * s;
+          const fy = groundY - 168 * s;
+          const flick = Math.sin(t * 12 + side) * 3 * s;
+          const fg = ctx.createRadialGradient(fx, fy - 12 * s, 4 * s, fx, fy - 12 * s, 68 * s);
+          fg.addColorStop(0, 'rgba(255, 198, 72, 0.85)');
+          fg.addColorStop(0.4, 'rgba(230, 120, 32, 0.25)');
+          fg.addColorStop(1, 'rgba(230, 120, 32, 0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(fx, fy - 12 * s, 68 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#3a2a1f';
+          ctx.fillRect(fx - 9 * s, fy, 18 * s, 10 * s);
+          ctx.fillStyle = '#ff9e2c';
+          ctx.beginPath();
+          ctx.moveTo(fx - 7 * s, fy);
+          ctx.quadraticCurveTo(fx + flick, fy - 24 * s, fx + 7 * s, fy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+        pillar(w * 0.04 - camX * 0.14, 1);
+        pillar(w * 0.89 - camX * 0.14, -1);
+
+        Deco(ctx, 'bossBack', w, h, t, s, groundY);
+        // كيان الزعيم العملاق + سلاسل طاقة نحو يديه
+        const bx = w * 0.56 - camX * 0.16;
+        const by = groundY - 128 * s + Math.sin(t * 1.8) * 6 * s;
+        ctx.save();
+        ctx.translate(bx, by);
+
+        // هالة بنفسجية
+        const pGlow = ctx.createRadialGradient(0, -10 * s, 10 * s, 0, -10 * s, 150 * s);
+        pGlow.addColorStop(0, 'rgba(168, 85, 247, 0.58)');
+        pGlow.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = pGlow;
+        ctx.beginPath();
+        ctx.arc(0, -10 * s, 150 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        const lhY = 22 * s + Math.sin(t * 2.4) * 10 * s;
+        const rhY = 12 * s + Math.sin(t * 2.4 + Math.PI) * 10 * s;
+
+        // سلاسل طاقة بنفسجية تربط الجسد باليدين
+        ctx.strokeStyle = 'rgba(217, 70, 239, 0.58)';
+        ctx.setLineDash([8 * s, 6 * s]);
+        ctx.lineWidth = 2.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(-64 * s, -4 * s);
+        ctx.lineTo(-124 * s, lhY);
+        ctx.moveTo(64 * s, -4 * s);
+        ctx.lineTo(124 * s, rhY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // الجسد الحجري + التاج العائم
+        ctx.fillStyle = '#181210';
+        ctx.strokeStyle = '#9c713c';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(-70 * s, 120 * s);
+        ctx.lineTo(-78 * s, -22 * s);
+        ctx.lineTo(-42 * s, -88 * s);
+        ctx.lineTo(0, -112 * s);
+        ctx.lineTo(42 * s, -88 * s);
+        ctx.lineTo(78 * s, -22 * s);
+        ctx.lineTo(70 * s, 120 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // أوردة رونية بنفسجية على الصدر
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 2.4 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, 12 * s);
+        ctx.lineTo(-22 * s, 44 * s);
+        ctx.moveTo(0, 12 * s);
+        ctx.lineTo(22 * s, 44 * s);
+        ctx.moveTo(0, 12 * s);
+        ctx.lineTo(0, 82 * s);
+        ctx.stroke();
+
+        // العينان المتوهجتان
+        ctx.shadowColor = '#c084fc';
+        ctx.shadowBlur = 20 * s;
+        ctx.fillStyle = '#f0abfc';
+        ctx.beginPath();
+        ctx.ellipse(-22 * s, -36 * s, 12 * s, 5.2 * s, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(22 * s, -36 * s, 12 * s, 5.2 * s, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // اليدان الصخريتان العائمتان بأصابع حجرية
+        function floatingHand(hx, hy, dir) {
+          ctx.save();
+          ctx.translate(hx, hy);
+          ctx.fillStyle = '#211815';
+          ctx.strokeStyle = '#a855f7';
+          ctx.lineWidth = 2.6 * s;
+          ctx.beginPath();
+          ctx.moveTo(-28 * s, -16 * s);
+          ctx.lineTo(24 * s, -22 * s);
+          ctx.lineTo(32 * s, 18 * s);
+          ctx.lineTo(-18 * s, 26 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // أصابع حجرية قصيرة
+          for (let f = -1; f <= 1; f++) {
+            ctx.fillRect((dir * 20 - 5) * s, (f * 13 - 4) * s, 12 * s, 8 * s);
+          }
+          ctx.fillStyle = '#e879f9';
+          ctx.beginPath();
+          ctx.arc(0, 0, 7 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        floatingHand(-124 * s, lhY, 1);
+        floatingHand(124 * s, rhY, -1);
+        ctx.restore();
+
+        // أرضية الساحة المبلّطة + انعكاس ضوئي متباين (بنفسجي للزعيم / ذهبي للبطل)
+        ctx.fillStyle = '#140f0c';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        const bossBounce = ctx.createRadialGradient(bx, groundY, 10 * s, bx, groundY, 160 * s);
+        bossBounce.addColorStop(0, 'rgba(168, 85, 247, 0.28)');
+        bossBounce.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = bossBounce;
+        ctx.fillRect(0, groundY - 12 * s, w, 65 * s);
+
+        ctx.strokeStyle = '#8b6339';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(w, groundY);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(139,99,57,0.34)';
+        ctx.lineWidth = 1.6 * s;
+        for (let tx = 0; tx < w; tx += 72 * s) {
+          ctx.beginPath();
+          ctx.moveTo(tx, groundY);
+          ctx.lineTo(tx - 18 * s, h);
+          ctx.stroke();
+        }
+
+        Deco(ctx, 'boss', w, h, t, s, groundY);
+        drawHero(ctx, w * 0.25 - camX * 0.2, groundY, s * 0.94, t, '#ffbe4f', '#ffbe4f', '#fff3c4');
+        drawMotes(ctx, w, h, t, 24, 'rgba(192, 132, 252, 0.58)', s, 0.9);
+        drawVignette(ctx, w, h, 0.58);
+      }
+
+      // ================= المنطقة 5: أطلال المدينة الصناعية والشجرة العملاقة =================
+      function drawCourtyard(ctx, w, h, t, camX) {
+        const s = Math.min(w / 860, h / 470);
+        const groundY = h * 0.86;
+
+        // خلفية نهارية غائمة وضبابية دافئة (مع لمسة ورق خفيفة)
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.42, 24 * s, w * 0.5, h * 0.45, w * 0.72);
+        bg.addColorStop(0, '#ebe3d0');
+        bg.addColorStop(0.45, '#b8ae9c');
+        bg.addColorStop(0.82, '#696154');
+        bg.addColorStop(1, '#312c26');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        drawPaperLines(ctx, w, h, 0.08, s);
+
+        // الفتحة الدائرية العملاقة في الجدار الخلفي
+        ctx.save();
+        ctx.translate(-camX * 0.09, 0);
+        ctx.fillStyle = '#534c42';
+        ctx.beginPath();
+        ctx.rect(w * 0.14, 0, w * 0.72, h);
+        ctx.arc(w * 0.5, h * 0.36, 152 * s, 0, Math.PI * 2, true);
+        ctx.fill();
+
+        // حافة الفتحة الدائرية الحجرية
+        ctx.strokeStyle = '#38322a';
+        ctx.lineWidth = 10 * s;
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.36, 152 * s, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // طيور صغيرة بعيدة في الضباب داخل الفتحة
+        ctx.strokeStyle = 'rgba(62,56,48,0.45)';
+        ctx.lineWidth = 1.6 * s;
+        for (let b = 0; b < 4; b++) {
+          const bx = w * (0.4 + b * 0.06) + Math.sin(t * 1.2 + b) * 14 * s;
+          const by = h * (0.26 + (b % 2) * 0.08) + Math.cos(t * 1.5 + b) * 6 * s;
+          ctx.beginPath();
+          ctx.moveTo(bx - 7 * s, by + 2 * s);
+          ctx.quadraticCurveTo(bx - 3 * s, by - 3 * s, bx, by);
+          ctx.quadraticCurveTo(bx + 3 * s, by - 3 * s, bx + 7 * s, by + 2 * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // جدران حجرية جانبية سميكة + أنابيب وصمام + بوابة مقوّسة بقضبان
+        ctx.save();
+        ctx.translate(-camX * 0.14, 0);
+        ctx.fillStyle = '#3b352d';
+        ctx.fillRect(-40, 0, w * 0.18 + 40, h);
+        ctx.fillRect(w * 0.82, 0, w * 0.22 + 40, h);
+
+        // خطوط صدع وحجر على الجدران الجانبية
+        ctx.strokeStyle = 'rgba(20,16,12,0.48)';
+        ctx.lineWidth = 2 * s;
+        for (let y = 36 * s; y < h; y += 54 * s) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w * 0.18, y + Math.sin(y) * 5 * s);
+          ctx.moveTo(w * 0.82, y + 12 * s);
+          ctx.lineTo(w, y + 8 * s);
+          ctx.stroke();
+        }
+
+        // بوابة مقوّسة مغلقة بقضبان على اليسار
+        const gx = w * 0.06;
+        ctx.fillStyle = '#1b1713';
+        ctx.beginPath();
+        ctx.moveTo(gx, groundY);
+        ctx.lineTo(gx, groundY - 96 * s);
+        ctx.arc(gx + 34 * s, groundY - 96 * s, 34 * s, Math.PI, 0);
+        ctx.lineTo(gx + 68 * s, groundY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#5c5246';
+        ctx.lineWidth = 3 * s;
+        for (let bar = 1; bar <= 4; bar++) {
+          ctx.beginPath();
+          ctx.moveTo(gx + bar * 13.5 * s, groundY - 122 * s);
+          ctx.lineTo(gx + bar * 13.5 * s, groundY);
+          ctx.stroke();
+        }
+
+        // أنابيب + عجلة صمام على الجدار الأيسر
+        ctx.strokeStyle = '#5b4c3d';
+        ctx.lineWidth = 8 * s;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.15, 0);
+        ctx.lineTo(w * 0.15, groundY - 135 * s);
+        ctx.lineTo(w * 0.21, groundY - 135 * s);
+        ctx.stroke();
+        ctx.strokeStyle = '#7b3a2e';
+        ctx.lineWidth = 3.2 * s;
+        ctx.beginPath();
+        ctx.arc(w * 0.21, groundY - 135 * s, 14 * s, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // مصباح تحذيري أحمر متوهج على اليسار
+        const lx = w * 0.165;
+        const ly = groundY - 196 * s;
+        const pulse = 0.72 + Math.sin(t * 4.2) * 0.25;
+        const redGlow = ctx.createRadialGradient(lx, ly, 4 * s, lx, ly, 92 * s);
+        redGlow.addColorStop(0, `rgba(239, 68, 68, ${0.88 * pulse})`);
+        redGlow.addColorStop(0.4, `rgba(220, 38, 38, ${0.26 * pulse})`);
+        redGlow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = redGlow;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 92 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fecaca';
+        ctx.beginPath();
+        ctx.arc(lx, ly, 7 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // نباتات متسلقة فوق الجدار
+        ctx.strokeStyle = '#545d36';
+        ctx.lineWidth = 2.6 * s;
+        for (let v = 0; v < 4; v++) {
+          const vx = w * (0.14 + (v > 1 ? 0.69 : 0)) + (v % 2) * 18 * s;
+          const sw = Math.sin(t * 1.6 + v) * 4 * s;
+          ctx.beginPath();
+          ctx.moveTo(vx, 0);
+          ctx.quadraticCurveTo(vx + sw, 110 * s, vx - sw * 0.6, 210 * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        Deco(ctx, 'courtyardBack', w, h, t, s, groundY);
+        // الشجرة العملاقة الملتوية في المنتصف
+        ctx.save();
+        ctx.translate(w * 0.5 - camX * 0.18, groundY);
+        ctx.strokeStyle = '#3c3328';
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        // الجذع الضخم
+        ctx.fillStyle = '#3e3529';
+        ctx.beginPath();
+        ctx.moveTo(-34 * s, 10 * s);
+        ctx.quadraticCurveTo(-22 * s, -120 * s, -18 * s, -220 * s);
+        ctx.lineTo(18 * s, -220 * s);
+        ctx.quadraticCurveTo(22 * s, -120 * s, 38 * s, 10 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // أغصان ممتدة عبر الفناء
+        const branches = [
+          [-12, -130, -130, -165, -240, -155, 16],
+          [12, -145, 130, -180, 250, -172, 16],
+          [-10, -210, -110, -265, -210, -285, 12],
+          [10, -215, 105, -275, 225, -295, 12],
+          [0, -210, -35, -310, 45, -360, 10]
+        ];
+        branches.forEach((b) => {
+          ctx.lineWidth = b[6] * s;
+          ctx.beginPath();
+          ctx.moveTo(b[0] * s, b[1] * s);
+          ctx.quadraticCurveTo(b[2] * s, b[3] * s, b[4] * s, b[5] * s);
+          ctx.stroke();
+        });
+
+        // أعشاش قش زيتونية/صفراء تعمل كمنصات قفز متدرجة
+        const nests = [
+          [-195, -158], [-112, -160], [0, -222],
+          [118, -176], [202, -172], [-145, -276], [148, -284]
+        ];
+        nests.forEach((n) => {
+          ctx.save();
+          ctx.translate(n[0] * s, n[1] * s);
+          ctx.fillStyle = '#8b7f3e';
+          ctx.strokeStyle = '#2c251a';
+          ctx.lineWidth = 2.4 * s;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 38 * s, 11 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // خيوط قش بارزة
+          ctx.fillStyle = '#b4a558';
+          ctx.beginPath();
+          ctx.ellipse(0, -3 * s, 32 * s, 5 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // جسر حبري ذهبي يربط عشّين
+        ctx.save();
+        ctx.shadowColor = '#ffbe4f';
+        ctx.shadowBlur = 14 * s;
+        ctx.strokeStyle = '#ffbe4f';
+        ctx.lineWidth = 5.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(-76 * s, -164 * s);
+        ctx.quadraticCurveTo(-40 * s, -206 * s, -34 * s, -222 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        // البطل واقف فوق أحد الأعشاش الوسطى
+        drawHero(ctx, -6 * s, -228 * s, s * 0.88, t, '#ffbe4f', '#dc2626', '#f5e6c8');
+
+        // 3 طيور آلية حمراء تحوم حول الأغصان
+        [
+          { x: -120, y: -230, ph: 0 },
+          { x: 110, y: -245, ph: 2.1 },
+          { x: 165, y: -115, ph: 4.2 }
+        ].forEach((bird) => {
+          const bx = (bird.x + Math.sin(t * 1.8 + bird.ph) * 28) * s;
+          const by = (bird.y + Math.cos(t * 2.5 + bird.ph) * 14) * s;
+          const flap = Math.sin(t * 11 + bird.ph) * 11 * s;
+          ctx.save();
+          ctx.translate(bx, by);
+          // أجنحة حمراء
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 4.5 * s;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-16 * s, -8 * s + flap);
+          ctx.moveTo(0, 0);
+          ctx.lineTo(16 * s, -8 * s + flap);
+          ctx.stroke();
+          // جسم مخطط أبيض وأسود + منقار أصفر
+          ctx.fillStyle = '#18181b';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 11 * s, 7 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(-3 * s, -6 * s, 5 * s, 12 * s);
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.moveTo(-10 * s, -1 * s);
+          ctx.lineTo(-19 * s, 2 * s);
+          ctx.lineTo(-10 * s, 4 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        });
+        ctx.restore();
+
+        // أرضية الحطام والأنابيب المكسورة
+        ctx.fillStyle = '#241f1a';
+        ctx.fillRect(0, groundY, w, h - groundY);
+        ctx.strokeStyle = '#5a4e3f';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.lineTo(w, groundY);
+        ctx.stroke();
+
+        Deco(ctx, 'courtyard', w, h, t, s, groundY);
+        drawMotes(ctx, w, h, t, 22, 'rgba(245, 232, 198, 0.5)', s, 0.7);
+        drawVignette(ctx, w, h, 0.48);
+      }
+
+      // ================= المنطقة 6: الجسر المعلق فوق التروس وغابة الصنوبر =================
+      function drawBridge(ctx, w, h, t, camX) {
+        const s = Math.min(w / 860, h / 470);
+        const cliffY = h * 0.59;
+        const rightY = h * 0.62;
+
+        // خلفية ليلية غسقية عالية التباين (Noir × لمسة ورق باهتة)
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#444e56');
+        sky.addColorStop(0.45, '#272f36');
+        sky.addColorStop(0.85, '#121619');
+        sky.addColorStop(1, '#080a0c');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        drawPaperLines(ctx, w, h, 0.05, s);
+
+        // برج بعيد فوق قمم الصنوبر
+        ctx.save();
+        ctx.translate(-camX * 0.06, 0);
+        ctx.fillStyle = '#2d353c';
+        ctx.fillRect(w * 0.66, h * 0.16, 42 * s, h * 0.45);
+        ctx.beginPath();
+        ctx.moveTo(w * 0.66 - 8 * s, h * 0.16);
+        ctx.lineTo(w * 0.66 + 21 * s, h * 0.07);
+        ctx.lineTo(w * 0.66 + 50 * s, h * 0.16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // غابة أشجار صنوبر عملاقة متدرجة في الضباب
+        function pineRow(count, color, par, baseH) {
+          ctx.save();
+          ctx.translate(-camX * par, 0);
+          ctx.fillStyle = color;
+          for (let i = -1; i <= count; i++) {
+            const tx = (i / count) * (w + 120 * s) + hash(i * 23 + baseH) * 24 * s;
+            const th = (baseH + hash(i * 11) * 90) * s;
+            const tw = (28 + hash(i * 7) * 22) * s;
+            const topY = h * 0.65 - th;
+            // طبقات صنوبر مثلثية مضلّعة
+            for (let tier = 0; tier < 4; tier++) {
+              const ty = topY + tier * th * 0.22;
+              const bw = tw * (0.65 + tier * 0.35);
+              ctx.beginPath();
+              ctx.moveTo(tx, ty);
+              ctx.lineTo(tx - bw, ty + th * 0.34);
+              ctx.lineTo(tx + bw, ty + th * 0.34);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+        pineRow(13, '#313a42', 0.08, 220);
+        pineRow(8, '#1a2025', 0.14, 260);
+
+        Deco(ctx, 'bridgeBack', w, h, t, s, 0, camX);
+        // الترس الميكانيكي العملاق الدوّار في الهاوية أسفل الجسر!
+        ctx.save();
+        const gx = w * 0.56 - camX * 0.18;
+        const gy = h * 0.94;
+        ctx.translate(gx, gy);
+        ctx.rotate(t * 0.18);
+        const gearR = 132 * s;
+        const teeth = 12;
+        ctx.fillStyle = '#384047';
+        ctx.strokeStyle = '#15191d';
+        ctx.lineWidth = 4 * s;
+        ctx.beginPath();
+        for (let i = 0; i < teeth * 2; i++) {
+          const a = (i / (teeth * 2)) * Math.PI * 2;
+          const r = i % 2 === 0 ? gearR + 22 * s : gearR;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // تجويف داخلي للترس
+        ctx.fillStyle = '#121619';
+        ctx.beginPath();
+        ctx.arc(0, 0, gearR * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#4e5861';
+        ctx.lineWidth = 10 * s;
+        for (let sp = 0; sp < 4; sp++) {
+          const a = (sp / 4) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * gearR * 0.56, Math.sin(a) * gearR * 0.56);
+          ctx.lineTo(Math.cos(a) * -gearR * 0.56, Math.sin(a) * -gearR * 0.56);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // ضباب الهاوية
+        const mist = ctx.createLinearGradient(0, cliffY + 12 * s, 0, h);
+        mist.addColorStop(0, 'rgba(180,194,205,0)');
+        mist.addColorStop(0.65, 'rgba(140,156,168,0.16)');
+        mist.addColorStop(1, 'rgba(8,10,12,0.82)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, cliffY + 12 * s, w, h - cliffY);
+
+        // الجرف الصخري المضلّع الأيسر (مضاء بدرجة عالية)
+        const leftEdge = w * 0.22 - camX * 0.2;
+        const rightEdge = w * 0.86 - camX * 0.2;
+        ctx.fillStyle = '#dce3e8';
+        ctx.beginPath();
+        ctx.moveTo(-40, cliffY);
+        ctx.lineTo(leftEdge, cliffY);
+        ctx.lineTo(leftEdge - 16 * s, cliffY + 46 * s);
+        ctx.lineTo(leftEdge - 58 * s, h);
+        ctx.lineTo(-40, h);
+        ctx.closePath();
+        ctx.fill();
+        // أوجه مظلّلة Low-poly
+        ctx.fillStyle = '#8b96a0';
+        ctx.beginPath();
+        ctx.moveTo(leftEdge, cliffY);
+        ctx.lineTo(leftEdge - 16 * s, cliffY + 46 * s);
+        ctx.lineTo(leftEdge - 48 * s, cliffY + 26 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // الجرف الأيمن
+        ctx.fillStyle = '#cfd7de';
+        ctx.beginPath();
+        ctx.moveTo(rightEdge, rightY);
+        ctx.lineTo(w + 40, rightY - 12 * s);
+        ctx.lineTo(w + 40, h);
+        ctx.lineTo(rightEdge + 20 * s, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // عمود كهرباء + أسلاك + طائر أسود يساراً
+        ctx.save();
+        ctx.translate(w * 0.08 - camX * 0.2, cliffY);
+        ctx.fillStyle = '#0e1215';
+        ctx.fillRect(-4 * s, -118 * s, 8 * s, 120 * s);
+        ctx.fillRect(-26 * s, -104 * s, 52 * s, 5 * s);
+        ctx.strokeStyle = 'rgba(20,24,28,0.85)';
+        ctx.lineWidth = 1.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(-22 * s, -102 * s);
+        ctx.quadraticCurveTo(-80 * s, -82 * s, -160 * s, -110 * s);
+        ctx.moveTo(22 * s, -102 * s);
+        ctx.quadraticCurveTo(60 * s, -72 * s, 120 * s, -98 * s);
+        ctx.stroke();
+        // طائر أسود صغير فوق العمود
+        ctx.beginPath();
+        ctx.ellipse(-18 * s, -109 * s, 5 * s, 3.5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // شجرة يابسة مقوّسة عند حافة الجرف الأيسر
+        ctx.save();
+        ctx.translate(leftEdge - 28 * s, cliffY);
+        ctx.strokeStyle = '#e8edf0';
+        ctx.lineWidth = 6 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(-18 * s, -44 * s, 18 * s, -86 * s);
+        ctx.moveTo(2 * s, -58 * s);
+        ctx.quadraticCurveTo(26 * s, -70 * s, 44 * s, -62 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        Deco(ctx, 'bridge', w, h, t, s, cliffY, rightY, leftEdge, rightEdge);
+        // الجسر المعلق المشدود بالكابلات
+        ctx.save();
+        const midX = (leftEdge + rightEdge) * 0.5;
+        const sagY = Math.max(cliffY, rightY) + 34 * s + Math.sin(t * 2.1) * 3 * s;
+
+        // أبراج/أعمدة الجسر الجانبية
+        ctx.fillStyle = '#d8dfe5';
+        ctx.fillRect(leftEdge - 8 * s, cliffY - 52 * s, 8 * s, 54 * s);
+        ctx.fillRect(rightEdge, rightY - 52 * s, 8 * s, 54 * s);
+
+        // الكابلات العلوية المشدودة
+        ctx.strokeStyle = '#dce3e8';
+        ctx.lineWidth = 2.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(leftEdge - 4 * s, cliffY - 48 * s);
+        ctx.quadraticCurveTo(midX, sagY - 38 * s, rightEdge + 4 * s, rightY - 48 * s);
+        ctx.stroke();
+
+        // حبال عمودية متصلة بالأرضية
+        ctx.strokeStyle = 'rgba(220,227,232,0.55)';
+        ctx.lineWidth = 1.4 * s;
+        const steps = 12;
+        for (let i = 1; i < steps; i++) {
+          const u = i / steps;
+          const bx = leftEdge + (rightEdge - leftEdge) * u;
+          const by = (1 - u) * (1 - u) * cliffY + 2 * (1 - u) * u * sagY + u * u * rightY;
+          const ty = (1 - u) * (1 - u) * (cliffY - 48 * s) + 2 * (1 - u) * u * (sagY - 38 * s) + u * u * (rightY - 48 * s);
+          ctx.beginPath();
+          ctx.moveTo(bx, ty);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        }
+
+        // سطح الجسر المضيء
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 7 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(leftEdge, cliffY);
+        ctx.quadraticCurveTo(midX, sagY, rightEdge, rightY);
+        ctx.stroke();
+
+        // خيوط وطحالب متآكلة متدلية من أسفل الجسر
+        ctx.strokeStyle = 'rgba(200,212,222,0.45)';
+        ctx.lineWidth = 1.6 * s;
+        for (let i = 2; i < steps - 1; i += 2) {
+          const u = i / steps;
+          const bx = leftEdge + (rightEdge - leftEdge) * u;
+          const by = (1 - u) * (1 - u) * cliffY + 2 * (1 - u) * u * sagY + u * u * rightY;
+          const sw = Math.sin(t * 2.4 + i) * 4 * s;
+          ctx.beginPath();
+          ctx.moveTo(bx, by + 3 * s);
+          ctx.quadraticCurveTo(bx + sw, by + 22 * s, bx + sw * 1.4, by + 38 * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // البطل يقف على الجسر + وميض ذهبي متوهج ينتظره يميناً
+        const hu = 0.44;
+        const hx = leftEdge + (rightEdge - leftEdge) * hu;
+        const hy = (1 - hu) * (1 - hu) * cliffY + 2 * (1 - hu) * hu * sagY + hu * hu * rightY;
+        drawHero(ctx, hx, hy - 2 * s, s * 0.9, t, '#ffbe4f', '#ffbe4f', '#ffffff');
+
+        // الوميض السحري الطائر في نهاية الجسر (نقطة الجذب البصري)
+        const wx = w * 0.72 - camX * 0.2 + Math.sin(t * 2.6) * 8 * s;
+        const wy = rightY - 58 * s + Math.cos(t * 3.1) * 10 * s;
+        const wGlow = ctx.createRadialGradient(wx, wy, 3 * s, wx, wy, 56 * s);
+        wGlow.addColorStop(0, '#fff9db');
+        wGlow.addColorStop(0.35, 'rgba(255, 190, 79, 0.78)');
+        wGlow.addColorStop(1, 'rgba(255, 190, 79, 0)');
+        ctx.fillStyle = wGlow;
+        ctx.beginPath();
+        ctx.arc(wx, wy, 56 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(wx, wy, 5.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // أشواك وأعشاب داكنة في المقدمة السفلية (Foreground silhouette)
+        ctx.fillStyle = '#050708';
+        for (let sx = 0; sx < w; sx += 26 * s) {
+          const sh = (26 + hash(sx * 0.13) * 44) * s;
+          ctx.beginPath();
+          ctx.moveTo(sx - 10 * s, h + 6);
+          ctx.lineTo(sx + Math.sin(t * 2 + sx) * 3 * s, h - sh);
+          ctx.lineTo(sx + 10 * s, h + 6);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        drawMotes(ctx, w, h, t, 20, 'rgba(240, 246, 250, 0.48)', s, 0.9);
+        drawVignette(ctx, w, h, 0.56);
+      }
+
+      
+      // ================= 7. حديقة المرجان الغارقة (Underwater Teal / Cyan / Coral) =================
+      function drawCoral(ctx, w, h, t, camX) {
+        const s = Math.min(w / 960, h / 480);
+
+        // خلفية أعماق المحيط المتدرّجة
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#1e8a96');
+        bg.addColorStop(0.28, '#0f5466');
+        bg.addColorStop(0.7, '#082c38');
+        bg.addColorStop(1, '#04161d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // سطح الماء المتموّج في الأعلى
+        ctx.save();
+        const surfGrad = ctx.createRadialGradient(w * 0.52, -h * 0.08, 12 * s, w * 0.52, h * 0.08, w * 0.65);
+        surfGrad.addColorStop(0, 'rgba(180, 255, 250, 0.52)');
+        surfGrad.addColorStop(0.5, 'rgba(56, 242, 230, 0.18)');
+        surfGrad.addColorStop(1, 'rgba(14, 77, 92, 0)');
+        ctx.fillStyle = surfGrad;
+        ctx.fillRect(0, 0, w, h * 0.52);
+
+        // حُزم ضوء مائية مائلة (Caustics / God rays)
+        for (let i = 0; i < 6; i++) {
+          const rx = w * (0.08 + i * 0.16) - camX * 0.08 + Math.sin(t * 0.9 + i * 1.3) * 18 * s;
+          const rw = (38 + hash(i * 11) * 44) * s;
+          const ray = ctx.createLinearGradient(rx, 0, rx + 70 * s, h * 0.85);
+          ray.addColorStop(0, 'rgba(140, 255, 248, 0.20)');
+          ray.addColorStop(0.65, 'rgba(56, 242, 230, 0.07)');
+          ray.addColorStop(1, 'rgba(56, 242, 230, 0)');
+          ctx.fillStyle = ray;
+          ctx.beginPath();
+          ctx.moveTo(rx - rw * 0.4, 0);
+          ctx.lineTo(rx + rw * 0.6, 0);
+          ctx.lineTo(rx + rw * 1.9 + 65 * s, h * 0.9);
+          ctx.lineTo(rx + 25 * s, h * 0.9);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // أقواس قبة زجاجية-حجرية بعيدة مغمورة (Parallax بعيد)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(16, 70, 82, 0.65)';
+        ctx.lineWidth = 10 * s;
+        for (let i = -1; i <= 3; i++) {
+          const ax = w * 0.25 * i + w * 0.12 - camX * 0.14;
+          ctx.beginPath();
+          ctx.arc(ax, h * 0.72, 195 * s, Math.PI, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // أسماك مانتا عملاقة تعبر ببطء في الخلفية
+        ctx.save();
+        ctx.fillStyle = 'rgba(6, 32, 42, 0.62)';
+        for (let i = 0; i < 3; i++) {
+          const dir = i % 2 === 0 ? 1 : -1;
+          const speed = (14 + i * 5) * s;
+          const rawX = ((t * speed * dir + hash(i * 31) * w) % (w + 220 * s) + (w + 220 * s)) % (w + 220 * s) - 110 * s;
+          const mx = rawX - camX * 0.18;
+          const my = h * (0.24 + i * 0.12) + Math.sin(t * 1.4 + i * 2) * 10 * s;
+          const ms = (1 - i * 0.16) * 26 * s;
+          const flap = Math.sin(t * 2.5 + i * 1.7) * 6 * s;
+          ctx.beginPath();
+          ctx.moveTo(mx + dir * ms * 1.2, my);
+          ctx.quadraticCurveTo(mx, my - ms * 0.65 + flap, mx - dir * ms * 1.1, my - ms * 0.12);
+          ctx.lineTo(mx - dir * ms * 2.2, my + flap * 0.3);
+          ctx.lineTo(mx - dir * ms * 1.1, my + ms * 0.16);
+          ctx.quadraticCurveTo(mx, my + ms * 0.62 - flap, mx + dir * ms * 1.2, my);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // أعشاب بحرية (Kelp) متمايلة خلفية
+        ctx.save();
+        for (let i = 0; i < 16; i++) {
+          const kx = (i / 15) * w * 1.1 - w * 0.05 - camX * 0.32;
+          const kh = (110 + hash(i * 7.3) * 145) * s;
+          const segs = 6;
+          ctx.strokeStyle = i % 3 === 0 ? '#0d4e52' : '#093940';
+          ctx.lineWidth = (5 + hash(i * 4.1) * 4) * s;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(kx, h * 0.9);
+          for (let j = 1; j <= segs; j++) {
+            const u = j / segs;
+            const sway = Math.sin(t * 1.7 + i * 0.9 + u * 2.8) * 16 * s * u;
+            ctx.lineTo(kx + sway, h * 0.9 - kh * u);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        Deco(ctx, 'coralBack', w, h, t, s);
+        // تلال مرجانية وشعاب دافئة اللون في الوسط
+        const groundY = h * 0.77;
+        ctx.save();
+        const corals = [
+          { x: 0.14, r: 62, c: '#d9534f' },
+          { x: 0.24, r: 44, c: '#ff7b5c' },
+          { x: 0.73, r: 58, c: '#e05a47' },
+          { x: 0.85, r: 72, c: '#b84255' }
+        ];
+        corals.forEach((cr, idx) => {
+          const cx = w * cr.x - camX * 0.48;
+          const cy = groundY + 6 * s;
+          ctx.fillStyle = cr.c;
+          for (let b = 0; b < 5; b++) {
+            const ang = -Math.PI * 0.85 + b * 0.34;
+            const len = (cr.r * (0.65 + hash(idx * 17 + b) * 0.45)) * s;
+            const tx = cx + Math.cos(ang) * len;
+            const ty = cy + Math.sin(ang) * len;
+            ctx.beginPath();
+            ctx.strokeStyle = cr.c;
+            ctx.lineWidth = (11 - b * 0.8) * s;
+            ctx.lineCap = 'round';
+            ctx.moveTo(cx, cy);
+            ctx.quadraticCurveTo(cx + Math.cos(ang) * len * 0.45, cy + Math.sin(ang) * len * 0.65, tx, ty);
+            ctx.stroke();
+            ctx.fillStyle = '#ffd6c9';
+            ctx.beginPath();
+            ctx.arc(tx, ty, 3.2 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+        ctx.restore();
+
+        // قناديل بحر مضيئة تطفو صعوداً
+        ctx.save();
+        for (let i = 0; i < 4; i++) {
+          const jx = w * (0.18 + i * 0.22) - camX * 0.55 + Math.sin(t * 1.2 + i * 2) * 14 * s;
+          const jy = ((h * 0.85 - (t * (12 + i * 4) + i * 90)) % (h * 0.72) + h * 0.72) % (h * 0.72) + h * 0.1;
+          const jr = (10 + hash(i * 5) * 7) * s;
+          const glow = ctx.createRadialGradient(jx, jy, 2 * s, jx, jy, jr * 3.1);
+          glow.addColorStop(0, 'rgba(56, 242, 230, 0.55)');
+          glow.addColorStop(1, 'rgba(56, 242, 230, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(jx, jy, jr * 3.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(190, 255, 250, 0.82)';
+          ctx.beginPath();
+          ctx.arc(jx, jy, jr, Math.PI, Math.PI * 2);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(130, 248, 240, 0.65)';
+          ctx.lineWidth = 1.4 * s;
+          for (let k = -1; k <= 1; k++) {
+            ctx.beginPath();
+            ctx.moveTo(jx + k * jr * 0.45, jy);
+            ctx.quadraticCurveTo(jx + k * jr * 0.45 + Math.sin(t * 4 + i + k) * 5 * s, jy + jr * 1.2, jx + k * jr * 0.3, jy + jr * 2.3);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // جسر البلاط المغمور والأرضية الأمامية
+        ctx.save();
+        const floorGrad = ctx.createLinearGradient(0, groundY, 0, h);
+        floorGrad.addColorStop(0, '#134e5c');
+        floorGrad.addColorStop(0.2, '#0a2d36');
+        floorGrad.addColorStop(1, '#030d11');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(-40, groundY, w + 80, h - groundY + 10);
+
+        // حافة ضوء مائية علوية (Rim light)
+        ctx.strokeStyle = 'rgba(56, 242, 230, 0.72)';
+        ctx.lineWidth = 2.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(-20, groundY);
+        ctx.lineTo(w + 20, groundY);
+        ctx.stroke();
+
+        // فواصل بلاط قديم مضاء
+        ctx.strokeStyle = 'rgba(4, 20, 26, 0.68)';
+        ctx.lineWidth = 2 * s;
+        for (let bx = -40; bx < w + 80; bx += 54 * s) {
+          const x0 = bx - (camX * 0.78) % (54 * s);
+          ctx.beginPath();
+          ctx.moveTo(x0, groundY);
+          ctx.lineTo(x0 - 22 * s, groundY + 34 * s);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        Deco(ctx, 'coral', w, h, t, s, groundY);
+        // البطل بلمعة مائية فيروزية
+        drawHero(ctx, w * 0.38 - camX * 0.78, groundY, s * 1.02, t, '#38f2e6', '#ff6b57', '#9dfaf2');
+
+        // فقاعات صاعدة
+        ctx.save();
+        for (let i = 0; i < 24; i++) {
+          const bx = (hash(i * 13.7) * w + Math.sin(t * 2.1 + i) * 10 * s - camX * 0.9 + w) % w;
+          const by = h - ((t * (26 + hash(i) * 32) + hash(i * 23) * h) % h);
+          const br = (2 + hash(i * 7) * 4.5) * s;
+          ctx.strokeStyle = 'rgba(180, 255, 250, 0.62)';
+          ctx.lineWidth = 1.2 * s;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        drawVignette(ctx, w, h, 0.45);
+      }
+
+      // ================= 8. واحة المخطوطات والساعة الرملية (Sunset Desert / Gold / Turquoise) =================
+      function drawDesert(ctx, w, h, t, camX) {
+        const s = Math.min(w / 960, h / 480);
+
+        // سماء غروب صحراوي دافئ
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.78);
+        sky.addColorStop(0, '#301414');
+        sky.addColorStop(0.32, '#7d2f1c');
+        sky.addColorStop(0.68, '#d97724');
+        sky.addColorStop(1, '#ffd07b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // قرص الشمس الضخم عند الأفق
+        const sunX = w * 0.68 - camX * 0.05;
+        const sunY = h * 0.42;
+        const sunHalo = ctx.createRadialGradient(sunX, sunY, 16 * s, sunX, sunY, 185 * s);
+        sunHalo.addColorStop(0, '#fff3c4');
+        sunHalo.addColorStop(0.28, 'rgba(255, 200, 100, 0.65)');
+        sunHalo.addColorStop(1, 'rgba(217, 119, 36, 0)');
+        ctx.fillStyle = sunHalo;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 185 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff5cf';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 44 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // صقور بعيدة تحلّق
+        ctx.save();
+        ctx.strokeStyle = 'rgba(48, 18, 14, 0.65)';
+        ctx.lineWidth = 2 * s;
+        for (let i = 0; i < 4; i++) {
+          const fx = ((w * 0.2 + i * 165 * s + t * (16 + i * 3)) % (w + 120 * s)) - 60 * s;
+          const fy = h * (0.16 + i * 0.05) + Math.sin(t * 2.2 + i) * 7 * s;
+          const flap = Math.sin(t * 5 + i * 2) * 5 * s;
+          ctx.beginPath();
+          ctx.moveTo(fx - 12 * s, fy + flap);
+          ctx.quadraticCurveTo(fx - 5 * s, fy - 4 * s, fx, fy);
+          ctx.quadraticCurveTo(fx + 5 * s, fy - 4 * s, fx + 12 * s, fy + flap);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // كثبان رملية متعددة الطبقات (Parallax)
+        const drawDune = (yBase, amp, freq, shift, color) => {
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(-40, h);
+          for (let x = -40; x <= w + 60; x += 28) {
+            const y = yBase + Math.sin((x + shift) * freq) * amp + Math.cos((x + shift) * freq * 0.52) * amp * 0.45;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(w + 60, h);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawDune(h * 0.52, 26 * s, 0.0045, camX * 0.14 + 40, '#a84b20');
+        drawDune(h * 0.61, 22 * s, 0.0055, camX * 0.28 + 180, '#7c2f18');
+
+        Deco(ctx, 'desertBack', w, h, t, s);
+        // الساعة الرملية الحجرية العملاقة المائلة في الوسط-اليمين
+        ctx.save();
+        const hgX = w * 0.66 - camX * 0.36;
+        const hgY = h * 0.48;
+        ctx.translate(hgX, hgY);
+        ctx.rotate(-0.18);
+
+        // ظل وإطار حجري
+        ctx.fillStyle = '#3d1912';
+        ctx.strokeStyle = '#ffbe66';
+        ctx.lineWidth = 2.4 * s;
+        // الجزء العلوي
+        ctx.beginPath();
+        ctx.moveTo(-58 * s, -125 * s);
+        ctx.lineTo(58 * s, -125 * s);
+        ctx.lineTo(12 * s, 0);
+        ctx.lineTo(-12 * s, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // الجزء السفلي
+        ctx.beginPath();
+        ctx.moveTo(-12 * s, 0);
+        ctx.lineTo(12 * s, 0);
+        ctx.lineTo(58 * s, 125 * s);
+        ctx.lineTo(-58 * s, 125 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // زجاج ورمل متوهج داخله
+        ctx.fillStyle = 'rgba(255, 208, 123, 0.36)';
+        ctx.beginPath();
+        ctx.moveTo(-42 * s, -110 * s);
+        ctx.lineTo(42 * s, -110 * s);
+        ctx.lineTo(7 * s, -4 * s);
+        ctx.lineTo(-7 * s, -4 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#ffd573';
+        ctx.beginPath();
+        ctx.moveTo(-36 * s, 112 * s);
+        ctx.lineTo(36 * s, 112 * s);
+        ctx.lineTo(4 * s, 36 * s);
+        ctx.lineTo(-4 * s, 36 * s);
+        ctx.closePath();
+        ctx.fill();
+
+        // سيل رمل ذهبي متساقط مستمر
+        ctx.strokeStyle = '#ffe9a8';
+        ctx.lineWidth = 3 * s;
+        ctx.beginPath();
+        ctx.moveTo(0, -4 * s);
+        ctx.lineTo(0, 112 * s);
+        ctx.stroke();
+
+        // قبعتان حجريتان ضخمتان
+        ctx.fillStyle = '#2d130f';
+        ctx.fillRect(-70 * s, -142 * s, 140 * s, 20 * s);
+        ctx.fillRect(-70 * s, 122 * s, 140 * s, 20 * s);
+        ctx.restore();
+
+        // مسلّتان برونزيتان مع نقوش فيروزية متوهجة
+        const drawObelisk = (ox, ow, oh) => {
+          const x = ox - camX * 0.56;
+          const base = h * 0.77;
+          ctx.fillStyle = '#2d130f';
+          ctx.beginPath();
+          ctx.moveTo(x - ow * 0.5, base);
+          ctx.lineTo(x - ow * 0.34, base - oh);
+          ctx.lineTo(x, base - oh - ow * 0.7);
+          ctx.lineTo(x + ow * 0.34, base - oh);
+          ctx.lineTo(x + ow * 0.5, base);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 208, 123, 0.5)';
+          ctx.lineWidth = 1.6 * s;
+          ctx.stroke();
+
+          // رونز فيروزية تنبض
+          const pulse = 0.65 + Math.sin(t * 2.8 + ox * 0.02) * 0.35;
+          ctx.fillStyle = `rgba(46, 230, 214, ${pulse})`;
+          for (let g = 1; g <= 4; g++) {
+            const gy = base - (oh * 0.18 * g);
+            ctx.fillRect(x - ow * 0.14, gy, ow * 0.28, 3.5 * s);
+          }
+        };
+        drawObelisk(w * 0.16, 36 * s, 148 * s);
+        drawObelisk(w * 0.44, 28 * s, 108 * s);
+
+        // رايات قافلة ترفرف بالرياح
+        const drawBanner = (bx, bh) => {
+          const x = bx - camX * 0.64;
+          const by = h * 0.76;
+          ctx.strokeStyle = '#1f0d0a';
+          ctx.lineWidth = 4 * s;
+          ctx.beginPath();
+          ctx.moveTo(x, by);
+          ctx.lineTo(x, by - bh);
+          ctx.stroke();
+          ctx.fillStyle = '#2ee6d6';
+          ctx.beginPath();
+          ctx.moveTo(x, by - bh + 4 * s);
+          const wave = Math.sin(t * 6.5 + bx) * 8 * s;
+          ctx.quadraticCurveTo(x - 24 * s, by - bh + 12 * s + wave, x - 48 * s, by - bh + 18 * s - wave);
+          ctx.lineTo(x - 38 * s, by - bh + 32 * s - wave * 0.6);
+          ctx.lineTo(x, by - bh + 30 * s);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawBanner(w * 0.26, 92 * s);
+        drawBanner(w * 0.86, 104 * s);
+
+        // أرضية الجرف الرملي الأمامية
+        const groundY = h * 0.77;
+        const gGrad = ctx.createLinearGradient(0, groundY, 0, h);
+        gGrad.addColorStop(0, '#592014');
+        gGrad.addColorStop(0.28, '#2b0f0a');
+        gGrad.addColorStop(1, '#120604');
+        ctx.fillStyle = gGrad;
+        ctx.fillRect(-40, groundY, w + 80, h - groundY + 12);
+        ctx.strokeStyle = '#ffbe66';
+        ctx.lineWidth = 2.4 * s;
+        ctx.beginPath();
+        ctx.moveTo(-20, groundY);
+        ctx.lineTo(w + 20, groundY);
+        ctx.stroke();
+
+        Deco(ctx, 'desert', w, h, t, s, groundY);
+        // البطل بلمعة ذهبية وفيروزية
+        drawHero(ctx, w * 0.34 - camX * 0.78, groundY, s * 1.02, t, '#2ee6d6', '#ffd07b', '#fff0c4');
+
+        // ذرات غبار ورمال ذهبية عابرة
+        drawMotes(ctx, w, h, t, 32, 'rgba(255, 224, 150, 0.56)', s, 2.2);
+        drawVignette(ctx, w, h, 0.42);
+      }
+
+      // ================= 9. مرصد الشفق والزجاج المتجمّد (Arctic Indigo / Aurora / Crystal) =================
+      function drawAurora(ctx, w, h, t, camX) {
+        const s = Math.min(w / 960, h / 480);
+
+        // سماء قطبية ليلية عميقة
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#070b1a');
+        sky.addColorStop(0.45, '#122645');
+        sky.addColorStop(0.8, '#224b75');
+        sky.addColorStop(1, '#0b1829');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // نجوم باردة متلألئة
+        ctx.save();
+        for (let i = 0; i < 42; i++) {
+          const sx = (hash(i * 17.3) * w - camX * 0.04 + w) % w;
+          const sy = hash(i * 23.1) * h * 0.52;
+          const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 2.2 + i * 1.7));
+          ctx.fillStyle = `rgba(224, 247, 255, ${tw})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, (1 + hash(i * 3.9) * 1.4) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // ستائر الشفق القطبي المتماوجة (Aurora Borealis)
+        ctx.save();
+        const drawCurtain = (yBase, colorTop, colorBot, phase, amp) => {
+          const grad = ctx.createLinearGradient(0, yBase - 110 * s, 0, yBase + 60 * s);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(0.35, colorTop);
+          grad.addColorStop(0.8, colorBot);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-40, yBase - 110 * s);
+          for (let x = -40; x <= w + 60; x += 26) {
+            const wave = Math.sin(x * 0.008 + t * 0.8 + phase) * amp + Math.cos(x * 0.017 - t * 0.55) * amp * 0.4;
+            ctx.lineTo(x, yBase + wave);
+          }
+          ctx.lineTo(w + 60, yBase - 130 * s);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawCurtain(h * 0.28, 'rgba(74, 222, 128, 0.34)', 'rgba(56, 189, 248, 0.14)', 0, 26 * s);
+        drawCurtain(h * 0.21, 'rgba(232, 121, 249, 0.26)', 'rgba(74, 222, 128, 0.12)', 2.1, 20 * s);
+        ctx.restore();
+
+        // قمم جليدية مسنّنة بعيدة
+        const drawPeaks = (yBase, peaks, shift, fill, rim) => {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(-40, h);
+          for (let i = 0; i < peaks.length; i++) {
+            const px = peaks[i][0] * w - shift;
+            const py = yBase - peaks[i][1] * s;
+            ctx.lineTo(px, py);
+          }
+          ctx.lineTo(w + 60, h);
+          ctx.closePath();
+          ctx.fill();
+          if (rim) {
+            ctx.strokeStyle = rim;
+            ctx.lineWidth = 1.6 * s;
+            ctx.stroke();
+          }
+        };
+        drawPeaks(h * 0.72, [[-0.08,40],[0.12,165],[0.28,70],[0.48,195],[0.64,90],[0.82,175],[1.08,60]], camX * 0.14, '#132a47', 'rgba(150, 225, 255, 0.28)');
+
+        Deco(ctx, 'auroraBack', w, h, t, s);
+        // أعمدة بلورات جليدية شفافة تعكس الشفق
+        const drawCrystal = (cx, base, cw, ch, tilt, tint) => {
+          ctx.save();
+          ctx.translate(cx - camX * 0.45, base);
+          ctx.rotate(tilt);
+          const cg = ctx.createLinearGradient(-cw, -ch, cw, 0);
+          cg.addColorStop(0, tint);
+          cg.addColorStop(0.5, 'rgba(224, 247, 255, 0.72)');
+          cg.addColorStop(1, 'rgba(31, 59, 100, 0.78)');
+          ctx.fillStyle = cg;
+          ctx.beginPath();
+          ctx.moveTo(-cw * 0.5, 0);
+          ctx.lineTo(-cw * 0.42, -ch * 0.78);
+          ctx.lineTo(0, -ch);
+          ctx.lineTo(cw * 0.46, -ch * 0.74);
+          ctx.lineTo(cw * 0.5, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(224, 247, 255, 0.8)';
+          ctx.lineWidth = 1.4 * s;
+          ctx.stroke();
+          ctx.restore();
+        };
+        drawCrystal(w * 0.15, h * 0.8, 36 * s, 140 * s, -0.14, 'rgba(74, 222, 128, 0.52)');
+        drawCrystal(w * 0.21, h * 0.82, 24 * s, 88 * s, 0.22, 'rgba(232, 121, 249, 0.46)');
+        drawCrystal(w * 0.82, h * 0.8, 44 * s, 165 * s, 0.12, 'rgba(94, 168, 230, 0.62)');
+        drawCrystal(w * 0.75, h * 0.82, 26 * s, 95 * s, -0.2, 'rgba(74, 222, 128, 0.5)');
+
+        // نُذُف جليدية متدلية من الأعلى
+        ctx.save();
+        ctx.fillStyle = 'rgba(200, 240, 255, 0.75)';
+        for (let i = 0; i < 14; i++) {
+          const ix = (i / 13) * w - camX * 0.25;
+          const iw = (10 + hash(i * 9) * 14) * s;
+          const ih = (22 + hash(i * 15) * 48) * s;
+          ctx.beginPath();
+          ctx.moveTo(ix - iw * 0.5, 0);
+          ctx.lineTo(ix, ih);
+          ctx.lineTo(ix + iw * 0.5, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // جسر جليدي مقوّس فوق الهاوية
+        const bridgeY = h * 0.75;
+        ctx.save();
+        const bGrad = ctx.createLinearGradient(0, bridgeY - 8 * s, 0, bridgeY + 40 * s);
+        bGrad.addColorStop(0, '#c8f1ff');
+        bGrad.addColorStop(0.32, '#4f9ed8');
+        bGrad.addColorStop(1, '#102642');
+        ctx.fillStyle = bGrad;
+        ctx.beginPath();
+        ctx.moveTo(-40, bridgeY + 6 * s);
+        ctx.quadraticCurveTo(w * 0.5, bridgeY - 12 * s, w + 40, bridgeY + 6 * s);
+        ctx.lineTo(w + 40, h);
+        ctx.lineTo(-40, h);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.4 * s;
+        ctx.beginPath();
+        ctx.moveTo(-40, bridgeY + 6 * s);
+        ctx.quadraticCurveTo(w * 0.5, bridgeY - 12 * s, w + 40, bridgeY + 6 * s);
+        ctx.stroke();
+        ctx.restore();
+
+        Deco(ctx, 'aurora', w, h, t, s, bridgeY);
+        // البطل بوهج الشفق
+        drawHero(ctx, w * 0.48 - camX * 0.75, bridgeY - 3 * s, s * 1.02, t, '#4ade80', '#e879f9', '#e0f7ff');
+
+        // ثلوج متساقطة هادئة
+        ctx.save();
+        ctx.fillStyle = 'rgba(240, 250, 255, 0.8)';
+        for (let i = 0; i < 36; i++) {
+          const fx = (hash(i * 19.1) * w + Math.sin(t * 0.9 + i) * 18 * s - t * 14) % w;
+          const fy = (hash(i * 27.3) * h + t * (22 + hash(i * 3) * 26)) % h;
+          ctx.beginPath();
+          ctx.arc((fx + w) % w, fy, (1.4 + hash(i * 5) * 2.2) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        drawVignette(ctx, w, h, 0.42);
+      }
+
+      // ================= 10. مسبك البركان والمداد المنصهر (Obsidian / Molten Magma / Iron) =================
+      function drawFoundry(ctx, w, h, t, camX) {
+        const s = Math.min(w / 960, h / 480);
+
+        // خلفية بركانية دخانية
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#120a0a');
+        bg.addColorStop(0.42, '#2d120e');
+        bg.addColorStop(0.78, '#7a2212');
+        bg.addColorStop(1, '#ff5a1f');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // وهج الحمم السفلي النابض
+        const pulse = 0.85 + Math.sin(t * 3.1) * 0.15;
+        const glow = ctx.createRadialGradient(w * 0.5, h * 0.96, 20 * s, w * 0.5, h * 0.85, w * 0.65);
+        glow.addColorStop(0, `rgba(255, 194, 71, ${0.58 * pulse})`);
+        glow.addColorStop(0.4, `rgba(255, 90, 31, ${0.32 * pulse})`);
+        glow.addColorStop(1, 'rgba(140, 38, 20, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+
+        // أقواس حديدية وبازلتية ضخمة في العمق
+        ctx.save();
+        ctx.fillStyle = '#1b0f0e';
+        for (let i = 0; i < 4; i++) {
+          const px = w * (0.12 + i * 0.26) - camX * 0.22;
+          ctx.fillRect(px - 26 * s, 0, 52 * s, h * 0.82);
+          ctx.strokeStyle = 'rgba(255, 120, 45, 0.26)';
+          ctx.lineWidth = 2 * s;
+          ctx.strokeRect(px - 26 * s, 0, 52 * s, h * 0.82);
+        }
+        ctx.restore();
+
+        Deco(ctx, 'foundryBack', w, h, t, s);
+        // سلاسل حديدية ثقيلة تتأرجح
+        ctx.save();
+        for (let i = 0; i < 3; i++) {
+          const cx = w * (0.24 + i * 0.26) - camX * 0.36;
+          const sway = Math.sin(t * 1.3 + i * 1.9) * 14 * s;
+          ctx.strokeStyle = '#241c1e';
+          ctx.lineWidth = 8 * s;
+          ctx.setLineDash([12 * s, 6 * s]);
+          ctx.beginPath();
+          ctx.moveTo(cx, -10);
+          ctx.quadraticCurveTo(cx + sway * 0.5, h * 0.24, cx + sway, h * 0.48);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // بوتقة صهر معلّقة تسكب مداداً نارياً متوهجاً
+        ctx.save();
+        const crX = w * 0.68 - camX * 0.44;
+        const crY = h * 0.34 + Math.sin(t * 1.4) * 5 * s;
+        // عمود الحبر/الحمم المسكوب
+        const pour = ctx.createLinearGradient(crX, crY, crX, h * 0.88);
+        pour.addColorStop(0, '#fff2b2');
+        pour.addColorStop(0.5, '#ff9824');
+        pour.addColorStop(1, '#ff4d1a');
+        ctx.fillStyle = pour;
+        const pw = (13 + Math.sin(t * 9) * 2.5) * s;
+        ctx.fillRect(crX - pw * 0.5, crY + 20 * s, pw, h * 0.62);
+
+        // جسم البوتقة
+        ctx.fillStyle = '#211819';
+        ctx.strokeStyle = '#ff9824';
+        ctx.lineWidth = 2.2 * s;
+        ctx.beginPath();
+        ctx.moveTo(crX - 42 * s, crY - 22 * s);
+        ctx.lineTo(crX + 42 * s, crY - 22 * s);
+        ctx.lineTo(crX + 28 * s, crY + 26 * s);
+        ctx.lineTo(crX - 28 * s, crY + 26 * s);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // نهر الحمم السفلي
+        const lavaY = h * 0.84;
+        const lavaGrad = ctx.createLinearGradient(0, lavaY, 0, h);
+        lavaGrad.addColorStop(0, '#ffc247');
+        lavaGrad.addColorStop(0.45, '#ff5a1f');
+        lavaGrad.addColorStop(1, '#9c1d0d');
+        ctx.fillStyle = lavaGrad;
+        ctx.fillRect(-40, lavaY, w + 80, h - lavaY + 10);
+
+        // منصة سندان أوبسيديان وسطى
+        const platY = h * 0.72;
+        const pLeft = w * 0.14 - camX * 0.72;
+        const pW = w * 0.48;
+        ctx.fillStyle = '#181112';
+        ctx.beginPath();
+        ctx.moveTo(pLeft, platY);
+        ctx.lineTo(pLeft + pW, platY);
+        ctx.lineTo(pLeft + pW - 24 * s, platY + 34 * s);
+        ctx.lineTo(pLeft + 24 * s, platY + 34 * s);
+        ctx.closePath();
+        ctx.fill();
+        // حافة متوهجة سفلية ومنصة علوية محددة
+        ctx.strokeStyle = '#ff8c2b';
+        ctx.lineWidth = 2.4 * s;
+        ctx.beginPath();
+        ctx.moveTo(pLeft, platY);
+        ctx.lineTo(pLeft + pW, platY);
+        ctx.stroke();
+
+        // سندان برونزي على يمين المنصة
+        const anX = pLeft + pW * 0.72;
+        ctx.fillStyle = '#2d2424';
+        ctx.fillRect(anX - 18 * s, platY - 22 * s, 36 * s, 22 * s);
+        ctx.fillRect(anX - 28 * s, platY - 30 * s, 56 * s, 10 * s);
+        ctx.strokeStyle = '#ffc247';
+        ctx.lineWidth = 1.6 * s;
+        ctx.beginPath();
+        ctx.moveTo(anX - 28 * s, platY - 30 * s);
+        ctx.lineTo(anX + 28 * s, platY - 30 * s);
+        ctx.stroke();
+
+        Deco(ctx, 'foundry', w, h, t, s, platY, pLeft, pW);
+        // البطل بلمعة نارية ذهبية
+        drawHero(ctx, pLeft + pW * 0.36, platY, s * 1.02, t, '#ffc247', '#ff5a1f', '#ffe3a3');
+
+        // شرار وجمر متصاعد
+        ctx.save();
+        for (let i = 0; i < 34; i++) {
+          const ex = (hash(i * 11.9) * w + Math.sin(t * 2.3 + i) * 20 * s - camX * 0.8 + w) % w;
+          const ey = h - ((t * (38 + hash(i * 7) * 52) + hash(i * 17) * h) % h);
+          const er = (1.6 + hash(i * 5) * 2.8) * s;
+          ctx.fillStyle = i % 2 === 0 ? '#ffc247' : '#ff5a1f';
+          ctx.beginPath();
+          ctx.arc(ex, ey, er, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        drawVignette(ctx, w, h, 0.48);
+      }
+
+      const DRAWERS = { library: drawLibrary, forest: drawForest, ruins: drawRuins, boss: drawBoss, courtyard: drawCourtyard, bridge: drawBridge, coral: drawCoral, desert: drawDesert, aurora: drawAurora, foundry: drawFoundry };
+      const mainCanvas = document.getElementById('mainCanvas');
+      const mainCtx = mainCanvas.getContext('2d');
+      const gridCanvases = {
+        library: document.getElementById('cvLibrary'),
+        forest: document.getElementById('cvForest'),
+        ruins: document.getElementById('cvRuins'),
+        boss: document.getElementById('cvBoss'),
+        courtyard: document.getElementById('cvCourtyard'),
+        bridge: document.getElementById('cvBridge'),
+        coral: document.getElementById('cvCoral'),
+        desert: document.getElementById('cvDesert'),
+        aurora: document.getElementById('cvAurora'),
+        foundry: document.getElementById('cvFoundry')
+      };
+
+      const singleView = document.getElementById('singleView');
+      const gridView = document.getElementById('gridView');
+      const metaTitle = document.getElementById('metaTitle');
+      const metaDesc = document.getElementById('metaDesc');
+      const metaSwatches = document.getElementById('metaSwatches');
+
+      function updateMeta(key) {
+        const m = META[key];
+        if (!m) return;
+        metaTitle.textContent = m.title;
+        metaDesc.textContent = m.desc;
+        metaSwatches.innerHTML = '';
+        m.swatches.forEach((hex) => {
+          const el = document.createElement('span');
+          el.className = 'swatch';
+          el.style.background = hex;
+          el.title = hex;
+          metaSwatches.appendChild(el);
+        });
+      }
+
+      function sizeCanvas(cv, fbW, fbH) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const r = cv.getBoundingClientRect();
+        const w = r.width > 50 ? Math.round(r.width) : fbW;
+        const h = r.height > 50 ? Math.round(r.height) : fbH;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+        }
+        return { w, h, dpr };
+      }
+
+      function drawZone(cv, ctx, key, fbW, fbH) {
+        const dim = sizeCanvas(cv, fbW, fbH);
+        const camX = panOn ? Math.sin(simTime * 0.55) * 24 : 0;
+        ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+        DRAWERS[key](ctx, dim.w, dim.h, simTime, camX);
+        ZoneFX(ctx, key, dim.w, dim.h, simTime, camX);
+
+        if (slowMo) {
+          ctx.save();
+          const vig = ctx.createRadialGradient(dim.w * 0.5, dim.h * 0.5, dim.h * 0.25, dim.w * 0.5, dim.h * 0.5, dim.w * 0.72);
+          vig.addColorStop(0, 'rgba(0,0,0,0)');
+          vig.addColorStop(1, 'rgba(20,16,12,0.38)');
+          ctx.fillStyle = vig;
+          ctx.fillRect(0, 0, dim.w, dim.h);
+          ctx.restore();
+        }
+      }
+
+      function renderAll() {
+        if (activeView === 'grid') {
+          Object.keys(gridCanvases).forEach((k) => {
+            const cv = gridCanvases[k];
+            drawZone(cv, cv.getContext('2d'), k, 560, 265);
+          });
+        } else {
+          drawZone(mainCanvas, mainCtx, activeView, 1020, 490);
+        }
+      }
+
+      function setView(view) {
+        activeView = view;
+        document.querySelectorAll('#tabs button').forEach((b) => {
+          b.classList.toggle('active', b.dataset.view === view);
+        });
+        if (view === 'grid') {
+          singleView.style.display = 'none';
+          gridView.style.display = 'grid';
+        } else {
+          singleView.style.display = 'block';
+          gridView.style.display = 'none';
+          updateMeta(view);
+        }
+        renderAll();
+      }
+
+      document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+      document.querySelectorAll('.grid-card').forEach((c) => c.addEventListener('click', () => setView(c.dataset.pick)));
+
+      const btnPan = document.getElementById('btnPan');
+      btnPan.addEventListener('click', () => { panOn = !panOn; btnPan.classList.toggle('active', panOn); });
+
+      const btnSlow = document.getElementById('btnSlow');
+      btnSlow.addEventListener('click', () => { slowMo = !slowMo; btnSlow.classList.toggle('active', slowMo); });
+
+      const btnPause = document.getElementById('btnPause');
+      btnPause.addEventListener('click', () => {
+        paused = !paused;
+        btnPause.classList.toggle('active', paused);
+        btnPause.textContent = paused ? 'استئناف' : 'إيقاف مؤقت';
+      });
+
+      function loop(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        const mul = paused ? 0 : (slowMo ? 0.25 : 1);
+        simTime += dt * mul;
+        renderAll();
+        requestAnimationFrame(loop);
+      }
+
+      updateMeta('library');
+      renderAll();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

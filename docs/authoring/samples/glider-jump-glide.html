@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>وادي الحبر — المظلة الشراعية والانزلاق الهوائي</title>
+  <style>
+    :root {
+      --bg: #120f0d;
+      --surface: #1e1815;
+      --border: #3d332c;
+      --text: #f5ecdc;
+      --muted: #bcae98;
+      --accent: #f59e0b;
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px 14px 32px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .wrap { max-width: 1080px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 { margin: 0; font-size: 1.32rem; font-weight: 700; }
+    .subtitle { font-size: 0.86rem; color: var(--muted); }
+
+    .beats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover { background: #2e2620; border-color: #6b5848; }
+    button.active { background: var(--accent); color: #140f0c; border-color: var(--accent); }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.58);
+    }
+
+    canvas { display: block; width: 100%; height: 470px; }
+    @media (max-width: 720px) { canvas { height: 340px; } }
+
+    .controls {
+      padding: 12px 15px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+
+    .ctrl-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .scrubber-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+    .phase-bar {
+      padding: 10px 15px 13px;
+      border-top: 1px solid var(--border);
+      background: #171210;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
+    }
+
+    .phase-label { color: var(--accent); font-weight: 700; }
+    .phase-meta { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>المظلة الشراعية — قفزة وإمساك وانزلاق هوائي</h1>
+        <div class="subtitle">نسخة مستقلة مطابقة لأسلوب السيف والقوس · من حافة الجرف إلى الهبوط · تأثيرات حبر ياباني (Sumi-e)</div>
+      </div>
+    </header>
+
+    <div class="beats" id="beatBtns">
+      <button type="button" data-u="0.04">1. STANCE</button>
+      <button type="button" data-u="0.18">2. JUMP</button>
+      <button type="button" data-u="0.31">3. DEPLOY</button>
+      <button type="button" data-u="0.50">4. GLIDE</button>
+      <button type="button" data-u="0.70">5. DIVE &amp; FLARE</button>
+      <button type="button" data-u="0.86">6. LAND</button>
+      <button type="button" data-u="0.96">7. RECOVERY</button>
+    </div>
+
+    <div class="stage-card">
+      <canvas id="cv" width="1020" height="470"></canvas>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <button type="button" id="btnPlay" class="active">إيقاف مؤقت</button>
+          <button type="button" id="btnSlow">بطيء (0.25×)</button>
+          <button type="button" id="btnOnion" class="active">أطياف الحركة</button>
+        </div>
+        <div class="scrubber-wrap">
+          <span style="color:var(--muted);">الإطار:</span>
+          <input type="range" id="scrubber" min="0" max="1000" value="0" />
+          <span id="timeTxt" style="font-variant-numeric:tabular-nums;min-width:48px;text-align:left;color:var(--muted);">0.00s</span>
+        </div>
+      </div>
+
+      <div class="phase-bar">
+        <div class="phase-label" id="phaseTxt">وضعية الاستعداد على حافة الجرف</div>
+        <div class="phase-meta">المدة الكاملة: 5.6 ثانية · انقر أي زر أعلاه للقفز مباشرة للمرحلة</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+window.Motion = (() => {
+  const M = { smooth: true, cine: true };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // [الأجزاء، تأخير الجزء، نعومة الانتقال] : الورك يقود ثم الجذع ثم الرأس (overlapping action)
+  const GROUPS = [['position hip feet scale bodyRot', 0, .03], ['torso shoulders', .022, .045],
+    ['head', .06, .065], ['hands arms sword', .008, .022], ['glider', .03, .08]];
+  const ANG = /^(angle|bodyRot|frontAngle|rearAngle|handAng|aimAngle)$/, W = [1, 4, 6, 4, 1];
+  function mix(ref, list, key) {
+    if (typeof ref === 'number') {
+      let s = 0;
+      list.forEach((v, i) => s += W[i] * (ANG.test(key) ? wrap(v - ref) : v - ref));
+      return ref + s / 16;
+    }
+    if (ref && typeof ref === 'object') for (const k in ref)
+      if (k !== 'kneeOverride' && list.every(v => v && typeof v[k] === typeof ref[k])) ref[k] = mix(ref[k], list.map(v => v[k]), k);
+    return ref;
+  }
+  M.pose = (key, lt, w, h, D, ik) => {
+    const frame = key(lt, w, h);
+    if (!M.smooth) return frame;
+    const cache = {}, at = t => { t = clamp(t, 0, D - .001); return cache[t.toFixed(3)] || (cache[t.toFixed(3)] = key(t, w, h).pose); };
+    const p = frame.pose;
+    const knee = (q, side, dx) => q.feet[side].kneeOverride || (r => ({ x: r.jx, y: r.jy }))(ik(q.hip.shiftX + dx, q.hip.y, q.feet[side].x, q.feet[side].y, 19, 19, -1));
+    for (const [names, lag, soft] of GROUPS) {
+      const taps = [-1, -.5, 0, .5, 1].map(k => at(lt - lag + k * soft));
+      for (const n of names.split(' ')) if (n in p) p[n] = mix(p[n], taps.map(q => q[n]), n);
+      if (names.includes('feet')) for (const [side, dx] of [['left', -2], ['right', 2]])
+        if (taps.some(q => q.feet[side].kneeOverride)) {
+          const ks = taps.map(q => knee(q, side, dx));
+          p.feet[side].kneeOverride = mix({ ...ks[2] }, ks, 'knee');
+        }
+    }
+    // تمدد مع السرعة وانضغاط مرتد عند الهبوط (squash & stretch)
+    const vy = t => (at(t).position.y - at(t - .03).position.y) / .03;
+    let s = clamp(Math.abs(vy(lt)) / 2800, 0, .13);
+    for (let u = .03; u < .36; u += .03) {
+      const fall = vy(lt - u);
+      if (fall > 260 && Math.abs(vy(lt - u + .03)) < 90) { s -= Math.min(.2, fall / 1500) * Math.exp(-u * 8) * Math.cos((u - .03) * 17); break; }
+    }
+    p.scale.y *= 1 + s; p.scale.x *= 1 - s * .7;
+    // سحب الرأس خلف الجذع + تنفّس أثناء الثبات
+    p.head.tilt += clamp((at(lt - .11).torso.lean - at(lt).torso.lean) * .45, -.22, .22);
+    if (Math.abs(at(lt).position.x - at(lt - .08).position.x) < 1.5) {
+      const b = Math.sin(lt * 3.3);
+      p.hip.y += b * .7; p.shoulders.liftY = (p.shoulders.liftY || 0) + b * .6;
+    }
+    return frame;
+  };
+  // كاميرا تتبع البطل بنعومة وتستبق حركته
+  M.camera = (key, lt, w, h, D, z) => {
+    if (!M.cine) return { x: w / 2, y: h / 2, z };
+    let x = 0, y = 0;
+    const offs = [-.45, -.3, -.15, 0, .12, .24];
+    for (const o of offs) { const p = key(clamp(lt + o, 0, D - .001), w, h).pose; x += p.position.x; y += p.position.y; }
+    const n = offs.length, Z = z * 1.14, mx = w / 2 * (1 - 1 / Z), my = h / 2 * (1 - 1 / Z);
+    return { z: Z, x: w / 2 + clamp((x / n - w / 2) * .5, -mx, mx), y: h / 2 + clamp((y / n - h * .72) * .5 + my * .6, -my, my) };
+  };
+  M.bars = (c, w, h) => { if (M.cine) { c.fillStyle = '#070505'; c.fillRect(0, 0, w, h * .035); c.fillRect(0, h * .965, w, h * .035 + 1); } };
+  M.buttons = after => {
+    for (const [label, k] of [['الكاميرا السينمائية', 'cine'], ['تحسين الحركة', 'smooth']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = 'active';
+      b.onclick = () => b.classList.toggle('active', M[k] = !M[k]); after.after(b);
+    }
+  };
+  return M;
+})();
+</script>
+  <script>
+window.InkFX = (() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const F = { on: true }, pats = new WeakMap();
+  let prev = 0, t0 = -1e9, power = 0, hold = 0, px = 0, py = 0, audio = null;
+  const rnd = n => { const s = Math.sin(n * 91.7 + 13.1) * 43758.5; return s - Math.floor(s); };
+  const age = () => (performance.now() - t0) / 1000;
+  const noise = document.createElement('canvas'); noise.width = noise.height = 160;
+  const nx = noise.getContext('2d');
+  for (let i = 0; i < 2600; i++) {
+    nx.fillStyle = `rgba(40,28,18,${rnd(i) * .22})`;
+    nx.fillRect(rnd(i + 1) * 160, rnd(i + 2) * 160, i % 40 ? 1.2 : 7, 1);
+  }
+  function thud(p) {
+    if (!audio) return;
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + .18);
+    g.gain.setValueAtTime(.45 * p, t); g.gain.exponentialRampToValueAtTime(.001, t + .22);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .23);
+    const b = audio.createBuffer(1, audio.sampleRate * .09, audio.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const s = audio.createBufferSource(), v = audio.createGain();
+    s.buffer = b; v.gain.value = .3 * p; s.connect(v).connect(audio.destination); s.start(t);
+  }
+  // يلتقط لحظة الاصطدام (ارتفاع مفاجئ في القيمة)
+  F.sense = (v, x, y, live) => {
+    if (live && F.on && v - prev > .3) {
+      power = Math.min(1, v); t0 = performance.now(); px = x; py = y;
+      hold = t0 + (calm ? 0 : 55 + 65 * power); thud(power);
+    }
+    prev = v;
+  };
+  F.at = (x, y) => { px = x; py = y; };
+  F.frozen = () => F.on && performance.now() < hold;
+  F.punch = () => F.on && !calm ? 1 + .06 * power * Math.exp(-age() * 10) : 1;
+  F.impact = (c, w, h) => {
+    const a = age(); if (!F.on || a > .45) return;
+    c.save(); c.translate(px, py);
+    if (a < .05 && !calm) { c.fillStyle = `rgba(255,246,224,${.55 * power})`; c.fillRect(-px, -py, w, h); }
+    c.strokeStyle = `rgba(14,10,8,${(1 - a / .45) * .8})`;
+    c.lineWidth = 7 * (1 - a / .45); c.beginPath(); c.arc(0, 0, 14 + Math.sqrt(a) * 110 * power, 0, 7); c.stroke();
+    c.fillStyle = '#0c0a09';
+    for (let i = 0; i < 18; i++) {
+      const r = rnd(i + 5) * 6.28, q = 45 + rnd(i) * 45 + a * 320, len = (60 + rnd(i + 9) * 90) * Math.max(0, 1 - a / .25);
+      if (!len) break;
+      c.save(); c.rotate(r); c.beginPath(); c.moveTo(q, 0); c.lineTo(q + len, -3); c.lineTo(q + len, 3); c.fill(); c.restore();
+    }
+    c.restore();
+  };
+  const KIND = { motes: ['#fff1c9', -8, 12], leaves: ['#1d2b22', 22, -26], fireflies: ['#d9ff8a', -6, 6],
+    embers: ['#ff9a3c', -34, 10], pages: ['#f6ead0', 14, -18], bubbles: ['#bff4ff', -28, 3], sand: ['#f3d59a', 8, -90], snow: ['#e8fbff', 20, -8] };
+  F.atmos = (c, w, h, t, kind = 'motes', grass = false) => {
+    if (!F.on) return;
+    const [col, vy, vx] = KIND[kind] || KIND.motes, wrap = (v, m) => ((v % m) + m) % m;
+    c.save();
+    // أشعة ضوء
+    c.globalCompositeOperation = 'soft-light'; c.fillStyle = '#ffe9b8';
+    for (let i = 0; i < 3; i++) {
+      const x = w * (.3 + i * .24) + Math.sin(t * .4 + i * 2) * 22;
+      c.globalAlpha = .3 + .12 * Math.sin(t * .9 + i);
+      c.beginPath(); c.moveTo(x, -10); c.lineTo(x + 45 + i * 14, -10); c.lineTo(x - w * .14, h); c.lineTo(x - w * .28, h); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = col;
+    for (let i = 0; i < 46; i++) {
+      const z = .35 + rnd(i) * .95, x = wrap(rnd(i + 50) * w + t * vx * z + Math.sin(t + i) * 9, w), y = wrap(rnd(i + 90) * h + t * vy * z, h);
+      const flat = kind === 'leaves' || kind === 'pages';
+      c.globalAlpha = (.25 + .5 * rnd(i + 7)) * (kind === 'fireflies' ? .5 + .5 * Math.sin(t * 3 + i) : 1);
+      c.shadowColor = col; c.shadowBlur = kind === 'embers' || kind === 'fireflies' ? 9 : 0;
+      c.beginPath(); c.ellipse(x, y, z * (flat ? 4.5 : 2), z * (flat ? 1.8 : 2), flat ? t * 1.6 + i : 0, 0, 7); c.fill();
+    }
+    c.shadowBlur = 0; c.globalAlpha = 1;
+    if (grass) {
+      c.fillStyle = '#0c0a09';
+      for (let i = 0; i < 70; i++) {
+        const x = i / 69 * w, edge = Math.abs(i / 69 - .5) * 2, tall = 8 + rnd(i) * 14 + edge ** 4 * 58;
+        const sway = Math.sin(t * 1.7 + i * .35) * tall * .18;
+        c.beginPath(); c.moveTo(x - 4, h); c.quadraticCurveTo(x, h - tall * .6, x + sway, h - tall); c.quadraticCurveTo(x + 3, h - tall * .5, x + 5, h); c.fill();
+      }
+    }
+    // تدرّج لوني سينمائي وتعتيم الأطراف وملمس الورق
+    const v = c.createRadialGradient(w / 2, h * .46, h * .3, w / 2, h / 2, w * .7);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(14,9,20,.3)');
+    c.fillStyle = v; c.fillRect(0, 0, w, h);
+    if (!pats.has(c)) pats.set(c, c.createPattern(noise, 'repeat'));
+    c.restore();
+  };
+  F.buttons = (after, sound) => {
+    const mk = (label, on, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+      b.classList.toggle('active', on); b.onclick = () => b.classList.toggle('active', fn()); after.after(b);
+    };
+    if (sound) mk('صوت الضربات', false, () => { if (audio) { audio.close(); audio = null; } else audio = new AudioContext(); return !!audio; });
+    mk('التأثيرات السينمائية', true, () => (F.on = !F.on));
+  };
+  return F;
+})();
+</script>
+  <script>
+    (function () {
+      const DURATION = 5.6;
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+      const btnPlay = document.getElementById('btnPlay');
+      const btnSlow = document.getElementById('btnSlow');
+      const btnOnion = document.getElementById('btnOnion');
+      const scrubber = document.getElementById('scrubber');
+      const timeTxt = document.getElementById('timeTxt');
+      const phaseTxt = document.getElementById('phaseTxt');
+
+      let playing = true;
+      let slowMo = false;
+      let onion = true;
+      let time = 0;
+      let lastTs = null;
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      const Easing = {
+        linear: (t) => clamp(t, 0, 1),
+        burst: (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4),
+        accel: (t) => Math.pow(clamp(t, 0, 1), 2.2),
+        decel: (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3),
+        smooth: (t) => {
+          const k = clamp(t, 0, 1);
+          return k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        },
+        followThrough: (t, overshoot) => {
+          const k = clamp(t, 0, 1);
+          const s = overshoot === undefined ? 1.25 : overshoot;
+          return 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
+        }
+      };
+
+      function tween(a, b, t, curve) {
+        return lerp(a, b, (curve || Easing.decel)(t));
+      }
+
+      function solveIK(sx, sy, tx, ty, l1, l2, bendDir) {
+        const dx = tx - sx, dy = ty - sy;
+        const d = Math.max(0.001, Math.min(l1 + l2 - 0.01, Math.hypot(dx, dy)));
+        const a = Math.atan2(dy, dx);
+        const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+        const ang = a + (bendDir || 1) * Math.acos(c);
+        return {
+          jx: sx + Math.cos(ang) * l1,
+          jy: sy + Math.sin(ang) * l1,
+          ex: sx + Math.cos(a) * d,
+          ey: sy + Math.sin(a) * d
+        };
+      }
+
+      function solveLimbWithOverride(sx, sy, tx, ty, l1, l2, bendDir, jointOverride) {
+        if (jointOverride) {
+          return { jx: jointOverride.x, jy: jointOverride.y, ex: tx, ey: ty };
+        }
+        return solveIK(sx, sy, tx, ty, l1, l2, bendDir);
+      }
+
+      function drawTaperedSeg(x1, y1, x2, y2, r1, r2, fill, rim) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.max(0.001, Math.hypot(dx, dy));
+        const nx = -dy / len, ny = dx / len;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
+        ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
+        ctx.arc(x2, y2, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx));
+        ctx.lineTo(x1 - nx * r1, y1 - ny * r1);
+        ctx.arc(x1, y1, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx));
+        ctx.closePath();
+        ctx.fill();
+        if (rim) {
+          ctx.strokeStyle = rim;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x1 + nx * r1, y1 + ny * r1);
+          ctx.lineTo(x2 + nx * r2, y2 + ny * r2);
+          ctx.stroke();
+        }
+      }
+
+      function inkHash(n) {
+        const s = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return s - Math.floor(s);
+      }
+
+      function drawInkSplatter(cx, cy, age, count, spread, seed, dirAngle, coneWidth) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        const fade = Math.pow(1 - age, 0.9);
+        const useCone = typeof dirAngle === 'number';
+        const cone = coneWidth || Math.PI * 0.9;
+        for (let i = 0; i < count; i++) {
+          const h1 = inkHash(seed + i * 3.17);
+          const h2 = inkHash(seed + i * 7.31 + 11.4);
+          const h3 = inkHash(seed + i * 13.7 + 5.2);
+          const ang = useCone ? dirAngle + (h1 - 0.5) * cone : h1 * Math.PI * 2;
+          const spd = 0.45 + h2 * 0.85;
+          const dist = spread * spd * (0.14 + Math.pow(age, 0.65) * 0.92);
+          const grav = age * age * 36 * (0.55 + h3 * 0.7);
+          const px = cx + Math.cos(ang) * dist;
+          const py = cy + Math.sin(ang) * dist + grav;
+          const r = (0.95 + h3 * 2.4) * (1 - age * 0.42);
+          ctx.globalAlpha = fade * (0.58 + h2 * 0.36);
+          ctx.fillStyle = h1 > 0.25 ? '#0c0a09' : '#241e1a';
+          ctx.beginPath();
+          ctx.ellipse(px, py, Math.max(0.7, r * (1.35 + spd * 0.65)), Math.max(0.55, r * 0.62), ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawDust(x, y, age, dir, col) {
+        if (age <= 0 || age >= 1) return;
+        ctx.save();
+        ctx.globalAlpha = (1 - age) * 0.58;
+        ctx.fillStyle = col || '#14100e';
+        for (let i = 0; i < 5; i++) {
+          const sx = x + (i - 2) * 9 + dir * age * 30;
+          const sy = y - age * (10 + i * 4) - 2.5;
+          const r = (3.4 + i * 1.2) * (1 - age * 0.38);
+          ctx.beginPath(); ctx.ellipse(sx, sy, Math.max(0.8, r * 1.35), Math.max(0.6, r * 0.68), 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        drawInkSplatter(x, y - 5, age, 8, 56, 41 + dir * 13, dir >= 0 ? -0.45 : Math.PI + 0.45, 1.25);
+      }
+
+      function drawCalligraphyLine(x1, y1, x2, y2, maxThick, alpha) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 4) return;
+        const nx = -dy / len, ny = dx / len;
+        const steps = 14;
+        ctx.save();
+        ctx.fillStyle = '#0c0a09';
+        ctx.globalAlpha = alpha === undefined ? 0.85 : alpha;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78);
+          const px = x1 + dx * t + nx * w * 0.5;
+          const py = y1 + dy * t + ny * w * 0.5;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78);
+          ctx.lineTo(x1 + dx * t - nx * w * 0.5, y1 + dy * t - ny * w * 0.5);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSmearArc(cx, cy, r, a1, a2, maxThick, color, alpha, ccw) {
+        const steps = 18;
+        const dir = ccw ? -1 : 1;
+        const span = ccw ? (a1 - a2) : (a2 - a1);
+        if (span <= 0.02) return;
+        const al = alpha === undefined ? 0.88 : alpha;
+        ctx.save();
+        ctx.fillStyle = color || '#0c0a09';
+        ctx.globalAlpha = al;
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const ang = a1 + dir * span * t;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78);
+          const px = cx + Math.cos(ang) * (r + w * 0.52);
+          const py = cy + Math.sin(ang) * (r + w * 0.52);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const ang = a1 + dir * span * t;
+          const w = maxThick * Math.pow(Math.sin(t * Math.PI), 0.78);
+          ctx.lineTo(cx + Math.cos(ang) * (r - w * 0.48), cy + Math.sin(ang) * (r - w * 0.48));
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Dual-elevation ink valley backdrop: high launch cliff on left, lower landing plateau on right
+      function drawBackdrop(w, h, launchY, landY) {
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#ead8b8');
+        g.addColorStop(0.58, '#c9ab7f');
+        g.addColorStop(1, '#7c5d3f');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Soft sun
+        ctx.fillStyle = 'rgba(255, 240, 200, 0.45)';
+        ctx.beginPath(); ctx.arc(w * 0.68, h * 0.22, 56, 0, Math.PI * 2); ctx.fill();
+
+        // Distant valley ridges
+        ctx.fillStyle = 'rgba(110, 84, 58, 0.22)';
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(w * 0.16, h * 0.64);
+        ctx.lineTo(w * 0.36, h * 0.74);
+        ctx.lineTo(w * 0.56, h * 0.56);
+        ctx.lineTo(w * 0.78, h * 0.72);
+        ctx.lineTo(w, h * 0.62);
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mist band in valley below
+        const mist = ctx.createLinearGradient(0, h * 0.76, 0, h);
+        mist.addColorStop(0, 'rgba(245, 236, 220, 0)');
+        mist.addColorStop(1, 'rgba(245, 236, 220, 0.28)');
+        ctx.fillStyle = mist;
+        ctx.fillRect(0, h * 0.76, w, h * 0.24);
+
+        // Left launch cliff
+        const cliffX = w * 0.23;
+        ctx.fillStyle = '#40332a';
+        ctx.beginPath();
+        ctx.moveTo(0, launchY);
+        ctx.lineTo(cliffX, launchY);
+        ctx.lineTo(cliffX - 18, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2d231c';
+        ctx.fillRect(0, launchY, cliffX, 5);
+        ctx.strokeStyle = 'rgba(255, 215, 145, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, launchY + 1); ctx.lineTo(cliffX, launchY + 1); ctx.stroke();
+
+        // Right landing plateau
+        const landX = w * 0.65;
+        ctx.fillStyle = '#40332a';
+        ctx.beginPath();
+        ctx.moveTo(landX, landY);
+        ctx.lineTo(w, landY);
+        ctx.lineTo(w, h);
+        ctx.lineTo(landX - 14, h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#2d231c';
+        ctx.fillRect(landX, landY, w - landX, 5);
+        ctx.strokeStyle = 'rgba(255, 215, 145, 0.18)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(landX, landY + 1); ctx.lineTo(w, landY + 1); ctx.stroke();
+      }
+
+      // Draw hang glider / paraglider canopy, bamboo spars, bracing struts, and crossbar
+      function drawGlider(cx, cy, pitch, deploy, flutterPhase) {
+        if (deploy <= 0.02) return;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(pitch);
+
+        const d = clamp(deploy, 0, 1);
+        const halfSpan = lerp(14, 68, Easing.decel(d));
+        const wingLift = lerp(6, 28, d);
+        const flutter = Math.sin(flutterPhase * 11) * (1.8 * d);
+
+        // Bracing cords / struts from canopy down to crossbar right at hands (0, 0)
+        ctx.strokeStyle = '#3b2416';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(-halfSpan * 0.42, -wingLift + 2);
+        ctx.moveTo(0, 0); ctx.lineTo(halfSpan * 0.34, -wingLift + 1);
+        ctx.stroke();
+
+        // Sculpted fabric canopy (indigo outer + warm parchment panel)
+        ctx.fillStyle = '#1e3a5f';
+        ctx.strokeStyle = '#14100d';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-halfSpan, -wingLift + 8 + flutter);
+        ctx.quadraticCurveTo(-halfSpan * 0.2, -wingLift - 19, halfSpan * 0.68, -wingLift - 4);
+        ctx.lineTo(halfSpan, -wingLift + 6 - flutter * 0.6);
+        ctx.quadraticCurveTo(halfSpan * 0.18, -wingLift + 11, -halfSpan * 0.22, -wingLift + 4);
+        ctx.quadraticCurveTo(-halfSpan * 0.62, -wingLift + 12, -halfSpan, -wingLift + 8 + flutter);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cream parchment sail panel for unmistakable Sumi-e Ink Valley look
+        ctx.fillStyle = 'rgba(245, 236, 220, 0.86)';
+        ctx.beginPath();
+        ctx.moveTo(-halfSpan * 0.62, -wingLift + 2 + flutter * 0.4);
+        ctx.quadraticCurveTo(-halfSpan * 0.12, -wingLift - 12, halfSpan * 0.48, -wingLift - 2);
+        ctx.quadraticCurveTo(halfSpan * 0.08, -wingLift + 5, -halfSpan * 0.62, -wingLift + 2 + flutter * 0.4);
+        ctx.closePath();
+        ctx.fill();
+
+        // Leading bamboo spar & warm amber hinge tip
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-halfSpan, -wingLift + 8 + flutter);
+        ctx.quadraticCurveTo(-halfSpan * 0.2, -wingLift - 18, halfSpan, -wingLift + 6 - flutter * 0.6);
+        ctx.stroke();
+
+        // Windward highlight rim
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(-halfSpan * 0.72, -wingLift - 3);
+        ctx.quadraticCurveTo(-halfSpan * 0.1, -wingLift - 15, halfSpan * 0.55, -wingLift - 5);
+        ctx.stroke();
+
+        // Horizontal control crossbar gripped by both hands
+        ctx.strokeStyle = '#3b2416';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath(); ctx.arc(-10, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Unified hero renderer (exact same silhouette & proportions as sword & bow previews)
+      function drawHeroFromPose(pose, opts) {
+        const o = opts || {};
+        const x = pose.position.x + (o.offsetX || 0);
+        const y = pose.position.y + (o.offsetY || 0);
+        const shadowY = pose.meta.shadowY;
+        const facing = pose.facing;
+        const hipX = pose.hip.shiftX || 0;
+        const hipY = pose.hip.y;
+        const lean = pose.torso.lean + (pose.torso.chestLag || 0);
+        const shoulderLiftY = (pose.shoulders && pose.shoulders.liftY) || 0;
+        const shoulderRecoil = (pose.shoulders && pose.shoulders.recoil) || 0;
+        const headTilt = pose.head.tilt;
+        const sqX = pose.scale.x;
+        const sqY = pose.scale.y;
+        const footL = pose.feet.left;
+        const footR = pose.feet.right;
+        const scarfPhase = pose.scarfPhase + (o.scarfOffset || 0);
+        const alpha = o.alpha === undefined ? 1 : o.alpha;
+        const trailCol = o.trailCol || null;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        if (!trailCol && shadowY !== null) {
+          const sh = clamp(1 - Math.max(0, shadowY - y) / 220, 0.22, 1);
+          ctx.fillStyle = 'rgba(20,14,10,0.32)';
+          ctx.beginPath(); ctx.ellipse(x, shadowY, 24 * sh, 5.5 * sh, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.translate(x, y);
+        ctx.scale((facing || 1) * (sqX || 1), sqY || 1);
+
+        const isTrail = Boolean(trailCol);
+        const inkFront = trailCol || '#1b1614';
+        const inkBack = trailCol || '#100d0c';
+        const cloakCol = trailCol || '#1e3a5f';
+        const scarfCol = trailCol || '#2563eb';
+        const scarfHi = trailCol || '#60a5fa';
+        const rimWarm = isTrail ? null : 'rgba(255, 224, 165, 0.52)';
+        const rimSoft = isTrail ? null : 'rgba(190, 220, 255, 0.34)';
+
+        const neckX = hipX + Math.sin(lean) * 30;
+        const neckY = hipY - Math.cos(lean) * 30;
+        const headX = neckX + Math.sin(headTilt) * 13;
+        const headY = neckY - Math.cos(headTilt) * 13;
+        const sec = pose.secondary || { dragX: 0, dragY: 0, whip: 0 };
+        const vyLag = clamp(sec.dragY, -18, 20);
+        const drag = clamp(sec.dragX, -18, 38);
+        const whip = sec.whip || 0;
+
+        // Coat tails
+        ctx.fillStyle = cloakCol;
+        ctx.beginPath();
+        ctx.moveTo(hipX - 5, hipY - 2);
+        ctx.quadraticCurveTo(-16 - drag * 0.55 + whip * 0.35, hipY + 12 + Math.sin(scarfPhase - 1.2) * 3.5 - vyLag * 0.45, -26 - drag * 0.9 + whip * 0.75, hipY + 26 + Math.cos(scarfPhase - 1.8) * 4 - vyLag * 0.7);
+        ctx.quadraticCurveTo(-10 - drag * 0.35 + whip * 0.2, hipY + 20 + Math.sin(scarfPhase - 0.8) * 2.5, hipX + 6, hipY + 3);
+        ctx.closePath();
+        ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = 'rgba(147, 197, 253, 0.32)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Back leg
+        const ikL = solveLimbWithOverride(hipX - 2, hipY, footL.x, footL.y, 19, 19, -1, footL.kneeOverride);
+        drawTaperedSeg(hipX - 2, hipY, ikL.jx, ikL.jy, 5.2, 3.8, inkBack, null);
+        drawTaperedSeg(ikL.jx, ikL.jy, ikL.ex, ikL.ey, 3.8, 2.7, inkBack, null);
+        ctx.fillStyle = inkBack;
+        ctx.beginPath();
+        ctx.moveTo(ikL.ex - 2, ikL.ey - 2.5);
+        ctx.lineTo(ikL.ex + 7.5, ikL.ey + 1);
+        ctx.lineTo(ikL.ex - 3, ikL.ey + 2.2);
+        ctx.closePath(); ctx.fill();
+
+        // Scarf ribbon
+        ctx.fillStyle = scarfCol;
+        const scPts = [{ x: neckX - 2, y: neckY + 2 }];
+        const waveAmp = 1.6 + clamp(Math.abs(drag) * 0.08 + Math.abs(vyLag) * 0.08, 0, 2.6);
+        for (let i = 1; i <= 5; i++) {
+          const t = i / 5;
+          scPts.push({
+            x: neckX - i * (8.6 + drag * 0.24) + whip * t * 1.15,
+            y: neckY + 3 + Math.sin(scarfPhase - i * 0.85) * (waveAmp + i * 1.1) + i * 1.2 - vyLag * (i * 0.14)
+          });
+        }
+        ctx.beginPath();
+        ctx.moveTo(scPts[0].x, scPts[0].y - 3.6);
+        for (let i = 1; i < scPts.length; i++) ctx.lineTo(scPts[i].x, scPts[i].y - Math.max(0.8, 4.2 - i * 0.65));
+        for (let i = scPts.length - 1; i >= 0; i--) ctx.lineTo(scPts[i].x, scPts[i].y + Math.max(0.8, 4.2 - i * 0.65));
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = scarfHi; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(scPts[0].x, scPts[0].y - 2.6);
+          for (let i = 1; i < scPts.length; i++) ctx.lineTo(scPts[i].x, scPts[i].y - Math.max(0.6, 3.2 - i * 0.52));
+          ctx.stroke();
+        }
+
+        // Torso
+        const perpX = Math.cos(lean), perpY = Math.sin(lean);
+        ctx.fillStyle = inkFront;
+        ctx.beginPath();
+        ctx.moveTo(neckX - perpX * 8.5, neckY - perpY * 8.5);
+        ctx.lineTo(neckX + perpX * 9.2, neckY + perpY * 9.2);
+        ctx.lineTo(hipX + perpX * 5.8, hipY + perpY * 5.8);
+        ctx.lineTo(hipX - perpX * 5.6, hipY - perpY * 5.6);
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = rimWarm; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(neckX + perpX * 8.8, neckY + perpY * 8.8); ctx.lineTo(hipX + perpX * 5.6, hipY + perpY * 5.6); ctx.stroke();
+          ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(hipX - perpX * 6, hipY - perpY * 6 - 1); ctx.lineTo(hipX + perpX * 6.2, hipY + perpY * 6.2 - 1); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.beginPath(); ctx.arc(hipX + perpX * 2.5, hipY + perpY * 2.5 - 1, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Front leg
+        const ikR = solveLimbWithOverride(hipX + 2, hipY, footR.x, footR.y, 19, 19, -1, footR.kneeOverride);
+        drawTaperedSeg(hipX + 2, hipY, ikR.jx, ikR.jy, 5.6, 4.0, inkFront, rimWarm);
+        drawTaperedSeg(ikR.jx, ikR.jy, ikR.ex, ikR.ey, 4.0, 2.8, inkFront, rimWarm);
+        ctx.fillStyle = inkFront;
+        ctx.beginPath();
+        ctx.moveTo(ikR.ex - 2.2, ikR.ey - 2.6);
+        ctx.lineTo(ikR.ex + 8.6, ikR.ey + 1);
+        ctx.lineTo(ikR.ex - 3, ikR.ey + 2.4);
+        ctx.closePath(); ctx.fill();
+
+        // Shoulders & both arms gripping glider crossbar
+        const shX = neckX + perpX * 4 - Math.sin(lean) * 4 + shoulderRecoil;
+        const shY = neckY + perpY * 4 + Math.cos(lean) * 4 + shoulderLiftY;
+        const rearShX = shX - perpX * 6;
+        const rearShY = shY + 1;
+        const handTX = shX + Math.cos(pose.arms.handAng) * pose.arms.handDist;
+        const handTY = shY + Math.sin(pose.arms.handAng) * pose.arms.handDist;
+
+        const ikBackArm = solveIK(rearShX, rearShY, handTX - 7, handTY, 15, 14, -1);
+        const ikFrontArm = solveIK(shX, shY, handTX + 5, handTY, 15, 14, 1);
+
+        // Back arm
+        drawTaperedSeg(rearShX, rearShY, ikBackArm.jx, ikBackArm.jy, 4.2, 3.1, inkBack, null);
+        drawTaperedSeg(ikBackArm.jx, ikBackArm.jy, ikBackArm.ex, ikBackArm.ey, 3.1, 2.4, inkBack, null);
+
+        // Head + hood + glowing eye
+        ctx.fillStyle = inkFront;
+        ctx.beginPath(); ctx.arc(headX, headY, 10.6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(headX - 3, headY - 9.5);
+        ctx.quadraticCurveTo(headX - 15 - drag * 0.16, headY - 6 + Math.sin(scarfPhase) * 2.2, headX - 13, headY + 4);
+        ctx.lineTo(headX - 2, headY + 6);
+        ctx.closePath(); ctx.fill();
+        if (!isTrail) {
+          ctx.strokeStyle = scarfCol; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(neckX, neckY + 2, 7.2, -0.35, Math.PI + 0.35); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 228, 175, 0.9)'; ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.arc(headX, headY, 10.5, -0.95, 0.68); ctx.stroke();
+          ctx.save(); ctx.translate(headX + 4.8, headY - 1.2); ctx.scale(1.15, pose.glider.deploy > 0.5 ? 0.72 : 0.92);
+          ctx.fillStyle = '#fff8e0';
+          ctx.beginPath(); ctx.arc(0, 0, 2.3, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        // Glider centered directly at the hands grip point
+        if (!isTrail && pose.glider.deploy > 0.02) {
+          drawGlider(handTX, handTY, pose.glider.pitch, pose.glider.deploy, pose.scarfPhase);
+        }
+
+        // Front arm + hands locked onto crossbar
+        drawTaperedSeg(shX, shY, ikFrontArm.jx, ikFrontArm.jy, 4.6, 3.4, inkFront, rimWarm);
+        drawTaperedSeg(ikFrontArm.jx, ikFrontArm.jy, ikFrontArm.ex, ikFrontArm.ey, 3.4, 2.6, inkFront, rimSoft);
+        if (!isTrail) {
+          ctx.fillStyle = '#332924'; ctx.strokeStyle = rimWarm; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.arc(shX, shY, 4.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f3dfc0'; ctx.strokeStyle = '#151210'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(ikBackArm.ex, ikBackArm.ey, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ikFrontArm.ex, ikFrontArm.ey, 3.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function createPose(launchY, landY) {
+        return {
+          position: { x: 0, y: launchY },
+          hip: { y: -34, shiftX: 0 },
+          torso: { lean: 0.14, chestLag: 0 },
+          shoulders: { liftY: 0, recoil: 0 },
+          head: { tilt: 0.12, counterTilt: 0 },
+          feet: { left: { x: -12, y: 0, kneeOverride: null }, right: { x: 12, y: 0, kneeOverride: null } },
+          arms: { handAng: 0.35, handDist: 20 },
+          glider: { deploy: 0, pitch: 0 },
+          scale: { x: 1, y: 1 },
+          facing: 1,
+          scarfPhase: 0,
+          secondary: { dragX: 0, dragY: 0, whip: 0 },
+          meta: { u: 0, launchY, landY, shadowY: launchY, phase: '', poseTag: '', speedFactor: 0, deployBurst: 0, landAge: 0 }
+        };
+      }
+
+      function computeRawPose(lt, w, h) {
+        return Motion.pose(computeKeyPose, lt, w, h, DURATION, solveIK);
+      }
+
+      function computeKeyPose(lt, w, h) {
+        const u = clamp(lt / DURATION, 0, 1);
+        const launchY = h * 0.56;
+        const landY = h * 0.80;
+        const cliffX = w * 0.23;
+        const landX = w * 0.65;
+        const startX = w * 0.12;
+        const takeoffX = cliffX - 18;
+        const deployX = w * 0.33;
+        const glideEndX = w * 0.54;
+        const diveEndX = w * 0.69;
+        const landTouchX = w * 0.77;
+        const finishX = w * 0.80;
+        const breath = Math.sin(lt * 3.1);
+
+        const pose = createPose(launchY, landY);
+        pose.meta.u = u;
+        pose.scarfPhase = lt * 6.8;
+
+        const camera = { zoom: 1.0, shakeX: 0, shakeY: 0 };
+
+        if (u < 0.10) {
+          // 1. STANCE — ready pose on launch cliff ledge
+          const k = u / 0.10;
+          pose.meta.poseTag = 'STANCE';
+          pose.meta.phase = 'وضعية الاستعداد على حافة الجرف: تحفّز قبل القفزة';
+          pose.position.x = lerp(startX, takeoffX - 10, Easing.smooth(k));
+          pose.position.y = launchY;
+          pose.meta.shadowY = launchY;
+          pose.hip.y = -34 + breath * 1.4;
+          pose.torso.lean = 0.14 + breath * 0.02;
+          pose.arms.handAng = 0.32;
+          pose.arms.handDist = 20;
+          pose.feet.left = { x: -12, y: 0 };
+          pose.feet.right = { x: 14, y: 0 };
+        } else if (u < 0.24) {
+          // 2. JUMP — deep crouch preparation then explosive launch off cliff edge
+          const k = (u - 0.10) / 0.14;
+          pose.meta.poseTag = 'JUMP';
+          if (k < 0.38) {
+            const sk = k / 0.38;
+            pose.meta.phase = 'قفزة الانطلاق (1/2 — تحضير): ثني الركبتين وخفض المركز';
+            pose.position.x = lerp(takeoffX - 10, takeoffX, Easing.decel(sk));
+            pose.position.y = launchY;
+            pose.meta.shadowY = launchY;
+            pose.hip.y = tween(-34, -22, sk, Easing.decel);
+            pose.torso.lean = tween(0.14, 0.44, sk, Easing.decel);
+            pose.arms.handAng = tween(0.32, 2.15, sk, Easing.decel);
+            pose.arms.handDist = tween(20, 19, sk, Easing.decel);
+            pose.feet.left = { x: -16, y: 0, kneeOverride: { x: -4, y: -12 } };
+            pose.feet.right = { x: 14, y: 0, kneeOverride: { x: 22, y: -12 } };
+          } else {
+            const sk = (k - 0.38) / 0.62;
+            pose.meta.phase = 'قفزة الانطلاق (2/2 — صعود): اندفاع للأعلى ومدّ اليدين لإمساك المظلة';
+            pose.position.x = lerp(takeoffX, deployX - 24, Easing.decel(sk));
+            pose.position.y = launchY - Math.sin(sk * Math.PI * 0.72) * 86;
+            pose.meta.shadowY = pose.position.x > landX ? landY : (pose.position.x < cliffX ? launchY : null);
+            pose.hip.y = tween(-22, -35, sk, Easing.burst);
+            pose.torso.lean = tween(0.44, -0.06, sk, Easing.decel);
+            pose.arms.handAng = tween(2.15, -1.35, sk, Easing.decel);
+            pose.arms.handDist = tween(19, 24, sk, Easing.decel);
+            pose.feet.left = { x: lerp(-16, -20, sk), y: lerp(0, 8, sk) };
+            pose.feet.right = { x: lerp(14, 12, sk), y: lerp(0, -10, sk) };
+            pose.meta.speedFactor = 0.6;
+          }
+        } else if (u < 0.38) {
+          // 3. GRAB & DEPLOY — catch crossbar & snap canopy open with air-catch bounce
+          const k = (u - 0.24) / 0.14;
+          pose.meta.poseTag = 'DEPLOY';
+          pose.meta.phase = 'إمساك وفتح المظلة: ارتداد الهواء وانتشار الشراع';
+          pose.position.x = lerp(deployX - 24, deployX + 26, Easing.decel(k));
+          pose.position.y = (launchY - 66) + Math.sin(k * Math.PI) * 18 + k * 10;
+          pose.meta.shadowY = null;
+          pose.hip.y = -34;
+          pose.torso.lean = tween(-0.06, 0.28, k, Easing.decel);
+          pose.arms.handAng = tween(-1.35, -1.48, k, Easing.decel);
+          pose.arms.handDist = 23;
+          pose.glider.deploy = Math.min(1, Easing.followThrough(Math.min(1, k * 1.45), 1.35));
+          pose.glider.pitch = tween(-0.18, 0.08, k, Easing.decel);
+          pose.shoulders.liftY = -Math.sin(k * Math.PI) * 3.2;
+          pose.feet.left = { x: lerp(-20, -24, k), y: lerp(8, -2, k) };
+          pose.feet.right = { x: lerp(12, -8, k), y: lerp(-10, -8, k) };
+          pose.meta.deployBurst = k;
+          pose.meta.speedFactor = 0.75;
+        } else if (u < 0.62) {
+          // 4. STEADY GLIDE — graceful soaring across the canyon
+          const k = (u - 0.38) / 0.24;
+          pose.meta.poseTag = 'GLIDE';
+          pose.meta.phase = 'انزلاق هوائي متوازن فوق الوادي';
+          pose.position.x = lerp(deployX + 26, glideEndX, Easing.linear(k));
+          pose.position.y = (launchY - 56) + k * 48 + Math.sin(k * Math.PI * 2) * 8;
+          pose.meta.shadowY = null;
+          pose.hip.y = -34;
+          pose.torso.lean = 0.30 + Math.sin(k * Math.PI * 2) * 0.03;
+          pose.arms.handAng = -1.46;
+          pose.arms.handDist = 23;
+          pose.glider.deploy = 1;
+          pose.glider.pitch = 0.08 + Math.sin(k * Math.PI * 2) * 0.04;
+          pose.feet.left = { x: -25, y: -2 };
+          pose.feet.right = { x: -10, y: -11, kneeOverride: { x: 4, y: -19 } };
+          pose.meta.speedFactor = 0.85;
+          camera.zoom = 1.03;
+        } else if (u < 0.78) {
+          // 5. DIVE & FLARE — fast swoop down then lift flare before landing plateau
+          const k = (u - 0.62) / 0.16;
+          pose.meta.poseTag = k < 0.58 ? 'DIVE' : 'FLARE';
+          if (k < 0.58) {
+            const sk = k / 0.58;
+            pose.meta.phase = 'غوص سريع: سحب القوس للأمام وزيادة السرعة';
+            pose.position.x = lerp(glideEndX, diveEndX - 18, Easing.accel(sk));
+            pose.position.y = lerp(launchY - 8, landY - 38, Easing.accel(sk));
+            pose.torso.lean = tween(0.30, 0.56, sk, Easing.decel);
+            pose.glider.pitch = tween(0.08, 0.28, sk, Easing.decel);
+            pose.arms.handAng = tween(-1.46, -1.24, sk, Easing.decel);
+            pose.arms.handDist = 23;
+            pose.feet.left = { x: -26, y: -4 };
+            pose.feet.right = { x: -12, y: -12, kneeOverride: { x: 2, y: -20 } };
+            pose.meta.speedFactor = 1.25;
+          } else {
+            const sk = (k - 0.58) / 0.42;
+            pose.meta.phase = 'تخفيف السرعة (Flare): رفع مقدمة المظلة وتقديم الساقين للهبوط';
+            pose.position.x = lerp(diveEndX - 18, landTouchX, Easing.decel(sk));
+            pose.position.y = lerp(landY - 38, landY, Easing.decel(sk));
+            pose.torso.lean = tween(0.56, 0.08, sk, Easing.decel);
+            pose.glider.pitch = tween(0.28, -0.22, sk, Easing.decel);
+            pose.arms.handAng = tween(-1.24, -1.58, sk, Easing.decel);
+            pose.arms.handDist = 23;
+            pose.feet.left = { x: lerp(-26, -14, sk), y: lerp(-4, 0, sk) };
+            pose.feet.right = { x: lerp(-12, 16, sk), y: lerp(-12, 0, sk) };
+            pose.meta.speedFactor = lerp(1.1, 0.45, sk);
+          }
+          pose.meta.shadowY = pose.position.x >= landX ? landY : null;
+          pose.glider.deploy = 1;
+          camera.zoom = 1.05;
+        } else if (u < 0.92) {
+          // 6. LAND & FOLD — touchdown joint-driven compression + canopy folds cleanly away
+          const k = (u - 0.78) / 0.14;
+          pose.meta.poseTag = 'LAND';
+          pose.meta.phase = 'هبوط وطي المظلة: امتصاص الصدمة بثني الركبتين';
+          pose.position.x = lerp(landTouchX, finishX, Easing.decel(k));
+          pose.position.y = landY;
+          pose.meta.shadowY = landY;
+          pose.meta.landAge = k;
+          pose.hip.y = k < 0.45
+            ? tween(-34, -19, k / 0.45, Easing.burst)
+            : tween(-19, -28, (k - 0.45) / 0.55, Easing.decel);
+          pose.torso.lean = k < 0.45
+            ? tween(0.08, 0.46, k / 0.45, Easing.decel)
+            : tween(0.46, 0.22, (k - 0.45) / 0.55, Easing.decel);
+          pose.shoulders.recoil = k < 0.45 ? 2.5 : lerp(2.5, 0, (k - 0.45) / 0.55);
+          pose.glider.deploy = Math.max(0, 1 - Easing.decel(Math.min(1, k * 1.4)));
+          pose.glider.pitch = lerp(-0.22, -0.55, k);
+          pose.arms.handAng = lerp(-1.58, 0.25, Easing.decel(k));
+          pose.arms.handDist = lerp(23, 20, Easing.decel(k));
+          pose.feet.left = { x: -16, y: 0, kneeOverride: { x: -6, y: k < 0.45 ? -10 : -14 } };
+          pose.feet.right = { x: 18, y: 0, kneeOverride: { x: 22, y: k < 0.45 ? -10 : -14 } };
+          camera.shakeX = Math.sin(lt * 175) * 4.5 * Math.max(0, 1 - k * 3);
+        } else {
+          // 7. RECOVERY — calm standing finish (static hold at scrubber end)
+          const k = (u - 0.92) / 0.08;
+          const sk = Easing.decel(Math.min(1, k / 0.7));
+          pose.meta.poseTag = 'RECOVERY';
+          pose.meta.phase = 'استعادة التوازن بعد الهبوط بنجاح';
+          pose.position.x = finishX;
+          pose.position.y = landY;
+          pose.meta.shadowY = landY;
+          pose.hip.y = lerp(-28, -34, sk) + (k > 0.7 ? breath * 1.2 : 0);
+          pose.torso.lean = lerp(0.22, 0.12, sk);
+          pose.arms.handAng = lerp(0.25, 0.34, sk);
+          pose.arms.handDist = 20;
+          pose.glider.deploy = 0;
+          pose.feet.left = { x: lerp(-16, -12, sk), y: 0 };
+          pose.feet.right = { x: lerp(18, 14, sk), y: 0 };
+        }
+
+        pose.head.tilt = (pose.torso.lean + (pose.torso.chestLag || 0)) * 0.82;
+        return { pose, camera, lt };
+      }
+
+      function getAnimationPose(lt, w, h) {
+        const frame = computeRawPose(lt, w, h);
+        const p = frame.pose;
+        const dt = 0.045;
+        const f1 = computeRawPose(Math.max(0, lt - dt), w, h).pose;
+        const vx = lt > 0.005 ? (p.position.x - f1.position.x) / dt : 0;
+        const vy = lt > 0.005 ? (p.position.y - f1.position.y) / dt : 0;
+        p.secondary = {
+          dragX: clamp(vx * 0.095 + p.meta.speedFactor * 10, -14, 36),
+          dragY: clamp(-vy * 0.06, -14, 18),
+          whip: p.meta.landAge > 0 && p.meta.landAge < 0.5 ? Math.sin(p.meta.landAge * Math.PI * 2) * 12 : 0
+        };
+        return frame;
+      }
+
+      function drawCombatVFX(frame) {
+        const { pose, lt } = frame;
+        const x = pose.position.x;
+        const y = pose.position.y;
+
+        // Deploy wind burst & ink flecks
+        if (pose.meta.deployBurst > 0 && pose.meta.deployBurst < 0.85) {
+          const dt = pose.meta.deployBurst / 0.85;
+          drawSmearArc(x, y - 62, 48 + dt * 26, -Math.PI * 0.85, -Math.PI * 0.15, 6.5 * (1 - dt * 0.65), '#0c0a09', (1 - dt) * 0.82, false);
+          drawInkSplatter(x, y - 64, dt, 10, 74, 109, -Math.PI * 0.5, Math.PI * 0.9);
+        }
+
+        // Delicate Sumi-e wind lines streaming past during glide / dive
+        if (pose.meta.speedFactor > 0.65) {
+          const sp = pose.meta.speedFactor;
+          const baseY = y - 54;
+          for (let i = 0; i < 4; i++) {
+            const prog = ((lt * (1.8 + sp * 0.8) + i * 0.27) % 1);
+            const lx = x + 68 - prog * 185;
+            const ly = baseY + (i - 1.5) * 26;
+            const len = 34 + sp * 28;
+            drawCalligraphyLine(lx, ly, lx - len, ly + (pose.glider.pitch * 18), 2.2 + sp * 0.9, Math.sin(prog * Math.PI) * 0.42);
+          }
+        }
+
+        // Landing ground ink spray
+        if (pose.meta.landAge > 0 && pose.meta.landAge < 0.88) {
+          drawDust(x, pose.meta.landY, pose.meta.landAge / 0.88, 1, '#14100e');
+        }
+
+        // Pose tag badge
+        if (pose.meta.poseTag) {
+          const bx = x - 48, by = Math.max(18, y - 128);
+          ctx.save();
+          ctx.fillStyle = 'rgba(20, 16, 12, 0.78)';
+          ctx.fillRect(bx, by, 96, 22);
+          ctx.strokeStyle = 'rgba(255, 194, 71, 0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(bx, by, 96, 22);
+          ctx.font = '800 11.5px system-ui, sans-serif';
+          ctx.fillStyle = '#ffc247';
+          ctx.textAlign = 'center';
+          ctx.fillText(pose.meta.poseTag, x, by + 15);
+          ctx.restore();
+        }
+      }
+
+      function renderScene(w, h, lt) {
+        const frame = getAnimationPose(lt, w, h);
+        const { pose, camera } = frame;
+
+        ctx.save();
+        ctx.translate(w * 0.5 + camera.shakeX, h * 0.5 + camera.shakeY);
+        const z = camera.zoom * InkFX.punch();
+        const cam = Motion.camera(computeKeyPose, lt, w, h, DURATION, z);
+        const sx = x => w/2 + camera.shakeX + (x - cam.x) * cam.z, sy = y => h/2 + camera.shakeY + (y - cam.y) * cam.z;
+        const p=frame.pose; InkFX.sense(p.meta.landAge>0&&p.meta.landAge<.5?1:0, sx(p.position.x), sy(p.meta.landY), playing);
+        ctx.scale(cam.z, cam.z);
+        ctx.translate(-cam.x, -cam.y);
+
+        drawBackdrop(w, h, pose.meta.launchY, pose.meta.landY);
+
+        if (onion && pose.meta.speedFactor > 0.7) {
+          drawHeroFromPose(pose, { offsetX: -24, offsetY: -6, scarfOffset: lt, alpha: 0.16, trailCol: '#1d6ec2' });
+        }
+        drawHeroFromPose(pose);
+        drawCombatVFX(frame);
+
+        ctx.restore();
+        InkFX.atmos(ctx, w, h, lt, 'motes', true);
+        InkFX.impact(ctx, w, h);
+        Motion.bars(ctx, w, h);
+        phaseTxt.textContent = pose.meta.phase;
+      }
+
+      function sizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const r = cv.getBoundingClientRect();
+        const w = r.width > 50 ? Math.round(r.width) : 1020;
+        const h = r.height > 50 ? Math.round(r.height) : 470;
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+          cv.width = Math.round(w * dpr);
+          cv.height = Math.round(h * dpr);
+        }
+        return { w, h, dpr };
+      }
+
+      function loop(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (playing && !InkFX.frozen()) time = (time + dt * (slowMo ? 0.25 : 1)) % DURATION;
+
+        const dim = sizeCanvas();
+        ctx.setTransform(dim.dpr, 0, 0, dim.dpr, 0, 0);
+        renderScene(dim.w, dim.h, time);
+
+        scrubber.value = Math.round((time / DURATION) * 1000);
+        timeTxt.textContent = `${time.toFixed(2)}s`;
+        requestAnimationFrame(loop);
+      }
+
+      btnPlay.addEventListener('click', () => {
+        playing = !playing;
+        btnPlay.classList.toggle('active', playing);
+        btnPlay.textContent = playing ? 'إيقاف مؤقت' : 'تشغيل';
+      });
+      btnSlow.addEventListener('click', () => {
+        slowMo = !slowMo;
+        btnSlow.classList.toggle('active', slowMo);
+      });
+      btnOnion.addEventListener('click', () => {
+        onion = !onion;
+        btnOnion.classList.toggle('active', onion);
+      });
+      scrubber.addEventListener('input', () => {
+        time = Math.min(DURATION - 0.001, (Number(scrubber.value) / 1000) * DURATION);
+        playing = false;
+        btnPlay.classList.remove('active');
+        btnPlay.textContent = 'تشغيل';
+      });
+      document.querySelectorAll('#beatBtns button').forEach((b) => {
+        b.addEventListener('click', () => {
+          time = Number(b.dataset.u) * DURATION;
+          playing = false;
+          btnPlay.classList.remove('active');
+          btnPlay.textContent = 'تشغيل';
+        });
+      });
+
+      InkFX.buttons(btnOnion, true);
+      Motion.buttons(btnOnion);
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

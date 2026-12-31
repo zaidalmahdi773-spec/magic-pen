@@ -15,6 +15,14 @@ var MANIFEST = Object.freeze({
       saveKey: 'magicpen.stageV2.progress.v1',
     }),
     Object.freeze({
+      id: 'signature',
+      title: 'غرف الميكانيكا المميزة',
+      files: Object.freeze(['levels/signature1.js', 'levels/signature2.js', 'levels/signature3.js', 'levels/signature4.js']),
+      levelIds: Object.freeze([31, 32, 33, 34]),
+      starters: Object.freeze(['bridge', 'slash']),
+      saveKey: 'magicpen.stageV2.progress.signature.v1',
+    }),
+    Object.freeze({
       id: 'example',
       title: 'الغرفة الصغيرة (مثال)',
       files: Object.freeze(['levels/example.js']),

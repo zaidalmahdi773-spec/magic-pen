@@ -267,7 +267,7 @@
         resultEl.className = 'result ' + (info ? 'ok' : 'none');
         var why = raw && !raw.accepted ? (raw.missing || raw.reason || null) : null;
         resultEl.textContent = info
-          ? (info.rejected ? (info.missing || info.label || 'ناقص') + ' — لا يستهلك حبرًا'
+          ? (info.rejected === true ? (info.missing || info.label || 'ناقص') + ' — لا يستهلك حبرًا'
             : info.noNeed ? 'لا حاجة — لا يستهلك حبرًا'
             : info.noTarget ? 'لا هدف — لا يستهلك حبرًا'
             : (NAMES[info.element] || NAMES[kind] || kind) + ' — ' + cost + ' حبر ' + (INKS[info.ink] ? INKS[info.ink].label : 'سحر')
@@ -293,7 +293,7 @@
           ['نسبة القبول', attempts ? Math.round(acceptedCount / attempts * 100) + '%' : '—'],
         ].map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + row[1] + '</dd>'; }).join('') : '';
 
-        if (info && !info.noTarget && !info.noNeed && !info.rejected) intendedEl.value = info.element || kind;
+        if (info && !info.noTarget && !info.noNeed && info.rejected !== true) intendedEl.value = info.element || kind;
         var sample = {
           ink: inkEl.value,
           expected: intendedEl.value === 'null' ? null : intendedEl.value,

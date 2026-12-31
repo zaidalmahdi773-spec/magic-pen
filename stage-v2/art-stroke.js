@@ -129,7 +129,7 @@ function drawStroke(ctx, S) {
   // Element name and cost, next to the brush tip.
   const tip = pts[pts.length - 1];
   const name = preview
-    ? (preview.rejected ? (preview.missing || preview.label || 'ناقص') : (preview.noTarget ? 'لا هدف' : (preview.label || (meta && meta.label) || 'غير مفهوم')))
+    ? (preview.rejected === true ? (preview.missing || preview.label || 'ناقص') : (preview.noTarget ? 'لا هدف' : (preview.label || (meta && meta.label) || 'غير مفهوم')))
     : 'غير مفهوم';
   const txt = ghost ? name : `${name} (${cost})`;
   ctx.font = 'bold 12px Tahoma, Arial, sans-serif';

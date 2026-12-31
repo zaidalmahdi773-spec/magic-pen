@@ -36,6 +36,8 @@ function walkableAt(level, x) {
 
 function doorOpeners(level, doorId) {
   const openers = [];
+  const door = (level.doors || []).find((d) => d && d.id === doorId);
+  if (door && door.drawable === true) openers.push('رسمة الباب (drawable)');
   for (const plate of level.plates || []) if (plate.door === doorId) openers.push(`plate@${plate.x}`);
   for (const el of level.elements || []) {
     if (el && el.type === 'target' && el.target === doorId) openers.push(`target@${el.x}`);
@@ -51,7 +53,15 @@ function doorOpeners(level, doorId) {
 
 function pageX(level, gesture) {
   const page = (level.pages || []).find((pg) => pg && pg.gesture === gesture);
-  return page ? page.x : null;
+  if (page) return page.x;
+  // A start event can teach a drawing without a sketchbook page (task 22).
+  for (const ev of level.events || []) {
+    if (!ev || !Array.isArray(ev.do)) continue;
+    if (!ev.do.some((a) => a && a.type === 'grantPage' && a.gesture === gesture)) continue;
+    if (ev.on && ev.on.type === 'enter' && Number.isFinite(ev.on.x1)) return ev.on.x1;
+    return 0;
+  }
+  return null;
 }
 
 // Every drawing an element, enemy or hazard needs at a position (task 20).

@@ -105,7 +105,7 @@ function confirmPending() {
     S.toast = { text: 'لم تتعلمها بعد — ابحث عن صفحتها في المرحلة', t: 0 };
     return false;
   }
-  if (pending.power && pending.power.rejected) {
+  if (pending.power && pending.power.rejected === true) {
     if (typeof logDrawingRejected === 'function') logDrawingRejected('missing-part', pending.power);
     S.toast = { text: pending.power.missing || 'غير مفهوم — أعد الرسم', t: 0 };
     S.pending = null;

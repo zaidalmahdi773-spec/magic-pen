@@ -322,7 +322,7 @@ window.__stage = {
         kind: S.pending.kind,
         label: S.pending.power ? S.pending.power.label : 'غير مفهوم',
         missing: S.pending.power ? (S.pending.power.missing || null) : null,
-        rejected: Boolean(S.pending.power && S.pending.power.rejected),
+        rejected: Boolean(S.pending.power && S.pending.power.rejected === true),
         strokes: S.pending.strokes ? S.pending.strokes.length : 1,
         noNeed: Boolean(S.pending.power && S.pending.power.noNeed),
         ink: S.pending.power ? S.pending.power.ink : S.inkSelected,

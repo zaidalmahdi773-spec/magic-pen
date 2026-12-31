@@ -30,6 +30,9 @@ LEVELS.push(Object.freeze({
   start: Object.freeze({ x: 84, y: 462 }),
   pickupSpawns: Object.freeze([
     { x: 660, y: 430, type: 'ink' },
+    // Early Black Ink vial after the Plus shrine (task 08): Plus costs 30, so
+    // the first refill should not be 2900px away across the bridge.
+    { x: 760, y: 430, type: 'black' },
     { x: 3200, y: 430, type: 'black' },
     { x: 4040, y: 430, type: 'black' },
   ]),

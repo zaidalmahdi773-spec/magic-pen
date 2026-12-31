@@ -476,6 +476,72 @@ function dictionaryCost(el, info) {
   return Number(el.cost) || 10;
 }
 
+// Task 03: demo campaign extras. The legacy arrow stays a V in main; the
+// demo uses a figure-eight (two opposite loops + a tail that gives the heading).
+function dictionaryDemoMode() {
+  return typeof CAMPAIGN !== 'undefined' && Boolean(CAMPAIGN) && CAMPAIGN.specMode === 'demo';
+}
+
+function dictionarySegmentCross(a, b, c, d) {
+  const rx = b.x - a.x, ry = b.y - a.y;
+  const sx = d.x - c.x, sy = d.y - c.y;
+  const denom = rx * sy - ry * sx;
+  if (Math.abs(denom) < 1e-9) return null;
+  const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / denom;
+  const u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / denom;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return { x: a.x + rx * t, y: a.y + ry * t };
+}
+
+function dictionaryFigureEight(strokes) {
+  if (!Array.isArray(strokes) || strokes.length !== 1) return null;
+  const raw = strokes[0];
+  if (!raw || raw.length < 12) return null;
+  const tol = typeof DEMO_TUNING !== 'undefined' && Number.isFinite(DEMO_TUNING.fig8Tolerance)
+    ? DEMO_TUNING.fig8Tolerance : 0.22;
+  const q = gestureResample(raw, 5);
+  const n = q.length;
+  if (n < 16) return null;
+  const m = strokeMetrics(q);
+  if (m.length < 150 || m.width < 70 || m.height < 40) return null;
+  const turn = gestureTurnStats(q);
+  if (turn.total < 540 || turn.total > 1250) return null;
+  if (Math.abs(turn.net) > turn.total * tol) return null;
+  const scale = Math.min(m.width, m.height);
+  const reach = tol * scale;
+  const gap = Math.max(3, Math.floor(n * 0.18));
+  let cross = null;
+  for (let i = 0; i + 1 < n && !cross; i++) {
+    for (let j = i + gap; j + 1 < n; j++) {
+      let point = dictionarySegmentCross(q[i], q[i + 1], q[j], q[j + 1]);
+      if (!point) {
+        const d = Math.min(
+          gestureSegmentDist(q[i].x, q[i].y, q[j].x, q[j].y, q[j + 1].x, q[j + 1].y),
+          gestureSegmentDist(q[i + 1].x, q[i + 1].y, q[j].x, q[j].y, q[j + 1].x, q[j + 1].y),
+          gestureSegmentDist(q[j].x, q[j].y, q[i].x, q[i].y, q[i + 1].x, q[i + 1].y),
+          gestureSegmentDist(q[j + 1].x, q[j + 1].y, q[i].x, q[i].y, q[i + 1].x, q[i + 1].y));
+        if (d <= reach) {
+          point = { x: (q[i].x + q[i + 1].x + q[j].x + q[j + 1].x) / 4, y: (q[i].y + q[i + 1].y + q[j].y + q[j + 1].y) / 4 };
+        }
+      }
+      if (point) cross = point;
+    }
+  }
+  if (!cross) return null;
+  // Heading: tail vector from the crossing to the last point; when the tail
+  // is tiny, use the heavier side (stroke asymmetry) instead.
+  const last = q[n - 1];
+  let dx = last.x - cross.x, dy = last.y - cross.y;
+  if (Math.hypot(dx, dy) < reach * 0.5) {
+    let cx = 0, cy = 0;
+    for (const pt of q) { cx += pt.x; cy += pt.y; }
+    dx = cx / n - cross.x; dy = cy / n - cross.y;
+    if (Math.hypot(dx, dy) < 1) return null;
+  }
+  const dir = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up');
+  return { dir };
+}
+
 // Steps: (1) candidates of the chosen ink only, (2) drop by stroke count,
 // require and context, (3) rank the rest with $P, (4) accept the best only if
 // it is under the distance limit and ahead of the second by the margin.
@@ -495,10 +561,27 @@ function dictionaryRecognize(strokesInput, context, ink, options = {}) {
   const f = dictMetrics(strokes);
   f.all = all;
   f.hero = dictHeroInfo(f, ctx);
+  const demoMode = dictionaryDemoMode();
+  if (demoMode && (!inkFilter || inkFilter === 'command') && strokes.length === 1) {
+    const fig = dictionaryFigureEight(strokes);
+    if (fig) {
+      const dirEl = DICTIONARY_BY_ID.direction;
+      const info = {
+        ...base, kind: 'direction', element: 'direction', id: 'direction', ink: 'command',
+        label: dirEl ? dirEl.label : 'اتجاه', accepted: true, distance: 0, margin: 1,
+        suggestedId: 'direction', suggestedLabel: dirEl ? dirEl.label : 'اتجاه',
+        best: { id: 'direction', label: dirEl ? dirEl.label : 'اتجاه', distance: 0 },
+        second: null, reason: null, missing: null, rejected: [], dir: fig.dir, previewArrow: true,
+      };
+      info.cost = dirEl ? dictionaryCost(dirEl, info) : 10;
+      return info;
+    }
+  }
   const rejected = [];
   const survivors = [];
   for (const el of DICTIONARY) {
     if (inkFilter && el.ink !== inkFilter) continue;
+    if (demoMode && el.id === 'direction') continue;
     if (strokes.length < el.strokes.min || strokes.length > el.strokes.max) {
       rejected.push({ id: el.id, label: el.label, message: `يحتاج ${el.strokes.min === el.strokes.max ? el.strokes.min : `${el.strokes.min}-${el.strokes.max}`} ضربات`, reason: 'strokes' });
       continue;

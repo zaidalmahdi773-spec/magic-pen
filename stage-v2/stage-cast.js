@@ -3,6 +3,72 @@
 // Live stroke input, pending confirmation, casting and active drawings.
 // Split from stage.js (task 10). Plain script: globals are shared.
 
+// ---------- task 03: demo-only casting rules ----------
+function stageCastDemo() {
+  return typeof CAMPAIGN !== 'undefined' && Boolean(CAMPAIGN) && CAMPAIGN.specMode === 'demo';
+}
+
+// Silver surfaces and walls may not cover a closed door or the closed gate.
+function demoSilverBlock(kind, info) {
+  if (!stageCastDemo() || (kind !== 'bridge' && kind !== 'wall')) return null;
+  const raw = Array.isArray(info && info.points) ? info.points : [];
+  if (!raw.length) return null;
+  const pad = 10;
+  let doorHit = false, gateHit = false;
+  const sampleAt = (x, y) => {
+    for (const d of S.doors || []) {
+      if (d.open) continue;
+      const w = Number.isFinite(d.w) ? d.w : MECH.doorW;
+      const top = Number.isFinite(d.top) ? d.top : 296;
+      if (x >= d.x - w / 2 - pad && x <= d.x + w / 2 + pad && y >= top - pad && y <= WORLD.floorY + pad) {
+        doorHit = true; return;
+      }
+    }
+    if (!S.gateOpen && typeof GATE !== 'undefined' && GATE) {
+      const w = Number.isFinite(GATE.w) ? GATE.w : 26;
+      const top = Number.isFinite(GATE.top) ? GATE.top : 296;
+      if (x >= GATE.x - w / 2 - pad && x <= GATE.x + w / 2 + pad && y >= top - pad && y <= WORLD.floorY + pad) gateHit = true;
+    }
+  };
+  for (let i = 0; i < raw.length; i++) {
+    sampleAt(raw[i].x + S.camX, raw[i].y);
+    if (i === 0) continue;
+    const a = raw[i - 1], b = raw[i];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(1, Math.ceil(len / 12));
+    for (let k = 1; k < steps; k++) {
+      sampleAt(a.x + ((b.x - a.x) * k) / steps + S.camX, a.y + ((b.y - a.y) * k) / steps);
+    }
+  }
+  if (!doorHit && !gateHit) return null;
+  const what = doorHit && gateHit ? 'باب أو بوابة مغلقة' : (doorHit ? 'باب مغلق' : 'بوابة مغلقة');
+  return kind === 'bridge' ? `لا ترسم السطح فوق ${what}` : `لا ترسم الجدار فوق ${what}`;
+}
+
+// Keep at most DEMO_TUNING.silverMaxActive silver drawings alive at once.
+function demoSilverCap() {
+  if (!stageCastDemo()) return;
+  const max = typeof DEMO_TUNING !== 'undefined' && Number.isFinite(DEMO_TUNING.silverMaxActive)
+    ? Math.max(1, DEMO_TUNING.silverMaxActive) : 3;
+  while (S.bridges.length + S.walls.length >= max) {
+    let oldest = null, bestAge = -1, fromBridges = false;
+    for (const b of S.bridges) {
+      if ((b.age || 0) > bestAge) { bestAge = b.age || 0; oldest = b; fromBridges = true; }
+    }
+    for (const wl of S.walls) {
+      if ((wl.age || 0) > bestAge) { bestAge = wl.age || 0; oldest = wl; fromBridges = false; }
+    }
+    if (!oldest) break;
+    if (fromBridges) {
+      S.bridges.splice(S.bridges.indexOf(oldest), 1);
+      spawnRing(oldest.x + (oldest.w || 0) / 2, oldest.y || 300, INKS.env.glow, 10, 46);
+    } else {
+      S.walls.splice(S.walls.indexOf(oldest), 1);
+      spawnRing(oldest.x, (oldest.y1 + oldest.y2) / 2 || 300, INKS.env.glow, 10, 46);
+    }
+  }
+}
+
 // ---------- drawing on the canvas ----------
 function canvasPoint(event) {
   const rect = canvas.getBoundingClientRect();
@@ -206,11 +272,21 @@ function castPower(kind, info) {
     S.toast = { text: 'لا هدف — لا حبر ولا قوة', t: 0 };
     return false;
   }
+  const blocked = demoSilverBlock(kind, info);
+  if (blocked) {
+    if (typeof logDrawingRejected === 'function') logDrawingRejected('blocked-silver', info);
+    S.toast = { text: blocked, t: 0 };
+    sfx('lowInk');
+    return false;
+  }
   // Black ink effects have fixed costs, not a cost measured from the drawing.
   const fixedCost = { heal: SELF.healCost, power: SELF.powerCost, heart: SELF.healCost, plus: SELF.powerCost }[kind];
   const cost = fixedCost !== undefined ? fixedCost
     : (info.element && typeof info.cost === 'number' ? info.cost : strokeInkCost(kind, info));
-  const inkId = info.ink || INK_BY_KIND[kind] || 'magic';
+  // Demo: the shield belongs to the Black Ink.
+  const inkId = stageCastDemo() && kind === 'shield'
+    ? 'self'
+    : (info.ink || INK_BY_KIND[kind] || 'magic');
   if (inkAmount(inkId) < cost) {
     const inkName = INKS[inkId] ? INKS[inkId].name : 'حبر';
     if (typeof logDrawingRejected === 'function') logDrawingRejected('low-ink', { kind, ink: inkId });
@@ -241,6 +317,7 @@ function activateCast(cast) {
   if (kind === 'strike' || kind === 'fire') chargeEquippedWeapon(kind);
   if (kind === 'door' && info.element) info.cost = info.cost || 15;
   if (kind === 'bridge') {
+    demoSilverCap();
     const pts = info.points
       .map((pt) => ({ x: clamp(pt.x + S.camX, 8, WORLD.width - 8), y: clamp(pt.y, 150, WORLD.floorY) }))
       .sort((a, b) => a.x - b.x);
@@ -258,6 +335,7 @@ function activateCast(cast) {
     addShake(2.2);
     sfx('bridge');
   } else if (kind === 'wall') {
+    demoSilverCap();
     const pts = info.points.map((pt) => ({ x: clamp(pt.x + S.camX, 6, WORLD.width - 6), y: clamp(pt.y, 150, WORLD.floorY) }));
     let minY = Infinity, maxY = -Infinity, midX = 0;
     for (const pt of pts) {
@@ -277,12 +355,25 @@ function activateCast(cast) {
     sfx('wall');
   } else if (kind === 'shield') {
     const cx = p.x - S.camX, cy = p.y - 46;
-    p.shieldT = INK.shieldLife * boost;
+    const demoShield = stageCastDemo();
+    if (demoShield) {
+      const dur = typeof DEMO_TUNING !== 'undefined' && Number.isFinite(DEMO_TUNING.underwaterShieldDuration)
+        ? DEMO_TUNING.underwaterShieldDuration : INK.shieldLife;
+      p.shieldT = dur * boost;
+      p.shieldInk = 'self';
+      p.shieldBubble = true;
+    } else {
+      p.shieldT = INK.shieldLife * boost;
+      p.shieldInk = 'magic';
+      p.shieldBubble = false;
+    }
     p.shieldHits = INK.shieldHits;
     p.shieldShape = info.points.map((pt) => ({ dx: pt.x - cx, dy: pt.y - cy }));
     p.shieldGold = cast.gold;
-    spawnRing(p.x, p.y - 46, cast.gold ? INKS.env.glow : INKS.magic.glow, 18, 92);
-    spawnBurst(p.x, p.y - 46, INKS.magic.glow, 12, 180);
+    const shieldGlow = cast.gold ? INKS.env.glow : (demoShield ? INKS.self.glow : INKS.magic.glow);
+    spawnRing(p.x, p.y - 46, shieldGlow, 18, 92);
+    spawnBurst(p.x, p.y - 46, demoShield ? INKS.self.color : INKS.magic.glow, 12, 180);
+    if (demoShield) spawnRing(p.x, p.y - 46, '#38bdf8', 22, 72);
     sfx('shield');
   } else if (kind === 'heal') {
     const before = p.hp;
@@ -532,6 +623,15 @@ function updateDraws(dt) {
   }
   if (p && p.state !== 'dead') {
     p.shieldT = Math.max(0, p.shieldT - dt);
+    if (p.shieldT > 0 && p.shieldInk === 'self' && stageCastDemo()) {
+      // Demo: the black-ink bubble holds the breath underwater; its own drain
+      // comes from DEMO_TUNING.underwaterShieldDrain (0 = full duration).
+      const drain = typeof DEMO_TUNING !== 'undefined' && Number.isFinite(DEMO_TUNING.underwaterShieldDrain)
+        ? DEMO_TUNING.underwaterShieldDrain : 0;
+      if (drain > 0 && typeof heroWaterPool === 'function' && heroWaterPool(p)) {
+        p.shieldT = Math.max(0, p.shieldT - drain * dt);
+      }
+    }
     if (p.shieldT <= 0) p.shieldHits = 0;
     p.jumpHoldT = Math.max(0, p.jumpHoldT - dt);
   }

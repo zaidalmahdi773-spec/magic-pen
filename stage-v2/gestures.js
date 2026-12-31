@@ -382,10 +382,24 @@ const GESTURES = Object.freeze([
 // ink, which the lab and the tests use; the live stage always passes its ink.
 // Elements that live only in the full dictionary (task 21). The legacy
 // entries above keep their own behaviour and names.
-const DICTIONARY_NEW_IDS = Object.freeze(['sword', 'glider', 'wind', 'shadow', 'door', 'direction', 'stealth']);
+const DICTIONARY_NEW_IDS_BASE = Object.freeze(['sword', 'glider', 'wind', 'shadow', 'door', 'direction', 'stealth']);
+// Task 03: the demo turns on the $P templates for these seven core abilities.
+const DEMO_P_DICTIONARY_IDS = Object.freeze(['shield', 'heart', 'plus', 'strike', 'fire', 'attack', 'surface']);
+const DEMO_DICTIONARY_NEW_IDS = Object.freeze(DICTIONARY_NEW_IDS_BASE.concat(DEMO_P_DICTIONARY_IDS));
+let DICTIONARY_NEW_IDS = DICTIONARY_NEW_IDS_BASE;
+
+function gestureDemoMode() {
+  return typeof CAMPAIGN !== 'undefined' && Boolean(CAMPAIGN) && CAMPAIGN.specMode === 'demo';
+}
+
+function refreshDictionaryIds() {
+  DICTIONARY_NEW_IDS = gestureDemoMode() ? DEMO_DICTIONARY_NEW_IDS : DICTIONARY_NEW_IDS_BASE;
+  return DICTIONARY_NEW_IDS;
+}
 
 function classifyStroke(points, context, ink) {
   if (!points || points.length < 3) return null;
+  refreshDictionaryIds();
   const m = strokeMetrics(points);
   if (m.length < DRAW.minLength) return null;
   if (m.cy < DRAW.hudBand) return null;
@@ -401,8 +415,11 @@ function classifyStroke(points, context, ink) {
       };
     }
   }
+  const demoMode = gestureDemoMode();
   for (const gesture of GESTURES) {
     if (ink && gesture.ink !== ink) continue;
+    // Demo: the shield is a Black Ink drawing only, never a magic one.
+    if (demoMode && gesture.id === 'shield') continue;
     const extra = gesture.match(m, ctx);
     if (!extra) continue;
     if (extra.noTarget || extra.noNeed) {

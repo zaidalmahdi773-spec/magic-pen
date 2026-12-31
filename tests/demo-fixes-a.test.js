@@ -127,8 +127,10 @@ function stage(search = '?seed=1') {
   const demo = JSON.parse(G.run('JSON.stringify(manifestCampaignById("demo"))'));
   check(demo && demo.id === 'demo', 'the manifest registers the demo campaign');
   check(demo.title === 'النسخة التجريبية — وادي الحبر', `the demo campaign has its Arabic title (${demo.title})`);
-  check(JSON.stringify(demo.files) === JSON.stringify([]), 'the demo campaign starts with no level files');
-  check(JSON.stringify(demo.levelIds) === JSON.stringify([]), 'the demo campaign starts with no level ids');
+  check(demo.files.includes('levels/demo3.js') && demo.files.includes('levels/demo4.js'),
+    'the demo campaign lists its playable chapters (task 06)');
+  check(demo.levelIds.includes(103) && demo.levelIds.includes(104),
+    'the demo campaign lists chapter ids 103 and 104');
   check(JSON.stringify(demo.starters) === JSON.stringify(['bridge']), 'the demo campaign starts with bridge only');
   check(demo.saveKey === 'magicpen.demo.v1' && demo.specMode === 'demo', 'the demo campaign has its save key and spec mode');
   check(G.run('manifestCampaignFor("?campaign=demo").id') === 'demo', '?campaign=demo selects the demo campaign');

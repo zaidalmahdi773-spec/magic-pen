@@ -48,6 +48,8 @@ function artLayerOffset(parallax, camX) {
 }
 
 function drawArtLayers(ctx, part, S) {
+  // Task 09: the demo campaign uses the deterministic 10-theme zone art.
+  if (typeof drawZoneArtLayers === 'function' && drawZoneArtLayers(ctx, part, S)) return true;
   const layer = ART_LAYERS[part];
   if (!layer) return false;
   drawArtLayer(ctx, layer, S);

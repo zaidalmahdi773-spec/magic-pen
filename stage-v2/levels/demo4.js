@@ -22,7 +22,9 @@ LEVELS.push(Object.freeze({
     { x: 740, drop: 'ink' },
     { x: 2350, drop: 'heart' },
   ]),
-  checkpoints: Object.freeze([110, 660, 1240, 2090, 2300, 2510, { x: 3070, y: 430 }, 3350, 3750, 4030]),
+  // No checkpoint inside a flooded pool (task 08): respawns stay on dry ground,
+  // so a death never locks the Black Ink reserve to an empty underwater value.
+  checkpoints: Object.freeze([110, 660, 1240, 2090, 2300, 2510, { x: 3070, y: 430 }, 3750, 4030]),
   start: Object.freeze({ x: 84, y: 462 }),
   pickupSpawns: Object.freeze([
     // Generous Black Ink before every dive pool (zero softlock risk).

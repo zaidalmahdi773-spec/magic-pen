@@ -390,3 +390,26 @@ function updateWaves(dt) {
   S.waves = S.waves.filter((w) => !w.dead);
 }
 
+// Task 04: the Ink Mage is the only enemy with a hit hook (fragile barrier
+// and channel vulnerability). Every other enemy passes straight through and
+// combat rules stay in stage-combat.js.
+const __damageEnemyCore = damageEnemy;
+damageEnemy = function damageEnemyWithInkMage(e, damage, dir, opts) {
+  if (!e || e.state === 'dead' || e.gone) return __damageEnemyCore(e, damage, dir, opts);
+  const kind = e.kind ? enemyKindOf(e) : null;
+  if (!kind || !kindHas(kind, 'inkMage')) return __damageEnemyCore(e, damage, dir, opts);
+  const o = opts || {};
+  const hit = inkMageAbsorbHit(e, kind, damage, dir, o);
+  if (hit.absorbed) return;
+  const result = __damageEnemyCore(e, hit.damage, dir, opts);
+  if (hit.interrupted && e.state !== 'dead' && !e.gone) {
+    e.state = 'recover';
+    e.stateTime = 0;
+    e.channeling = false;
+    e.inkAction = null;
+    e.inkVolleyLeft = 0;
+    spawnDamageText(e.x, e.y - kind.height - 26, 'قُطع التركيز!', '#fde68a', 0.7, 13);
+  }
+  return result;
+};
+

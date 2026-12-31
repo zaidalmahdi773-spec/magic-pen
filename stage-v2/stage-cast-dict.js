@@ -4,13 +4,58 @@
 // effects of sword, glider, wind, shadow, door, direction and stealth.
 // Plain script: globals are shared with stage-cast.js.
 
+// Demo campaign scope (task 02): a door drawing needs a closed marked door
+// near the hero or near the drawing. Legacy campaigns keep their old rule.
+function demoSpecMode() {
+  return typeof CAMPAIGN !== 'undefined' && Boolean(CAMPAIGN) && CAMPAIGN.specMode === 'demo';
+}
+
+function doorReachLimit() {
+  return typeof DEMO_TUNING !== 'undefined' && DEMO_TUNING && Number.isFinite(DEMO_TUNING.doorProximityPx)
+    ? DEMO_TUNING.doorProximityPx : 180;
+}
+
+// Nearest closed drawable door to the hero or the drawing center (world x).
+function doorWithinReach(drawingX) {
+  const limit = doorReachLimit();
+  const p = S.hero;
+  const xs = [];
+  if (p && Number.isFinite(p.x)) xs.push(p.x);
+  if (Number.isFinite(drawingX)) xs.push(drawingX + (S.camX || 0));
+  let door = null, dist = Infinity;
+  for (const d of S.doors || []) {
+    if (d.open || d.drawable !== true) continue;
+    for (const x of xs) {
+      const dd = Math.abs(d.x - x);
+      if (dd < dist) { dist = dd; door = d; }
+    }
+  }
+  return { door, dist, limit, ok: Boolean(door) && dist <= limit };
+}
+
 function handleDictionaryStroke(stroke, power) {
   if (typeof dictionaryRecognize !== 'function' || typeof DICTIONARY_NEW_IDS === 'undefined') return false;
   // Dictionary drawings (task 21): strokes collect until the confirm tap.
   if (typeof dictionaryRecognize === 'function' && typeof DICTIONARY_NEW_IDS !== 'undefined') {
     const prevDict = S.pending && S.pending.dict ? S.pending.strokes : null;
     const strokes = prevDict ? prevDict.concat([stroke.points]) : [stroke.points];
-    const found = dictionaryRecognize(strokes, buildStrokeContext(strokes[0]), S.inkSelected, { limit: 24 });
+    let found = dictionaryRecognize(strokes, buildStrokeContext(strokes[0]), S.inkSelected, { limit: 24 });
+    // A door drawn far from every marked door is refused for free, with a hint.
+    if (found.accepted && found.element === 'door' && demoSpecMode()) {
+      const reach = doorWithinReach(found.x);
+      if (!reach.ok) {
+        const message = reach.door
+          ? 'اقترب من الباب المرسوم لفتحه'
+          : 'لا يوجد باب مرسوم قابل للفتح هنا';
+        const rejected = {
+          ...found, accepted: false, rejected: true, kind: null, element: null, id: null,
+          cost: 0, ink: found.ink || 'env', label: 'باب', missing: message, missingFor: 'باب',
+        };
+        S.pendingBow = null;
+        S.pending = { points: found.points, strokes, power: rejected, kind: null, cost: 0, age: 0, dict: true };
+        return true;
+      }
+    }
     const wantsMore = found.rejected && found.rejected.some((r) => r.reason === 'strokes' && DICTIONARY_NEW_IDS.includes(r.id));
     if (found.accepted && DICTIONARY_NEW_IDS.includes(found.element)) {
       S.pendingBow = null;
@@ -65,7 +110,17 @@ function activateDictionaryCast(kind, info, p) {
     spawnRing(p.x, p.y - 46, INKS.magic.glow, 14, 70);
     sfx('shield');
   } else if (kind === 'door') {
-    const door = (S.doors || []).find((d) => !d.open && d.drawable === true);
+    let door = null;
+    if (demoSpecMode()) {
+      const reach = doorWithinReach(info && Number.isFinite(info.x) ? info.x : null);
+      if (!reach.ok) {
+        S.toast = { text: reach.door ? 'اقترب من الباب المرسوم لفتحه' : 'لا يوجد باب مرسوم قابل للفتح هنا', t: 0 };
+        return;
+      }
+      door = reach.door;
+    } else {
+      door = (S.doors || []).find((d) => !d.open && d.drawable === true) || null;
+    }
     if (door && typeof openDoor === 'function') openDoor(door);
     sfx('gate');
   } else if (kind === 'direction') {

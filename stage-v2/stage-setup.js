@@ -157,6 +157,7 @@ function runStageActions(actions) {
         if (S.trace && S.trace.gesture === action.gesture) S.trace = null;
       }
     } else if (action.type === 'element') setElement(action.id, action.on !== false);
+    else if (action.type === 'openGate') { if (!S.gateOpen && typeof openGate === 'function') openGate(); }
     else if (action.type === 'goto') goToLevel(action.level);
   }
 }
@@ -236,7 +237,7 @@ function resetLevel() {
   S.stains = [];
   S.respawn = { x: START.x, y: START.y };
   S.elapsed = 0;
-  S.gateOpen = S.enemiesTotal === 0;
+  S.gateOpen = gateStartsOpen();
   S.gateOpenTime = -10;
   S.hurtFlash = 0;
   S.impactFlash = 0;

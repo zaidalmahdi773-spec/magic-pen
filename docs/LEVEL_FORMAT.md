@@ -26,6 +26,7 @@
 | `zones` | نعم | `[{ x1, x2, name, hint? }]` | مناطق؛ `hint` توست عند الدخول. |
 | `zonePalettes` | لا | `[{ wash, far, near, sun, sunRing }]` | ألوان كل منطقة. |
 | `gate` | نعم | `{ x, w, top? }` | البوابة. |
+| `gateMode` | لا | `'clearAll'` \| `'event'` \| `'alwaysOpen'` | متى تُفتح البوابة: بعد كل الأعداء (الافتراضي)، بفعل `openGate`، أو فورًا. |
 | `goalX` | نعم | عدد | خط الفوز. |
 | `water` | لا | `[{ x1, x2, top?, depth? }]` | ماء: يضرر، يوصّل الصعقة، يطفئ النار، ويسمح بالغوص. `top` افتراضيًا `floorY` و`depth` افتراضيًا 70. |
 | `winds` | لا | `[{ id?, x, y, r, vx, vy }]` | تيارات هواء دائمة: ترفع الطائرة وتدفع القذائف وتنشر النار. |
@@ -65,6 +66,7 @@
 | `spawn` | `{ type: 'spawn', group }` | يستدعي أعداء `enemyGroups[group]`. |
 | `grantPage` | `{ type: 'grantPage', gesture }` | يعلّم رسمة بلا صفحة. |
 | `goto` | `{ type: 'goto', level }` | ينتقل إلى مرحلة أخرى. |
+| `openGate` | `{ type: 'openGate' }` | يفتح بوابة الخروج (مع `gateMode: 'event'`). |
 
 مثال:
 

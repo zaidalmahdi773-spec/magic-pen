@@ -116,7 +116,7 @@ function updateShieldBearer(e, type, dt, p) {
   }
   applyEnemyKnock(e, dt);
   const dx = p.x - e.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
-  const target = p.state !== 'dead';
+  const target = p.state !== 'dead' && !heroHidden();
   if (target && adx < type.aggroRange && Math.abs(e.y - p.y) < 120) e.aggro = true;
   if (!target || adx > type.dropAggro) e.aggro = false;
   if (e.aggro && target) {
@@ -164,7 +164,7 @@ function applyWaterShock(wx, y, damage, hitList) {
   for (const e of S.enemies) {
     if (e.gone || e.state === 'dead' || hitList.includes(e)) continue;
     if (!isEnemyInWater(e)) continue;
-    damageEnemy(e, damage, e.x >= wx ? 1 : -1, { special: true, knockback: 320, launch: 230 });
+    damageEnemy(e, damage, e.x >= wx ? 1 : -1, { special: true, knockback: 320, launch: 230, ink: 'magic', element: 'strike' });
     hitList.push(e);
     extra++;
     spawnRing(e.x, e.y - 6, '#38bdf8', 10, 56);

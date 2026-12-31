@@ -24,7 +24,8 @@ const EVENT_TRIGGERS = Object.freeze(['enter', 'kill', 'key', 'time', 'element',
 //   grantPage { gesture }     teaches a drawing without a page pickup
 //   goto      { level }       moves to another level
 //   element   { id, on }      turns a world element on or off (task 15)
-const EVENT_ACTIONS = Object.freeze(['message', 'openDoor', 'closeDoor', 'show', 'hide', 'spawn', 'grantPage', 'goto', 'element']);
+//   openGate  {}               opens the exit gate (task 02)
+const EVENT_ACTIONS = Object.freeze(['message', 'openDoor', 'closeDoor', 'show', 'hide', 'spawn', 'grantPage', 'goto', 'element', 'openGate']);
 
 // ctx: { heroX, kills, time, keys, groupAlive(tag), ink(id) }
 function eventTriggerHolds(on, ctx) {

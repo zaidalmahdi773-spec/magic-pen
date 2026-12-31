@@ -142,7 +142,7 @@ function updateFlyer(e, type, dt, p) {
   const hy = e.anchorY + Math.sin(S.time * 2 + e.phase) * 12;
   const k = Math.min(1, dt * 3);
   e.x += (hx - e.x) * k; e.y += (hy - e.y) * k; e.facing = dir;
-  if (p.state !== 'dead' && adx < type.aggroRange && Math.abs((p.y - 42) - e.y) < 300 && e.cooldown <= 0) {
+  if (p.state !== 'dead' && !heroHidden() && adx < type.aggroRange && Math.abs((p.y - 42) - e.y) < 300 && e.cooldown <= 0) {
     e.state = 'windup'; e.stateTime = 0;
   }
 }
@@ -172,7 +172,7 @@ function bruteSlam(e, type) {
 
 function updateBrute(e, type, dt, p) {
   const dx = p.x - e.x, adx = Math.abs(dx), dir = dx >= 0 ? 1 : -1;
-  const target = p.state !== 'dead';
+  const target = p.state !== 'dead' && !heroHidden();
   const windupDur = e.enraged ? 0.54 : type.windup;
   const speed = e.enraged ? type.chaseSpeed * 1.3 : type.chaseSpeed;
   if (e.state === 'windup') {

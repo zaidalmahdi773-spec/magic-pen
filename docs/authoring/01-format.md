@@ -53,13 +53,13 @@ LEVELS.push(Object.freeze({
 
 القوائم التي يجب أن تكون مصفوفة إن وُجدت: المنصات، المتحركة، الأشواك، الصناديق، القطرات، الصفحات، الأسرار، والبيانات الاختيارية للماء والأبواب والبلاطات والحبال وتيارات الهواء (`winds`).
 
-نقاط الحفظ تقبل رقمًا على الأرض أو `{ x, y }` على منصة. الماء يقبل `{ x1, x2, top?, depth? }`، والباب يقبل `drawable: true` لتفتحه رسمة `door`. وتيار الهواء `{ x, y, r, vx, vy }` يرفع الطائرة ويدفع القذائف وينشر النار. انظر قسم «الميكانيكا المميزة» في `docs/LEVEL_FORMAT.md`.
+حقل `gateMode` الاختياري يقبل `clearAll` (الافتراضي) أو `event` لفتح البوابة بفعل `openGate` أو `alwaysOpen`. نقاط الحفظ تقبل رقمًا على الأرض أو `{ x, y }` على منصة. الماء يقبل `{ x1, x2, top?, depth? }`، والباب يقبل `drawable: true` لتفتحه رسمة `door`. وتيار الهواء `{ x, y, r, vx, vy }` يرفع الطائرة ويدفع القذائف وينشر النار. انظر قسم «الميكانيكا المميزة» في `docs/LEVEL_FORMAT.md`.
 
 ## الأحداث
 
 - المشغّل: `enter {x1,x2}`، `kill {group}`، `key {key}`، `time {at}`، `element {id}`، `target {id}`.
 - الشرط: `{ ink, atLeast }` أو `{ kills }`.
-- الفعل: `message`، `openDoor`، `closeDoor`، `show`، `hide`، `spawn`، `grantPage`، `goto`، `element {id, on}`.
+- الفعل: `message`، `openDoor`، `closeDoor`، `show`، `hide`، `spawn`، `grantPage`، `goto`، `element {id, on}`، `openGate`.
 - الحدث ينطلق مرة واحدة إلا مع `repeat: true`.
 
 ## الأخطاء الشائعة

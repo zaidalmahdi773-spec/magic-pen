@@ -308,8 +308,8 @@ function damageEnemy(e, damage, dir, opts = {}) {
   sfx(opts.heavy || opts.special ? 'hitHeavy' : 'hit');
   if (e.type === 'brute') {
     e.vx += dir * (opts.special ? 120 : 42);
-    // Boss Phase 2 Enrage trigger under 50% HP!
-    if (!e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
+    // Boss Phase 2 Enrage trigger under 50% HP! Kind enemies use their own phases.
+    if (!e.kind && !e.enraged && e.hp > 0 && e.hp <= e.maxHp * 0.5) {
       e.enraged = true;
       S.toast = { text: 'غضب الحارس! احذر الموجتين', t: 0 };
       S.impactFlash = 0.35;
@@ -360,7 +360,25 @@ function killEnemy(e, dir) {
     spawnStar(cx + 20, cy - 32, '#fbbf24', 9);
   }
   addFocus(e.type === 'crawler' ? 4 : 6);
-  if (S.enemiesAlive === 0 && !S.gateOpen) openGate();
+  if (stageGateMode() === 'clearAll' && S.enemiesAlive === 0 && !S.gateOpen) openGate();
+}
+
+// Optional level field gateMode (task 02): 'clearAll' (default) waits for every
+// enemy, 'event' waits for the openGate event action, 'alwaysOpen' opens at once.
+function gateModeFor(level) {
+  const mode = level && level.gateMode;
+  return mode === 'alwaysOpen' || mode === 'event' ? mode : 'clearAll';
+}
+
+function stageGateMode() {
+  return gateModeFor(typeof LEVEL !== 'undefined' ? LEVEL : null);
+}
+
+function gateStartsOpen() {
+  const mode = stageGateMode();
+  if (mode === 'alwaysOpen') return true;
+  if (mode === 'event') return false;
+  return S.enemiesTotal === 0;
 }
 
 function openGate() {

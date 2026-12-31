@@ -150,9 +150,10 @@ function kindSummon(e, kind, dt) {
 
 // Boss phases: {at, do:[...]} in the data file. Actions: message,
 // eraseDrawings, inkLock:<ink>:<seconds>, summon.
-function runBossAction(e, kind, action) {
+function runBossAction(e, kind, action, phase) {
   if (action === 'message') {
-    S.toast = { text: 'حارس الوادي يغضب!', t: 0 };
+    const text = phase && typeof phase.text === 'string' && phase.text ? phase.text : 'حارس الوادي يغضب!';
+    S.toast = { text, t: 0 };
     addShake(8);
   } else if (action === 'eraseDrawings') {
     eraseStageDrawings();
@@ -175,7 +176,7 @@ function updateBossPhases(e) {
     if (share > phase.at) break;
     e.phase = i + 1;
     e.weakOpen = i === kind.phases.length - 1;
-    for (const action of phase.do) runBossAction(e, kind, action);
+    for (const action of phase.do) runBossAction(e, kind, action, phase);
     spawnBurst(e.x, e.y - kind.height * 0.5, kind.color, 20, 320);
     addShake(9);
   }

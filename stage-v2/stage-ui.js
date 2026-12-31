@@ -468,7 +468,9 @@ function startTrace(page) {
 function traceStroke(points) {
   const trace = S.trace;
   if (!trace || !points || points.length < 3) return false;
-  const info = classifyStroke(points, buildStrokeContext(points), null);
+  const drawing = typeof DRAWINGS !== 'undefined' ? DRAWINGS[trace.gesture] : null;
+  const targetInk = drawing && drawing.ink ? drawing.ink : null;
+  const info = classifyStroke(points, buildStrokeContext(points), targetInk);
   if (!info || info.kind !== trace.gesture || info.noTarget) {
     trace.misses += 1;
     S.toast = { text: 'ليس هذا الشكل — أعد المحاولة', t: 0 };
@@ -488,7 +490,7 @@ function traceStroke(points) {
   const unlocked = typeof progressEvent === 'function' ? progressEvent('page', { id: trace.id, learned: learnedCount }) : [];
   S.trace = null;
   S.status = 'playing';
-  S.toast = { text: `تعلمت: ${drawingLabel(trace.id)}`, t: 0 };
+  S.toast = { text: `تعلمت: ${drawingLabel(trace.gesture)}`, t: 0 };
   spawnBurst(S.hero.x, S.hero.y - 46, '#fbbf24', 22, 300);
   spawnRing(S.hero.x, S.hero.y - 46, '#fbbf24', 18, 120);
   sfx('win');

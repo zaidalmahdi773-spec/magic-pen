@@ -204,7 +204,8 @@
 
 - `stage-v2/art-kit.js`: طبقات خلفية `{back, mid, front}` لكل منها `parallax`، ومصدرها `image` أو `draw`، وتُعرَّف في `art.layers` داخل ملف المرحلة. الأرض `y=462`، وخطوط الدفتر الباهتة تُرسم فوق الطبقات (`drawNotebookLines`).
 - الحركة: `ANIMATIONS` و`registerAnimation(kind, state, art)` للحالات `idle` و`walk` و`attack` و`hurt` و`death`. الفن إما دالة رسم أو ورقة صور `{sprite, frameW, frameH, fps, frames}`. عند غياب الحركة يُستخدم الرسم الحالي (البطل في `drawHero` والأعداء في `drawEnemy`).
-- صفحة المعاينة: `stage-v2/anim-preview.html` تعمل من `file://`.
+- صفحة المعاينة: `stage-v2/anim-preview.html` تعمل من `file://` وتعرض البطل بالحركة المعتمدة من العينات.
+- أنيميشن البطل من العينات: `stage-v2/hero-anim.js` للوضعيات (`HeroAnimPose`) و`stage-v2/hero-art.js` للرسم (`HeroAnim.draw`)، ويستدعيهما `drawHero` في `art-hero.js`. الحركة تشمل السيف بضرباته الأربع، والقوس بثلاثة مستويات، والمظلة. الاختبار: `tests/hero-anim.test.js` (25/0).
 - الاختبار: `tests/art-kit.test.js` (21/0).
 
 ### غلاف اللعبة (المهمة 17)

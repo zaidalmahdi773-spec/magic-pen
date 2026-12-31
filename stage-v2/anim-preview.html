@@ -15,6 +15,7 @@
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:10px; }
   .card h2 { font-size:14px; margin:0 0 8px; color:var(--gold); }
   canvas { display:block; width:260px; height:150px; background:#f7f3ea; border-radius:8px; }
+  #heroStage { width:1140px; height:250px; max-width:100%; }
   code { color:#c4b5fd; }
   table { border-collapse:collapse; margin-top:16px; font-size:13px; }
   th, td { border:1px solid var(--line); padding:6px 10px; text-align:right; }
@@ -27,17 +28,61 @@
   في اللعبة يأتي الرسم من <code>art-kit.js</code>: سجل <code>ANIMATIONS</code> يقبل دالة رسم أو ورقة صور
   <code>{ sprite, frameW, frameH, fps, frames }</code>. إذا لم توجد حركة للشخصية أو للحالة، يعود الرسم القديم كما هو.
 </p>
+<div class="card" style="margin-bottom:14px">
+  <h2>البطل — الحركة المعتمدة من العينات: وقوف، مشي، شقّ سفلي، دورة الحبر، قوس عالٍ، مظلة</h2>
+  <canvas id="heroStage" width="1140" height="250"></canvas>
+</div>
 <div class="grid" id="grid"></div>
 
 <table>
   <tr><th>الكائن</th><th>الحالات المعروضة</th><th>مصدر الرسم</th></tr>
-  <tr><td>البطل</td><td>idle, walk, attack, hurt, death</td><td><code>registerAnimation('hero', state, art)</code></td></tr>
+  <tr><td>البطل</td><td>idle, walk, attack, hurt, death</td><td><code>HeroAnim.draw</code> من <code>hero-art.js</code> (العينات المعتمدة)</td></tr>
   <tr><td>زاحف</td><td>idle, walk, attack, hurt, death</td><td><code>registerAnimation('crawler', state, art)</code></td></tr>
   <tr><td>حارس</td><td>idle, walk, attack, hurt, death</td><td><code>registerAnimation('brute', state, art)</code></td></tr>
 </table>
 <p id="status" style="margin-top:14px">المعاينة تعمل وحدها من <code>file://</code> بلا بيانات اللعبة.</p>
 
+<script src="hero-anim.js"></script>
+<script src="hero-art.js"></script>
 <script>
+// البطل يستعمل HeroAnimPose/HeroAnim المعتمدين في اللعبة (من العينات الأربع).
+const heroCanvas = document.getElementById('heroStage');
+const heroCtx = heroCanvas.getContext('2d');
+const heroStart = performance.now();
+const HERO_SLOTS = [
+  { label: 'وقوف', make: (t) => ({ state: 'idle', stateTime: t, x: 62, y: 214, facing: 1 }), S: () => ({ time: 0, bows: [], glider: null }) },
+  { label: 'مشي', make: (t) => ({ state: 'run', runPhase: t * 9, vx: 180, vy: 0, x: 62, y: 214, facing: 1 }), S: () => ({ time: 0, bows: [], glider: null }) },
+  { label: 'شقّ سفلي', make: (t) => ({ state: 'attack', attackIndex: 0, stateTime: (t % 1.1) / 1.1 * 0.3, x: 62, y: 214, facing: 1 }), S: () => ({ time: 0, bows: [], glider: null }) },
+  { label: 'دورة الحبر', make: (t) => ({ state: 'spin', stateTime: (t % 1.2) / 1.2 * 0.56, x: 62, y: 214, facing: 1 }), S: () => ({ time: 0, bows: [], glider: null }) },
+  { label: 'قوس عالٍ', make: () => ({ state: 'idle', x: 62, y: 214, facing: 1 }), S: (t) => { const age = t % 2.4; return { time: t, bows: [{ life: 2.4 - age, timer: 0.05, shots: 1 }], glider: null }; } },
+  { label: 'مظلة', make: () => ({ state: 'air', vx: 40, vy: 10, x: 62, y: 214, facing: 1 }), S: () => ({ time: 0, bows: [], glider: { life: 11.6 } }) },
+];
+if (typeof HeroAnim !== 'undefined') {
+  const heroDraw = (now) => {
+    const t = (now - heroStart) / 1000;
+    heroCtx.clearRect(0, 0, heroCanvas.width, heroCanvas.height);
+    const w = heroCanvas.width / HERO_SLOTS.length;
+    HERO_SLOTS.forEach((slot, i) => {
+      heroCtx.save();
+      heroCtx.translate(i * w, 0);
+      heroCtx.beginPath(); heroCtx.rect(0, 0, w, heroCanvas.height); heroCtx.clip();
+      heroCtx.fillStyle = '#f7f3ea'; heroCtx.fillRect(0, 0, w, heroCanvas.height);
+      heroCtx.save();
+      heroCtx.translate(12, -12); heroCtx.scale(1.08, 1.08);
+      HeroAnim.draw(heroCtx, slot.make(t), slot.S(t), 1, t);
+      heroCtx.restore();
+      heroCtx.fillStyle = '#1f1a17'; heroCtx.font = '13px system-ui';
+      heroCtx.textAlign = 'left'; heroCtx.direction = 'ltr';
+      heroCtx.fillText(slot.label, 10, 20);
+      heroCtx.restore();
+      heroCtx.strokeStyle = 'rgba(31,26,23,0.15)';
+      heroCtx.strokeRect(i * w + 0.5, 0.5, w - 1, heroCanvas.height - 1);
+    });
+    requestAnimationFrame(heroDraw);
+  };
+  requestAnimationFrame(heroDraw);
+}
+
 // عيّنات توضيحية فقط. في اللعبة تُستبدل بسجل art-kit الحقيقي.
 const STATES = ['idle', 'walk', 'attack', 'hurt', 'death'];
 const KINDS = [

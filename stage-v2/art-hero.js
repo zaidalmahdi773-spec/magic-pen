@@ -489,14 +489,15 @@ function drawHero(ctx, p, S) {
     ctx.restore();
   }
 
-  const anim = heroRigAnim(p);
-  const c = drawInkRig(ctx, {
-    x: p.x, y: p.y, scale: INK_SCALE.hero, facing: p.facing,
-    clip: anim.clip, t: anim.t, dt: S.drawDt || 0, time, alpha,
-    cloth: '#1d4ed8', back: '#1e3a8a', flash: false,
-    blade: p.state !== 'dead', bladeColor: '#0f172a',
-    state: p,
-  });
-  if (p.state !== 'dead') drawHeroIntentIcon(ctx, p, c, time);
+  const c = (typeof HeroAnim !== 'undefined')
+    ? HeroAnim.draw(ctx, p, S, alpha, time)
+    : drawInkRig(ctx, {
+      x: p.x, y: p.y, scale: INK_SCALE.hero, facing: p.facing,
+      clip: heroRigAnim(p).clip, t: heroRigAnim(p).t, dt: S.drawDt || 0, time, alpha,
+      cloth: '#1d4ed8', back: '#1e3a8a', flash: false,
+      blade: p.state !== 'dead', bladeColor: '#0f172a',
+      state: p,
+    });
+  if (p.state !== 'dead' && c) drawHeroIntentIcon(ctx, p, c, time);
 }
 

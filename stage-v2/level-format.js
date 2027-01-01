@@ -14,7 +14,7 @@ const LEVEL_FORMAT = Object.freeze({
   required: Object.freeze(['id', 'title', 'world', 'ground', 'start', 'goalX', 'gate', 'zones', 'enemySpawns', 'checkpoints']),
   // Arrays the engine reads; a missing one is an error unless listed optional.
   arrays: Object.freeze(['ground', 'platforms', 'movers', 'spikes', 'crates', 'checkpoints', 'pickupSpawns', 'enemySpawns', 'zones', 'zonePalettes', 'pages', 'secrets']),
-  optionalArrays: Object.freeze(['water', 'plates', 'doors', 'ropes', 'winds']),
+  optionalArrays: Object.freeze(['water', 'plates', 'doors', 'ropes', 'winds', 'inscriptions']),
 });
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -163,6 +163,22 @@ function validateLevel(level, options = {}) {
       if (!sc || !isText(sc.id)) { fail(`secrets[${i}].id`, 'is required'); return; }
       if (!isNum(sc.x1) || !isNum(sc.x2) || sc.x1 >= sc.x2) fail(`secrets[${i}]`, 'needs numbers with x1 < x2');
       if (!isText(sc.name)) fail(`secrets[${i}].name`, 'must be a non-empty string');
+    });
+  }
+
+  // Collectible lore inscriptions (task 10): optional array of
+  // { id, x, y, title, text }, with unique ids inside the level.
+  if (Array.isArray(level.inscriptions)) {
+    const seenInscriptions = new Set();
+    level.inscriptions.forEach((ins, i) => {
+      if (!ins || typeof ins !== 'object' || Array.isArray(ins)) { fail(`inscriptions[${i}]`, 'must be an object'); return; }
+      if (!isText(ins.id)) fail(`inscriptions[${i}].id`, 'is required');
+      else if (seenInscriptions.has(ins.id)) fail(`inscriptions[${i}].id`, `duplicate inscription id "${ins.id}"`);
+      else seenInscriptions.add(ins.id);
+      inside(`inscriptions[${i}].x`, ins.x);
+      if (!isNum(ins.y)) fail(`inscriptions[${i}].y`, 'must be a number');
+      if (!isText(ins.title)) fail(`inscriptions[${i}].title`, 'must be a non-empty string');
+      if (!isText(ins.text)) fail(`inscriptions[${i}].text`, 'must be a non-empty string');
     });
   }
 

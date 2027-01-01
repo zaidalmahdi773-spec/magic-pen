@@ -102,6 +102,12 @@ LEVELS.push(Object.freeze({
     dead: 'لا تصرف كل الحبر: احتفظ بحبر أسود للزائد والحماية.',
   }),
   secrets: Object.freeze([]),
+  inscriptions: Object.freeze([
+    Object.freeze({
+      id: 'inscription-foundry', x: 2250, y: 404, title: 'نقش المسبك',
+      text: 'حفر عامل المسبك سطرًا واحدًا: «هو» أول من صبّ حبرًا أسود، ومنه تعلّمنا أن نتوقّف قبل النهاية.',
+    }),
+  ]),
   events: Object.freeze([
     {
       id: 'foundry-intro', on: { type: 'enter', x1: 60, x2: 120 },

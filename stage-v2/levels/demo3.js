@@ -104,6 +104,12 @@ LEVELS.push(Object.freeze({
   secrets: Object.freeze([
     { id: 'aurora-observatory', name: 'مرصد الشفق', x1: 3670, x2: 3980 },
   ]),
+  inscriptions: Object.freeze([
+    Object.freeze({
+      id: 'inscription-sky', x: 3900, y: 250, title: 'نقش المرصد',
+      text: 'في أعلى المرصد كُتب: «هو» مرّ من هنا، والريح حفظت اسمه حين توقّف الزمن حوله.',
+    }),
+  ]),
   events: Object.freeze([
     {
       id: 'sky-intro', on: { type: 'enter', x1: 60, x2: 120 },

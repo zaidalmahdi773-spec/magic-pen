@@ -175,6 +175,7 @@ function emptyProgress() {
     upgrades: {},
     inksSeen: [],
     pages: [],
+    inscriptions: [],
     completed: [],
     lastLevel: 1,
     settings: { muted: false, inkSide: 'left' },
@@ -197,6 +198,8 @@ function normalizeProgress(data) {
   base.seen = uniqueFrom(data.seen, DRAWING_ORDER);
   base.secrets = uniqueFrom(data.secrets, DRAWING_ORDER);
   base.pages = uniqueFrom(data.pages, DRAWING_ORDER);
+  base.inscriptions = uniqueFrom((Array.isArray(data.inscriptions) ? data.inscriptions : [])
+    .filter((v) => typeof v === 'string' && v.length > 0));
   base.inksSeen = uniqueFrom(data.inksSeen);
   base.achievements = uniqueFrom(data.achievements, Object.keys(ACHIEVEMENT_BY_ID));
   base.bank = Number.isFinite(Number(data.bank)) && Number(data.bank) >= 0 ? Math.floor(Number(data.bank)) : 0;
@@ -289,6 +292,22 @@ function progressInkVisible(id) {
 
 function progressHasPage(id) {
   return PROGRESS.pages.includes(id);
+}
+
+// Lore inscriptions (task 10): discovered ids live in the campaign save slot.
+function progressHasInscription(id) {
+  return PROGRESS.inscriptions.includes(id);
+}
+
+function progressInscriptions() {
+  return PROGRESS.inscriptions.slice();
+}
+
+function progressDiscoverInscription(id) {
+  if (typeof id !== 'string' || !id || PROGRESS.inscriptions.includes(id)) return false;
+  PROGRESS.inscriptions.push(id);
+  saveProgress();
+  return true;
 }
 
 // Learning a page: records the secret, learns the drawing and keeps the ledger.
@@ -455,6 +474,7 @@ function progressSnapshot() {
     bank: PROGRESS.bank,
     upgrades: { ...PROGRESS.upgrades },
     inksSeen: PROGRESS.inksSeen.slice(),
+    inscriptions: PROGRESS.inscriptions.slice(),
     completed: PROGRESS.completed.slice(),
     lastLevel: PROGRESS.lastLevel,
     settings: { ...PROGRESS.settings },

@@ -65,6 +65,12 @@ LEVELS.push(Object.freeze({
     dead: 'نقطة ضعف الحارس من الأعلى، والدرع يحمي من الموجات.',
   }),
   secrets: Object.freeze([]),
+  inscriptions: Object.freeze([
+    Object.freeze({
+      id: 'inscription-sanctum', x: 2050, y: 404, title: 'نقش الشفق',
+      text: 'في شرفة الشفق كُتب: «ذاك الذي توقّف» ما زال ينتظر من يكمل الصفحة من بعده.',
+    }),
+  ]),
   events: Object.freeze([
     {
       id: 'sanctum-intro', on: { type: 'enter', x1: 60, x2: 120 },

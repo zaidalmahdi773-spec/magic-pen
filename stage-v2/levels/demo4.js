@@ -107,6 +107,12 @@ LEVELS.push(Object.freeze({
     dead: 'ارسم الدرع قبل الغوص، وخذ حبرًا أسود من القطرات.',
   }),
   secrets: Object.freeze([]),
+  inscriptions: Object.freeze([
+    Object.freeze({
+      id: 'inscription-archive', x: 1100, y: 404, title: 'نقش الأرشيف',
+      text: 'على جدار الغارق أثر إصبع: «ذاك الذي توقّف» لم يكن يخاف الغرق، بل كان يخشى أن يُنسى اسمه.',
+    }),
+  ]),
   events: Object.freeze([
     {
       id: 'coral-intro', on: { type: 'enter', x1: 60, x2: 110 },

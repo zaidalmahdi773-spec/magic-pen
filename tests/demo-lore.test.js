@@ -190,6 +190,8 @@ function demoG(level) {
   check(G.run('loreSetSketchTab("drawings")') === 'drawings', 'the drawings tab can be selected back');
 
   // Every loaded chapter's inscription can be discovered through the helper.
+  G.run('loreDiscover("inscription-library"); loreCloseCard();');
+  G.run('loreDiscover("inscription-rampart"); loreCloseCard();');
   G.run('loreDiscover("inscription-sky"); loreCloseCard();');
   G.run('loreDiscover("inscription-foundry"); loreCloseCard();');
   G.run('loreDiscover("inscription-sanctum"); loreCloseCard();');

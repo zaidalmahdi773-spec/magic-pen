@@ -12,7 +12,7 @@ const ZONE_ART = Object.freeze({
   ]),
   // Demo chapter id -> theme per zone (clamped to the last entry).
   plans: Object.freeze({
-    101: Object.freeze(['library']), 102: Object.freeze(['forest']), 103: Object.freeze(['ruins', 'ruins', 'ruins', 'ruins', 'ruins', 'aurora', 'ruins']), 104: Object.freeze(['coral']),
+    101: Object.freeze(['library', 'library', 'library', 'desert']), 102: Object.freeze(['forest']), 103: Object.freeze(['ruins', 'ruins', 'ruins', 'ruins', 'ruins', 'aurora', 'ruins']), 104: Object.freeze(['coral']),
     105: Object.freeze(['courtyard', 'bridge', 'foundry', 'foundry']), 106: Object.freeze(['boss', 'boss', 'aurora']),
   }),
   maxParticles: 24, coralBubbles: 18,
